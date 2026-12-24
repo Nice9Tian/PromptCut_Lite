@@ -13,6 +13,8 @@ import { stageOriginsOf, stagePortsOf } from "./stage-ports.mjs";
 import { listenSafe } from "./safe-port.mjs";
 import { createSessionLineForwarder } from "./render-node/session-diag.mjs";
 import { localPrerenderMode } from "./prerender-mode.mjs";
+import { createPrerenderProxyHandler } from "./prerender-proxy.mjs";
+import { tr } from "./i18n.mjs";
 
 /**
  * Spawns and supervises the prerender process (docs/archive/topics/decoupling-plan.md
@@ -106,8 +108,15 @@ export function prerenderPlugin(): Plugin {
         res.setHeader("Cache-Control", "no-store");
         const s = prerenderState();
         // `mode`: mode passed when spawning (`prerender-mode.mjs`), with just one extra key
-        res.end(JSON.stringify({ ok: true, url: s.url, ready: s.ready, error: s.error, mode }));
+        // `proxyUrl`: same-origin proxy path for embed / remote-proxy clients (avoid hardcoding
+        // `/api/prerender/proxy` in `src/render/prerender.ts`, which `cardSourceFiles.mjs` embeds raw)
+        res.end(JSON.stringify({ ok: true, url: s.url, proxyUrl: "/api/prerender/proxy", ready: s.ready, error: s.error, mode }));
       });
+
+      // Same-origin reverse proxy to the local prerender process for embed / remote-proxy clients
+      // (where the browser cannot reach `127.0.0.1:<prerenderPort>` directly due to CORS or remote host).
+      // Enforces an explicit API allowlist, strips hop-by-hop/internal headers, and handles stream errors.
+      server.middlewares.use("/api/prerender/proxy", createPrerenderProxyHandler(prerenderState));
 
       /*
        * Mode of the prerender process (docs/semantics/mechanism/rendering.md "Query rendering and

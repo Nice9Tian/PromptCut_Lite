@@ -1,5 +1,5 @@
 diff --git a/src/Shell.tsx b/src/Shell.tsx
-index 0c81746ac4d881d4c922582ec92b32116e143ce4..e7ccc90b956b2b0719ba7661a4ded8275d43972b 100644
+index 9754ada449a5e91e84fa8e19af8a76f3800ed6c6..b1af4c9489a7a0527b38ed11bbb967dd9ccb7652 100644
 --- a/src/Shell.tsx
 +++ b/src/Shell.tsx
 @@ -1,4 +1,4 @@
@@ -8,9 +8,9 @@ index 0c81746ac4d881d4c922582ec92b32116e143ce4..e7ccc90b956b2b0719ba7661a4ded827
  import type { JSX } from "react";
  import Editor from "./Editor";
  import { StartPage } from "./StartPage";
-@@ -6,12 +6,6 @@ import { openDraft, setActiveDraftId } from "./editor/io/drafts";
- import { openProcPath } from "./editor/io/openPath";
+@@ -7,12 +7,6 @@ import { openProcPath } from "./editor/io/openPath";
  import { WindowTitleBar } from "./ui/WindowTitleBar";
+ import { initEmbedBridge, isEmbedMode } from "./editor/embedMode";
  import { useSkin } from "./skins/useSkin";
 -import { peekCapturedInvite } from "./online/invite";
 -import { forgetSharedResume, hasSharedResume, resumeShared } from "./editor/sync/syncManager";
@@ -21,7 +21,7 @@ index 0c81746ac4d881d4c922582ec92b32116e143ce4..e7ccc90b956b2b0719ba7661a4ded827
  import { tr } from "./i18n/index.ts";
  
  /**
-@@ -34,41 +28,12 @@ import { tr } from "./i18n/index.ts";
+@@ -35,32 +29,7 @@ import { tr } from "./i18n/index.ts";
   *                      `editor/sync/syncManager.ts`).
   *   `?headless=1`      automation pages (probes, tests): no demo cards, no document service, no
   *                      media migration dialog (each place recognizes this parameter on its own).
@@ -54,7 +54,9 @@ index 0c81746ac4d881d4c922582ec92b32116e143ce4..e7ccc90b956b2b0719ba7661a4ded827
  export function Shell(): JSX.Element {
    // Keep the shared --ui-* palette mounted on the start page as well as the editor.
    // The title bar is outside both routes, so its colors stay synchronized.
-   useSkin();
+@@ -68,10 +37,6 @@ export function Shell(): JSX.Element {
+   useEffect(() => initEmbedBridge(), []);
+   const embedMode = isEmbedMode();
    const [inEditor, setInEditor] = useState(() => {
 -    // An online page opens on the start page; only the **dev server** in online mode (for probes)
 -    // recognizes `?editor`. In the online build (vite build --mode online) DEV is false, and this
@@ -63,7 +65,7 @@ index 0c81746ac4d881d4c922582ec92b32116e143ce4..e7ccc90b956b2b0719ba7661a4ded827
      try {
        const q = new URLSearchParams(location.search);
        // `?join=` is a second screen on the LAN: that page exists only to enter this project, skipping the start page
-@@ -82,11 +47,8 @@ export function Shell(): JSX.Element {
+@@ -85,11 +50,8 @@ export function Shell(): JSX.Element {
    // The "Back to home" button in the top bar dispatches this event on window, to avoid adding another layer of props to Editor
    useEffect(() => {
      const back = () => {
@@ -76,7 +78,7 @@ index 0c81746ac4d881d4c922582ec92b32116e143ce4..e7ccc90b956b2b0719ba7661a4ded827
        history.replaceState(null, "", url);
        setInEditor(false);
      };
-@@ -94,32 +56,8 @@ export function Shell(): JSX.Element {
+@@ -97,32 +59,8 @@ export function Shell(): JSX.Element {
      return () => window.removeEventListener("pc-go-home", back);
    }, []);
  
@@ -109,7 +111,7 @@ index 0c81746ac4d881d4c922582ec92b32116e143ce4..e7ccc90b956b2b0719ba7661a4ded827
      let q: URLSearchParams;
      try {
        q = new URLSearchParams(location.search);
-@@ -144,7 +82,6 @@ export function Shell(): JSX.Element {
+@@ -147,7 +85,6 @@ export function Shell(): JSX.Element {
  
    // The desktop shell received another .proc on an already open window (a file was double-clicked): take the same "copy, then open" path
    useEffect(() => {
@@ -117,7 +119,7 @@ index 0c81746ac4d881d4c922582ec92b32116e143ce4..e7ccc90b956b2b0719ba7661a4ded827
      const tauri = (window as unknown as {
        __TAURI__?: { event?: { listen?: (e: string, cb: (ev: { payload: unknown }) => void) => Promise<() => void> } };
      }).__TAURI__;
-@@ -170,13 +107,6 @@ export function Shell(): JSX.Element {
+@@ -173,13 +110,6 @@ export function Shell(): JSX.Element {
        </div>
      );
    }
@@ -130,4 +132,4 @@ index 0c81746ac4d881d4c922582ec92b32116e143ce4..e7ccc90b956b2b0719ba7661a4ded827
 -  }
    return (
      <div className="pc-app-shell">
-       <WindowTitleBar />
+       {!embedMode && <WindowTitleBar />}

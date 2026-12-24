@@ -8,8 +8,9 @@ import { useRailCollapsed } from "../sideRails";
 import { useAgentAttentionMap } from "./agentAttention";
 import { beginRailPointer } from "./railDrag";
 import { RAIL_MORE_H, RailMoreButton, RailOverflowMenu } from "./railOverflow";
-import { CUTS_ITEM, agentIdOf, effectiveActive, isSectionItem, plusAnchor, visibleItems, type ItemId, type SectionId, type Side } from "./railLayout";
+import { CUTS_ITEM, agentIdOf, effectiveActive, isAiItem, isSectionItem, plusAnchor, visibleItems, type ItemId, type SectionId, type Side } from "./railLayout";
 import { addAgentOnSide, clickRailItem, useRailLayout } from "./railStore";
+import { isEmbedMode } from "../embedMode";
 import "../right/chat/chat.css";
 import "./dock.css";
 import { tr } from "../../i18n/index.ts";
@@ -66,9 +67,11 @@ export function RailBar({ side, part = "head" }: { side: Side; part?: RailPart }
   const [menuOpen, setMenuOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
 
-  const all = visibleItems(layout[side]);
+  const hideAi = isEmbedMode();
+  const rawAll = visibleItems(layout[side]);
+  const all = hideAi ? rawAll.filter((id) => !isAiItem(id)) : rawAll;
   const active = effectiveActive(layout, side);
-  const anchor = plusAnchor(all);
+  const anchor = hideAi ? -1 : plusAnchor(all);
   // The cut group and the items after it are drawn in the part beside the timeline (tail), the ones before it above (head). With no cut group, the whole rail is in head
   const cut = all.indexOf(CUTS_ITEM);
   const split = cut < 0 ? all.length : cut;

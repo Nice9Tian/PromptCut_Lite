@@ -20,6 +20,7 @@ import { InsertZones } from "./InsertZones";
 import { NewTrackZone } from "./NewTrackZone";
 import { Playhead } from "./Playhead";
 import { Toolbar } from "./Toolbar";
+import { PrerenderStatusBar } from "./PrerenderStatusBar";
 import { CutTabBar } from "./CutTabs";
 import { Scrollbar } from "./Scrollbar";
 import { ResizeHandle } from "../ResizeHandle";
@@ -38,7 +39,7 @@ function TimelineInner() {
   const tracks = useStore((s) => s.project.tracks);
   const duration = useStore((s) => s.project.duration);
   const durationManual = useStore((s) => s.durationManual);
-  const { scrollRef, trackAreaRef, pxPerSec, setDropPlan, headerW, setHeaderW, commitHeaderW, resetHeaderW, trackH } = useTimelineContext();
+  const { scrollRef, trackAreaRef, pxPerSec, setDropPlan, headerW, setHeaderW, commitHeaderW, resetHeaderW, trackH, prerenderView } = useTimelineContext();
   const t = useStore(s => s.t);
   const ro = useReadOnly();
   
@@ -73,6 +74,7 @@ function TimelineInner() {
       {/* Cut tab bar (workflow/editing.md "Cut tabs"): one tab per opened cut, × only closes the tab */}
       <CutTabBar />
       <Toolbar />
+      {prerenderView && <PrerenderStatusBar />}
       <div className="flex-1 min-h-0 overflow-auto pc-tl-scroll" ref={scrollRef}>
         {/* Keep both sticky columns as tall as the complete scroll content. */}
         <div className="pc-tl-content flex min-h-full min-w-full w-max">

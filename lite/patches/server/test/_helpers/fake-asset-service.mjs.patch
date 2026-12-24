@@ -1,0 +1,31 @@
+diff --git a/server/test/_helpers/fake-asset-service.mjs b/server/test/_helpers/fake-asset-service.mjs
+index 5b4fb2b49783f9604b4897f0485c3858799e7fbe..bce53203a47120becae76528e9b7ac606e3804b3 100644
+--- a/server/test/_helpers/fake-asset-service.mjs
++++ b/server/test/_helpers/fake-asset-service.mjs
+@@ -160,3 +160,26 @@ export function createAssetHarness() {
+ 
+   return { asset, serve, memoryStore, cleanup, compileTs };
+ }
++
++export async function assetTicketKit() {
++  const state = { generation: 1 };
++  let seq = 0;
++  const issued = new Map();
++  return {
++    issue(access = 'r', extra = {}) {
++      const token = `fake-ticket-${++seq}-${state.generation}`;
++      issued.set(token, { access, generation: state.generation, projectId: 'default', userId: 'local', ...extra });
++      return token;
++    },
++    bump(fn) {
++      fn(state);
++    },
++    tickets: {
++      verify(token) {
++        const rec = issued.get(String(token || ''));
++        if (!rec || rec.generation !== state.generation) return { ok: false, reason: 'invalid' };
++        return { ok: true, access: rec.access, projectId: rec.projectId, userId: rec.userId, ...(rec.service ? { service: rec.service } : {}), ...(rec.actsFor ? { actsFor: rec.actsFor } : {}) };
++      },
++    },
++  };
++}

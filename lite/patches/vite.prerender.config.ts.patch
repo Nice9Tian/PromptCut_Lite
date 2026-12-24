@@ -1,5 +1,5 @@
 diff --git a/vite.prerender.config.ts b/vite.prerender.config.ts
-index 3a404ec0116cb08f00cf202e69eeea05bbcaa7c6..8b46f4afdde5e606e305afa6f581c8253ee9ebb0 100644
+index 6e6742c253621d54805ccf520249c29954b59a2a..8b8c884f8cd1ac95a8352053a8350e8fb64b8a34 100644
 --- a/vite.prerender.config.ts
 +++ b/vite.prerender.config.ts
 @@ -5,8 +5,6 @@ import { defineConfig, type Plugin } from "vite";

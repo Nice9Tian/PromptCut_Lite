@@ -21,6 +21,9 @@ async function pipeline(args: { mediaId: string; style?: string; maxCards?: numb
   if (!media.transcript || media.transcript.segments.length === 0) {
     job.phase = "Transcribing";
     const status = await sttStatus();
+    if (!status.python) {
+      throw new Error(status.reason || "Bundled Python not found");
+    }
     if (!status.engines["faster-whisper"].installed && !status.engines.whisper.installed) {
       throw new Error("No speech-to-text engine installed, please install faster-whisper first with stt_install");
     }

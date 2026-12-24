@@ -1,0 +1,21 @@
+diff --git a/src/editor/timeline/Toolbar.tsx b/src/editor/timeline/Toolbar.tsx
+index f3ffd5506ae707e731a0d949dbbacbb35b57e4c7..49f9df0768e23036c4d7b1ddab1fcf245a37e807 100644
+--- a/src/editor/timeline/Toolbar.tsx
++++ b/src/editor/timeline/Toolbar.tsx
+@@ -8,7 +8,6 @@ import { useMemo, useSyncExternalStore } from "react";
+ import { useTimelineContext } from "./TimelineContext";
+ import { type RowSize, ROW_SIZE_H } from "./utils";
+ import { tr } from "../../i18n/index.ts";
+-import { onlinePage } from "../../online/pageFlag";
+ import { useStore } from "../../store/project";
+ import {
+   computeTimelinePrerenderSummary,
+@@ -59,7 +58,7 @@ function PrerenderViewButton() {
+ 
+ export function Toolbar() {
+   const { rowSize, setRowSize, pxPerSec, setPxPerSec } = useTimelineContext();
+-  const hidePrerenderToggle = onlinePage();
++  const hidePrerenderToggle = false;
+ 
+   const options: { label: string; value: RowSize }[] = [
+     { label: tr("Small"), value: "small" },

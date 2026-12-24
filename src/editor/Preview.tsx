@@ -97,6 +97,9 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
   const frameBRef = useRef<HTMLIFrameElement>(null);
   const dual = dualStage();
   const live = liveStage();
+  const singleStage = live && !dual;
+  const singleStageRef = useRef(singleStage);
+  singleStageRef.current = singleStage;
   const [cam, setCam] = useState<View2D>({ scale: 0.4, tx: 0, ty: 0, auto: true });
   const scale = cam.scale;
   const scaleRef = useRef(scale);
@@ -653,7 +656,7 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
     if (!liveRef.current) return;
     const s = frontStage();
     if (!s) return;
-    const head = { project: getState().project, t: at?.t ?? tRef.current, playing: at?.playing ?? playingRef.current, single: false, sparseOnly: false };
+    const head = { project: getState().project, t: at?.t ?? tRef.current, playing: at?.playing ?? playingRef.current, single: singleStageRef.current, sparseOnly: false };
     if (head.playing) clearSettled("front", "playing");
     /*
      * The second paused-state path (swap after the background stage re-runs the whole scene) is running:
@@ -680,13 +683,13 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
    * changes / on unmount.
    */
   useEffect(() => {
-    if (!dual) return;
+    if (!live) return;
     syncSnapshotSubscription(() => { void pumpRef.current(); });
-  }, [dual, project]);
+  }, [live, project]);
   useEffect(() => {
-    if (!dual) return;
+    if (!live) return;
     return () => stopSnapshotFeed();
-  }, [dual]);
+  }, [live]);
 
   /*
    * The preview zoom factor changed, sent to both stages (placeholders compensate accordingly: the
@@ -718,6 +721,8 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
     suppressedRef.current = "";
     // The stream plane is also sent while paused: after a stage swap, this record likewise starts from zero (the new stage has none)
     streamPlanesRef.current = "[]";
+    // Ensure a newly handshook front stage receives the current dispatch plan even if costs finished loading before the iframe handshake.
+    void sendPlanTo("front", { force: true });
     /*
      * Online page: the small-size prerender is often fetched before the stage handshake (when fetched, `frontStage()` is still empty, and that delivery falls through).
      * A paused page has no other event that would deliver afterwards, so heavy cards stay as placeholders forever --- deliver once as soon as the stage handshakes (measured in c10a-demo-probe).
@@ -788,7 +793,7 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
       // A1 tier switch: the stage's VideoTrack / pixel map assets pick their tier by it (T1a review #5); see LOCAL_HASHES for the source
       localHashes: () => [...tierHashes()],
       // With only one stage, after pausing it does not go through the background stage to catch up the live render (with the dual stage this cannot be a single stage, this is just a safety net)
-      singleStage: () => false,
+      singleStage: () => singleStageRef.current,
     });
     return () => setSwapHost(null);
   }, [dual, swapRoles]);
@@ -820,6 +825,7 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
       setTimeError: setTimeErrorRef.current,
       tier: null,
       single: false,
+      singleStage: singleStageRef.current,
       lowest: false,
       lastSettle: settleResultRef.current,
       dual: dualRef.current,
@@ -832,7 +838,7 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
       probeRun: probeRunDiag(),
       measureGate: measureGateDiag(),
       hostCaps: { ...hostCapsRef.current },
-      snapshotFeed: snapshotFeedDebug({ project: getState().project, t: tRef.current, playing: playingRef.current, single: false, sparseOnly: false }),
+      snapshotFeed: snapshotFeedDebug({ project: getState().project, t: tRef.current, playing: playingRef.current, single: singleStageRef.current, sparseOnly: false }),
     });
     return () => { delete w.__pcPreviewDiag; };
   }, [live]);
@@ -909,8 +915,8 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
         const named = e.clipIds.length > 0;
         if (named) suppressedRef.current = "\u0000";
         // Only the second of this stop counts: late ones (the user dragged away again, and the stage already put them back into suppression in the new jump) do not count as exact.
-        // Cards attached to the stream compare against the store's current playhead (`tRef` only updates on the next render, so right after a pause it lags one step)
-        const stale = named && Math.abs(e.sec - getState().t) > 1e-6;
+        // Cards attached to the stream compare against the store's current playhead (`tRef` only updates on the next render, so right after a pause it lags one step); the single stage's layer-by-layer catch-up of one frame still compares against `tRef` as before
+        const stale = singleStageRef.current ? Math.abs(e.sec - tRef.current) > 1e-6 : named && Math.abs(e.sec - getState().t) > 1e-6;
         if (stale) {
           if (named) void pumpRef.current();
           break;
@@ -1040,11 +1046,13 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
    */
   const scrubbing = useSyncExternalStore(subscribeScrub, isScrubbing, isScrubbing);
   /*
-   * In dual stage mode the page triggers the prerender (shared hook; the legacy path uses the same one
-   * in `UnifiedPreview`): when an edit push succeeds (`frameRequest` does `alignMirror` first) and it
-   * is idle (not playing, not dragging), send `preload` with debounce, and keep asking if it is not ready.
+   * In live local mode (dual stage or single-stage embed) the page triggers prerender preloading
+   * (shared hook; the legacy path uses the same one in `UnifiedPreview`): when an edit push succeeds
+   * (`frameRequest` does `alignMirror` first) and it is idle (not playing, not dragging), send
+   * `preload` with debounce, and keep asking if it is not ready. Only wait for the resident probe
+   * when a background stage `B` exists (`dual`); single-stage embed mode has no `back` stage.
    */
-  usePrerenderPreload(project, { enabled: dual, idle: !playing && !scrubbing, waitForProbe: true });
+  usePrerenderPreload(project, { enabled: live, idle: !playing && !scrubbing, waitForProbe: dual });
   /** Diagnostics: the last few setTime calls and the last failure (for the probe to investigate why the live render was not caught up after pausing) */
   const setTimeLogRef = useRef<{ at: number; sec: number; settle: boolean }[]>([]);
   const setTimeErrorRef = useRef<{ at: number; sec: number; error: string } | null>(null);
@@ -1079,7 +1087,7 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
       await syncProject("front", getState().project);
       if (liveRef.current) {
         clearSettled("front", `setTime ${sec}`);
-        syncPlanes(s, { project: getState().project, t: sec, playing: false, single: false, sparseOnly: false });
+        syncPlanes(s, { project: getState().project, t: sec, playing: false, single: singleStageRef.current, sparseOnly: false });
       }
       setTimeEpochRef.current++;
       await s.setTime(sec, opts);
@@ -1098,9 +1106,33 @@ export function Preview(props: { variant?: "mobile" | "framed" } = {}) {
      */
     // Deliver once more after the swap is done: the new visible stage holds no stream plane, so first decode the frame under the playhead (during the swap `pumpFeed` does not touch the stream plane)
     if (dualRef.current && opts.settle) void runSettleSwap(sec).then((swapped) => { if (swapped) void pumpRef.current(); }, () => { /* The background stage is being swapped: the next setTime will start over */ });
+    /*
+     * With only one stage (local embed single-stage), stop and catch up the current frame: on this pause,
+     * click or drag release, or playback reaching the end, the stage live-renders all cards of the current
+     * frame once in the visible stage.
+     */
+    if (liveRef.current && opts.settle && singleStageRef.current) void settleLayersAt(s, sec);
   }, [stage, refreshRects, syncPlanes]);
+  /** Generation of the single-stage stop-and-catch-up-one-frame (stopped again / moved again: the old result is not recorded) and the last result (diagnostics) */
+  const settleGenRef = useRef(0);
   const settleResultRef = useRef<(SettleResult & { at: number }) | null>(null);
-  void settleKeyRef;
+  const settleLayersAt = useCallback(async (s: StageRpcClient, sec: number): Promise<void> => {
+    // After the same setTime the same second is already being caught up: do not send a second time (see setTimeEpochRef)
+    const key = `${setTimeEpochRef.current}|${sec}`;
+    if (settleKeyRef.current === key) return;
+    settleKeyRef.current = key;
+    const gen = ++settleGenRef.current;
+    let result: SettleResult;
+    try {
+      result = await s.settleLayers(sec);
+    } catch {
+      result = { ok: false, reason: "rpc", sec, timeoutMs: null, ms: 0, drawn: [], timedOut: [], skipped: [] };
+    }
+    if (gen !== settleGenRef.current) return;
+    settleResultRef.current = { ...result, at: Date.now() };
+    // The drawn layers have already received `settled`; deliver once more to align the baseline with how the stage looks right now
+    void pumpRef.current();
+  }, []);
   /** The start / stop tick of K4 only recognizes `playing`, so that effect reads this copy and does not put `sendSetTime` in its dependencies */
   const sendSetTimeRef = useRef(sendSetTime);
   sendSetTimeRef.current = sendSetTime;

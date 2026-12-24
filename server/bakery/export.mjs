@@ -118,9 +118,11 @@ export async function exportFrames(opts) {
   // as a timeline that begins at frame zero.
   const streamCards = !opts.bakery && workers === 1 && !opts.targetFrames && !opts.frames && !noVideo;
   await fs.mkdir(outDir, { recursive: true });
-  const streamedCards = streamCards ? streamPngVideo(ffmpegCmd, path.join(outDir, 'overlay.mov'), opts.fps || 30) : null;
+  const unifiedProject = mediaMode === 'chrome' && !opts.bakery ? await loadProject(opts.url || DEFAULT_URL, outDir) : null;
+  const projectForFps = unifiedProject ?? (streamCards ? await loadProject(opts.url || DEFAULT_URL, outDir).catch(() => null) : null);
+  const streamFps = opts.fps || projectForFps?.fps || 30;
+  const streamedCards = streamCards ? streamPngVideo(ffmpegCmd, path.join(outDir, 'overlay.mov'), streamFps) : null;
   try {
-    const unifiedProject = mediaMode === 'chrome' && !opts.bakery ? await loadProject(opts.url || DEFAULT_URL, outDir) : null;
     if (unifiedProject) {
       baked = await exportUnified(unifiedProject, { ...opts, url: opts.url || DEFAULT_URL,
         ...(streamedCards ? { onFrame: (_frame, buf) => streamedCards.write(buf), writeFrames: false } : {}) });

@@ -1,5 +1,5 @@
 diff --git a/src/editor/io/stt.ts b/src/editor/io/stt.ts
-index edfcd25f6203b6f6f87523d1e661b41ee3bf3cad..ca0d35fb4ab14f16c69ba1b7b6f5ae4a7ce863d5 100644
+index 9c9600aca624c34b72ce067f4d6cbadd4cdf948e..462bfbd5f8840d59ac4e251beb852c6df5a794cb 100644
 --- a/src/editor/io/stt.ts
 +++ b/src/editor/io/stt.ts
 @@ -1,18 +1,8 @@
@@ -21,7 +21,7 @@ index edfcd25f6203b6f6f87523d1e661b41ee3bf3cad..ca0d35fb4ab14f16c69ba1b7b6f5ae4a
  export interface SttEngineStatus {
    installed: boolean;
    version?: string;
-@@ -56,8 +46,6 @@ export interface SttStatus {
+@@ -59,8 +49,6 @@ export interface SttStatus {
  
  /** Query the STT service status (Python version, whether the engine is installed, available models, etc.) */
  export async function sttStatus(): Promise<SttStatus> {
@@ -30,7 +30,7 @@ index edfcd25f6203b6f6f87523d1e661b41ee3bf3cad..ca0d35fb4ab14f16c69ba1b7b6f5ae4a
    const res = await fetch("/api/stt/status");
    if (res.status === 503) {
      const data = await res.json().catch(() => ({}));
-@@ -74,7 +62,6 @@ export async function sttInstall(
+@@ -77,7 +65,6 @@ export async function sttInstall(
    engine: string,
    onLog?: (line: string) => void
  ): Promise<{ ok: boolean; log: string[] }> {
@@ -38,7 +38,7 @@ index edfcd25f6203b6f6f87523d1e661b41ee3bf3cad..ca0d35fb4ab14f16c69ba1b7b6f5ae4a
    const res = await fetch("/api/stt/install", {
      method: "POST",
      headers: { "Content-Type": "application/json" },
-@@ -114,7 +101,6 @@ export async function transcribeMedia(
+@@ -117,7 +104,6 @@ export async function transcribeMedia(
      p: { done: number; total: number } | { log: string } | { segment: TranscriptSegment }
    ) => void
  ): Promise<Transcript> {

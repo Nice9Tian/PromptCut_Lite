@@ -1,8 +1,8 @@
 diff --git a/server/vite-plugin-prerender.ts b/server/vite-plugin-prerender.ts
-index 4ba224d39dd4439e38318d5ce3e9600968a4f9e0..d3b0e9fc5dba637349b850c119d0c3bc99273f36 100644
+index 86ec2876c79aedc853e8bf1ad638c7592efece0d..ad06762764a654e780f32a7fc5e3e6c8845918fb 100644
 --- a/server/vite-plugin-prerender.ts
 +++ b/server/vite-plugin-prerender.ts
-@@ -12,11 +12,7 @@ import { repushMirror, replayReadySessions } from "./vite-plugin-mirror";
+@@ -12,9 +12,6 @@ import { repushMirror, replayReadySessions } from "./vite-plugin-mirror";
  import { stageOriginsOf, stagePortsOf } from "./stage-ports.mjs";
  import { listenSafe } from "./safe-port.mjs";
  import { createSessionLineForwarder } from "./render-node/session-diag.mjs";
@@ -10,11 +10,9 @@ index 4ba224d39dd4439e38318d5ce3e9600968a4f9e0..d3b0e9fc5dba637349b850c119d0c3bc
 -import { createBindingMemory, createTicketRelay } from "./render-node-relay.mjs";
 -import { createRenderServerPool } from "./render-server-pool.mjs";
  import { localPrerenderMode } from "./prerender-mode.mjs";
--import { tr } from "./i18n.mjs";
- 
- /**
-  * Spawns and supervises the prerender process (docs/archive/topics/decoupling-plan.md
-@@ -127,198 +123,6 @@ export function prerenderPlugin(): Plugin {
+ import { createPrerenderProxyHandler } from "./prerender-proxy.mjs";
+ import { tr } from "./i18n.mjs";
+@@ -135,198 +132,6 @@ export function prerenderPlugin(): Plugin {
        let closing = false;
        const tail: string[] = [];
  
@@ -213,7 +211,7 @@ index 4ba224d39dd4439e38318d5ce3e9600968a4f9e0..d3b0e9fc5dba637349b850c119d0c3bc
        const start = async () => {
          const port = await freePort();
          const url = `http://127.0.0.1:${port}`;
-@@ -436,10 +240,7 @@ export function prerenderPlugin(): Plugin {
+@@ -444,10 +249,7 @@ export function prerenderPlugin(): Plugin {
                void repushMirror(url)
                  .then(() => replayReadySessions(url, () => child === me))
                  .then((results) => { if (results.length) console.log(`[prerender] Replaying preload after restart: ${JSON.stringify(results)}`); })
@@ -225,7 +223,7 @@ index 4ba224d39dd4439e38318d5ce3e9600968a4f9e0..d3b0e9fc5dba637349b850c119d0c3bc
                return;
              }
            } catch { /* Not up yet */ }
-@@ -450,7 +251,7 @@ export function prerenderPlugin(): Plugin {
+@@ -458,7 +260,7 @@ export function prerenderPlugin(): Plugin {
        server.httpServer?.once("listening", () => {
          start().catch((e) => setPrerender({ ready: false, error: e?.message || String(e) }));
        });

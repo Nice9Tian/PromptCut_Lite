@@ -24,11 +24,12 @@ import { RailBar } from "../dock/RailBar";
  * activates the side that holds the captions section, expands it, and focuses that media
  * (wired up in DockPages).
  */
-export function LeftPanel() {
+export function LeftPanel({ hideRail = false, railOnRight = false }: { hideRail?: boolean; railOnRight?: boolean } = {}) {
   return (
     <div data-pc="left" className="pc-left">
-      <RailBar side="left" />
+      {!hideRail && !railOnRight && <RailBar side="left" />}
       <DockHost side="left" />
+      {!hideRail && railOnRight && <RailBar side="left" />}
     </div>
   );
 }

@@ -1,0 +1,28 @@
+diff --git a/server/test/mcp/mcp-video-export.test.mjs b/server/test/mcp/mcp-video-export.test.mjs
+index 312b9196d592aa32cfbc42e25c7c9a63acc5b0a4..89505816e0536d26a3cb5dc9adaa083b42267832 100644
+--- a/server/test/mcp/mcp-video-export.test.mjs
++++ b/server/test/mcp/mcp-video-export.test.mjs
+@@ -292,7 +292,6 @@ test('MCP export_video and get_export_status render parked cut with title overla
+ 
+   // Dynamic imports run after registerTs.mjs has installed its extensionless-.ts resolver hook.
+   const [
+-    { cloudSeamsPlugin },
+     { apiGuardPlugin },
+     { exportPlugin },
+     { mirrorPlugin },
+@@ -302,7 +301,6 @@ test('MCP export_video and get_export_status render parked cut with title overla
+     { docservicePlugin },
+     { projectsPlugin },
+   ] = await Promise.all([
+-    import('../../vite-plugin-cloud-seams.ts'),
+     import('../../vite-plugin-api-guard.ts'),
+     import('../../vite-plugin-export.ts'),
+     import('../../vite-plugin-mirror.ts'),
+@@ -320,7 +318,6 @@ test('MCP export_video and get_export_status render parked cut with title overla
+     logLevel: 'silent',
+     define: { __PC_EMBED_ORIGINS__: JSON.stringify([]) },
+     plugins: [
+-      cloudSeamsPlugin(),
+       apiGuardPlugin(),
+       react({ exclude: [/\/node_modules\//, /\/src\/cards\//, /\/src\/parts\//] }),
+       tailwindcss(),

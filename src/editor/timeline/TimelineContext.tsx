@@ -31,6 +31,9 @@ interface TimelineContextState {
   rowSize: RowSize;
   setRowSize: (val: RowSize) => void;
   trackH: number;
+  /** In-place prerender visualization mode on the timeline */
+  prerenderView: boolean;
+  setPrerenderView: (val: boolean) => void;
   /**
    * Adds an extra "Quote into input box" item when right-clicking a segment. The detail editing of Vibe mode
    * mounts this very timeline (`src/start/DetailEdit.tsx`), and right-clicking a card there must be able to
@@ -102,6 +105,7 @@ export function TimelineProvider({ children, quoteClip, quoteOverlay }: {
   }, []);
   
   const trackH = ROW_SIZE_H[rowSize];
+  const [prerenderView, setPrerenderView] = useState(false);
 
   // As soon as a drag ends (release, Esc, dragging out of the window), clear the drop preview so the preview doesn't stay on screen
   const dragPayload = useDragPayload();
@@ -221,7 +225,7 @@ export function TimelineProvider({ children, quoteClip, quoteOverlay }: {
   }, [t, playing, pxPerSec]);
 
   return (
-    <TimelineContext.Provider value={{ pxPerSec, setPxPerSec, scrollRef, trackAreaRef, draggingClipId, setDraggingClipId, draggingTrackId, setDraggingTrackId, dropPlan, setDropPlan, reorder, setReorder, headerW, setHeaderW, commitHeaderW, resetHeaderW, rowSize, setRowSize, trackH, quoteClip, quoteOverlay }}>
+    <TimelineContext.Provider value={{ pxPerSec, setPxPerSec, scrollRef, trackAreaRef, draggingClipId, setDraggingClipId, draggingTrackId, setDraggingTrackId, dropPlan, setDropPlan, reorder, setReorder, headerW, setHeaderW, commitHeaderW, resetHeaderW, rowSize, setRowSize, trackH, prerenderView, setPrerenderView, quoteClip, quoteOverlay }}>
       {children}
     </TimelineContext.Provider>
   );

@@ -48,17 +48,23 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+export function subscribeSkin(listener: () => void): () => void {
+  return subscribe(listener);
+}
+
 function getSnapshot() {
   return currentSkin;
 }
 
-export function setSkin(id: string) {
+export function setSkin(id: string, opts: { persist?: boolean } = {}) {
   if (id === currentSkin || !skins.some((s) => s.id === id)) return;
   currentSkin = id;
-  try {
-    localStorage.setItem("pc.skin", id);
-  } catch {
-    // ignore
+  if (opts.persist !== false) {
+    try {
+      localStorage.setItem("pc.skin", id);
+    } catch {
+      // ignore
+    }
   }
   const root = document.documentElement;
   // Only enable the 200ms color transition at the moment of switching; disabled normally to avoid
@@ -67,6 +73,23 @@ export function setSkin(id: string) {
   applySkin(id);
   setTimeout(() => root.classList.remove("skin-swapping"), 200);
   listeners.forEach((l) => l());
+}
+
+export function getSkinMode(): "dark" | "light" {
+  return getSkin(currentSkin).mode;
+}
+
+export function setSkinMode(mode: "dark" | "light", opts: { persist?: boolean; family?: string } = {}) {
+  const familyId = opts.family ? `${opts.family}-${mode}` : "";
+  if (familyId && skins.some((s) => s.id === familyId)) {
+    setSkin(familyId, opts);
+    return;
+  }
+  const cur = getSkin(currentSkin);
+  if (cur.mode === mode) return;
+  const sibling = currentSkin.replace(/-(dark|light)$/, `-${mode}`);
+  const target = skins.some((s) => s.id === sibling) ? sibling : mode === "light" ? "studio-light" : "studio-dark";
+  setSkin(target, opts);
 }
 
 applySkin(currentSkin);

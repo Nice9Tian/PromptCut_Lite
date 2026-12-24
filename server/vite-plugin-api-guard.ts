@@ -60,7 +60,19 @@ import { tr } from "./i18n.mjs";
 // src/AudioMixView.tsx), also with a raw body.
 // These five routes are all the raw body routes: only they on the server pour req directly into
 // files (see api-guard.test.mjs).
-const RAW_BODY_PREFIXES = ["/api/media/upload/", "/api/export/media/", "/api/chats/attach/upload", "/api/stt/upload/", "/api/export/audio-mix/"];
+// In embed / remote-proxy mode, export raw-body uploads travel through the same-origin prerender
+// proxy (`/api/prerender/proxy/api/export/media/` and `/api/prerender/proxy/api/export/audio-mix/`).
+// They remain protected by the same-origin and local-client checks above as well as the prerender
+// proxy path allowlist.
+const RAW_BODY_PREFIXES = [
+  "/api/media/upload/",
+  "/api/export/media/",
+  "/api/chats/attach/upload",
+  "/api/stt/upload/",
+  "/api/export/audio-mix/",
+  "/api/prerender/proxy/api/export/media/",
+  "/api/prerender/proxy/api/export/audio-mix/",
+];
 
 export function apiGuardPlugin(): Plugin {
   return {

@@ -13,6 +13,14 @@ import { hashFromUrl, originalHashOf } from "../src/render/mediaTier";
 import { EXPORT_KEEP, claimExportDir, pruneExportDir, sweepExportRoot } from "./storage-leftovers.mjs";
 import { tr as trText } from "./i18n.mjs";
 
+interface ExportJobMeta {
+  projectId?: string;
+  projectName?: string;
+  cutId?: string;
+  cutName?: string;
+  rev?: number | null;
+}
+
 interface ExportJob {
   id: string;
   status: "running" | "done" | "error" | "cancelled";
@@ -27,6 +35,16 @@ interface ExportJob {
   outDir: string;
   /** Absolute path, for "Open folder" and retrieving outputs; not returned outside the browser */
   absOutDir: string;
+  fps: number;
+  width: number;
+  height: number;
+  duration: number;
+  expectedFrames: number;
+  noVideo: boolean;
+  startedAt: string;
+  finishedAt?: string;
+  skippedMedia: Array<{ id: string; name: string; clips: number }>;
+  meta?: ExportJobMeta;
   /** Render child process; on cancel, kill its descendants too (it also spawns Chrome and ffmpeg) */
   child?: ReturnType<typeof spawn>;
   cancelled?: boolean;
@@ -214,13 +232,29 @@ async function handleExportStart(req: Connect.IncomingMessage, res: ServerRespon
       let fps: number | undefined;
       let noVideo: boolean | undefined;
       let workers: number | string | undefined;
+      let rawMeta: Record<string, unknown> | undefined;
       if (body.project) {
         project = body.project;
         frames = body.frames;
         fps = body.fps;
         noVideo = body.noVideo;
         workers = body.workers;
+        if (body.meta && typeof body.meta === "object" && !Array.isArray(body.meta)) {
+          rawMeta = body.meta as Record<string, unknown>;
+        }
       }
+      const meta: ExportJobMeta = {};
+      const pickStr = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+      const projectId = pickStr(rawMeta?.projectId) ?? pickStr(project?.id);
+      const projectName = pickStr(rawMeta?.projectName) ?? pickStr(project?.name);
+      const cutId = pickStr(rawMeta?.cutId) ?? pickStr(project?.activeCutId);
+      const cutName = pickStr(rawMeta?.cutName);
+      const rev = typeof rawMeta?.rev === "number" && Number.isSafeInteger(rawMeta.rev) ? rawMeta.rev : (rawMeta?.rev === null ? null : undefined);
+      if (projectId) meta.projectId = projectId;
+      if (projectName) meta.projectName = projectName;
+      if (cutId) meta.cutId = cutId;
+      if (cutName) meta.cutName = cutName;
+      if (rev !== undefined) meta.rev = rev;
 
       // C6.6: Export only uses original-size assets. If original-size assets referenced by clips
       // are not all present on current asset service, do not render final video (design doc Section 9, item 3)
@@ -267,15 +301,31 @@ async function handleExportStart(req: Connect.IncomingMessage, res: ServerRespon
       const renderTotal = frames && /^\d+\s*-\s*\d+$/.test(frames)
         ? (() => { const [a, b] = frames.split("-").map(Number); return Math.max(1, b - a + 1); })()
         : Math.max(1, Math.floor((Number(project.duration) || 0) * renderFps));
-      const job: ExportJob = { id, status: "running", done: 0, total: renderTotal, stage: "render", outDir: relOutDir, absOutDir: outDir };
+      const job: ExportJob = {
+        id,
+        status: "running",
+        done: 0,
+        total: renderTotal,
+        stage: "render",
+        outDir: relOutDir,
+        absOutDir: outDir,
+        fps: renderFps,
+        width: Number(project.width) || 1920,
+        height: Number(project.height) || 1080,
+        duration: Number(project.duration) || 0,
+        expectedFrames: renderTotal,
+        noVideo: !!noVideo,
+        startedAt: new Date().toISOString(),
+        skippedMedia,
+        ...(Object.keys(meta).length ? { meta } : {}),
+      };
       jobs.set(id, job);
       
       // Spawn child process
-      let port = server.config.server.port;
-      if (!port) {
-        const address = server.httpServer?.address() as AddressInfo;
-        port = address?.port || 5190;
-      }
+      const address = server.httpServer?.address() as AddressInfo | null;
+      const port = (address && typeof address === "object" && address.port)
+        || server.config.server.port
+        || 5190;
       
       const args = [
         "scripts/export-frames.mjs",
@@ -319,9 +369,28 @@ async function handleExportStart(req: Connect.IncomingMessage, res: ServerRespon
       child.on("error", settle);
       child.on("close", settle);
 
-      let stderrLog: string[] = [];
+      const stderrLog: string[] = [];
+      const stdoutTail: string[] = [];
+      let stdoutCarry = "";
+      child.on("error", (err) => {
+        job.child = undefined;
+        job.finishedAt = new Date().toISOString();
+        if (job.status === "running") {
+          job.status = "error";
+          job.message = err?.message || String(err);
+        }
+      });
       child.stdout.on("data", (data) => {
         const str = data.toString();
+        const lines = (stdoutCarry + str).split(/\r?\n/);
+        stdoutCarry = lines.pop() ?? "";
+        for (const raw of lines) {
+          const line = raw.trim();
+          if (!line) continue;
+          if (/^(?:Exported frame \d+|Composited frame \d+\/\d+)/.test(line)) continue;
+          stdoutTail.push(line);
+          if (stdoutTail.length > 20) stdoutTail.shift();
+        }
         // Both steps report progress separately: "Exported frame 0 (1/90)" is Chrome rendering cards,
         // and "Composited frame 45/90" is ffmpeg compositing assets.
         // A chunk of output may contain multiple lines; take the last line
@@ -337,15 +406,16 @@ async function handleExportStart(req: Connect.IncomingMessage, res: ServerRespon
       
       child.stderr.on("data", (data) => {
         stderrLog.push(data.toString());
-        if (stderrLog.length > 10) stderrLog.shift();
+        if (stderrLog.length > 20) stderrLog.shift();
       });
       
-      child.on("close", async (code) => {
+      child.on("close", async (code, signal) => {
         job.child = undefined;
         // Clean up the directory before reporting completion: when the UI displays "Done", the
         // directory is already in its final state (final video and transparent layer remain untouched,
         // file retrieval is unaffected)
         await cleanupExportDir(outDir, { framesOnly: !!noVideo }).catch(() => {});
+        job.finishedAt = new Date().toISOString();
         if (job.cancelled) {
           job.status = "cancelled";
           job.message = "Cancelled";
@@ -353,18 +423,36 @@ async function handleExportStart(req: Connect.IncomingMessage, res: ServerRespon
           job.status = "done";
         } else {
           job.status = "error";
-          const tail = stderrLog.join("").trim();
+          if (stdoutCarry.trim() && !/^(?:Exported frame \d+|Composited frame \d+\/\d+)/.test(stdoutCarry.trim())) {
+            stdoutTail.push(stdoutCarry.trim());
+          }
+          const stderrTail = stderrLog.join("").trim().slice(-2000);
+          const outTail = stdoutTail.slice(-8).join("\n").trim().slice(-2000);
           // 0xC0000142 = STATUS_DLL_INIT_FAILED: the child process failed to even load DLLs, so stderr
           // is empty. Reporting a bare decimal number is incomprehensible, so give a plain-English message here.
-          job.message = tail
+          job.message = stderrTail
+            || outTail
             || (code === 3221225794
               ? trText("Render process failed to start (0xC0000142). This is usually caused by too many browser instances open at once. Close some and try again; if it keeps happening, restart the app.")
-              : trText("Render process exited abnormally (code {0})", code));
+              : signal
+                ? trText("Render process exited abnormally (code {0})", signal)
+                : trText("Render process exited abnormally (code {0})", code));
         }
       });
       
       res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify({ id, outDir: relOutDir, skippedMedia }));
+      res.end(JSON.stringify({
+        id,
+        outDir: relOutDir,
+        skippedMedia,
+        status: job.status,
+        fps: job.fps,
+        width: job.width,
+        height: job.height,
+        duration: job.duration,
+        expectedFrames: job.expectedFrames,
+        ...(job.meta ? { meta: job.meta } : {}),
+      }));
     } catch (err: unknown) {
       res.statusCode = 500;
       res.end(err instanceof Error ? err.message : String(err));
@@ -372,7 +460,22 @@ async function handleExportStart(req: Connect.IncomingMessage, res: ServerRespon
   });
 }
 
-function handleProgress(req: Connect.IncomingMessage, res: ServerResponse) {
+async function listJobDeliverables(job: ExportJob): Promise<Array<{ name: string; bytes: number; url: string }>> {
+  const out: Array<{ name: string; bytes: number; url: string }> = [];
+  for (const name of DELIVERABLES) {
+    const file = path.resolve(job.absOutDir, name);
+    if (!file.startsWith(path.resolve(job.absOutDir) + path.sep)) continue;
+    try {
+      const st = await fs.stat(file);
+      if (st.isFile()) out.push({ name, bytes: st.size, url: `/api/export/${job.id}/file/${name}` });
+    } catch {
+      /* Deliverable not generated or absent */
+    }
+  }
+  return out;
+}
+
+async function handleProgress(req: Connect.IncomingMessage, res: ServerResponse) {
   // /api/export/<id>
   const parts = req.url?.split("/") || [];
   const id = parts.pop()?.split("?")[0];
@@ -418,8 +521,27 @@ function handleProgress(req: Connect.IncomingMessage, res: ServerResponse) {
       clearInterval(interval);
     });
   } else {
+    const deliverables = job.status === "done" ? await listJobDeliverables(job) : undefined;
     res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ done: job.done, total: job.total, stage: job.stage, status: job.status, message: job.message }));
+    res.end(JSON.stringify({
+      id: job.id,
+      done: job.done,
+      total: job.total,
+      stage: job.stage,
+      status: job.status,
+      message: job.message,
+      outDir: job.outDir,
+      fps: job.fps,
+      width: job.width,
+      height: job.height,
+      duration: job.duration,
+      expectedFrames: job.expectedFrames,
+      startedAt: job.startedAt,
+      ...(job.finishedAt ? { finishedAt: job.finishedAt } : {}),
+      ...(job.meta ? { meta: job.meta } : {}),
+      ...(job.skippedMedia?.length ? { skippedMedia: job.skippedMedia } : {}),
+      ...(deliverables ? { deliverables } : {}),
+    }));
   }
 }
 

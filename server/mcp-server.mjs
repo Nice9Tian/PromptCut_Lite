@@ -114,7 +114,7 @@ async function callBridge(tool, args, callId, pair, meta, { schemaOnly = false }
       const res = await fetch(`http://${host}:${port}/api/mcp/call`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tool, args, ...who, callId: callId || undefined, pair: pair || undefined }),
+        body: JSON.stringify({ tool, args, ...who, callId: callId || undefined, pair: pair || undefined, ...(schemaOnly ? { schemaOnly: true } : {}) }),
         signal: AbortSignal.timeout(bridgeTimeoutMs(tool)),
       });
       if (lastBridgeHost !== host) {

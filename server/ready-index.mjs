@@ -76,6 +76,17 @@ export function wireSnapshotKey(tier, entryKey, snapshotKey) {
 const layerId = (clipId, kind) => `${kind}:${clipId}`;
 /** First frame included in `stream` layers (only included for non-negative integers); other tiers do not include this item */
 const originOf = (kind, originFrame) => (kind === 'stream' && Number.isInteger(originFrame) && originFrame >= 0 ? { originFrame } : {});
+/** Full-density segment ranges included in `stream` layers when provided */
+const denseOf = (kind, denseRanges) => (kind === 'stream' && Array.isArray(denseRanges) ? { denseRanges: mergeRanges(denseRanges) } : {});
+/** Final segment index included in `stream` layers when provided (non-negative integer) */
+const lastSegOf = (kind, lastSegment) => (kind === 'stream' && Number.isInteger(lastSegment) && lastSegment >= 0 ? { lastSegment } : {});
+const cloneActiveItems = items => (Array.isArray(items)
+  ? items.map(item => ({
+    ...item,
+    ...(Array.isArray(item?.aliases) ? { aliases: [...item.aliases] } : {}),
+    ...(Array.isArray(item?.groupClipIds) ? { groupClipIds: [...item.groupClipIds] } : {}),
+  }))
+  : []);
 /**
  * Two additional fields included for layers of below-dependent streams (`belowLayerMark` in
  * `server/frame-stream.mjs`): `streamKind: 'below'` (page pastes by stage coordinates) and
@@ -91,11 +102,13 @@ const belowOf = (kind, item) => (kind === 'stream' && item?.streamKind === 'belo
  * streams are content-addressed and independent of any session. */
 export function createReadyIndex({ staged: shared = null } = {}) {
   const staged = shared ?? new Map();
-  /** layerId -> { clipId, kind, key, ranges, groupClipIds?, originFrame?, streamKind?, inputSig? } */
+  /** layerId -> { clipId, kind, key, ranges, denseRanges?, lastSegment?, groupClipIds?, originFrame?, streamKind?, inputSig? } */
   const layers = new Map();
   const subscribers = new Set();
   let localRev = 0;
   let done = false;
+  let active = [];
+  let currentStats = null;
 
   function emit(message) {
     for (const send of subscribers) { try { send(message); } catch { /* One subscriber disconnecting does not affect others */ } }
@@ -105,6 +118,7 @@ export function createReadyIndex({ staged: shared = null } = {}) {
   function reset(rev = localRev) {
     localRev = Number(rev) || 0;
     layers.clear();
+    active = [];
     done = false;
     emit({ type: 'reset', localRev });
   }
@@ -113,26 +127,37 @@ export function createReadyIndex({ staged: shared = null } = {}) {
    * Merges this batch of new frames into a layer and sends a **full** `layer`.
    * `frames` can be frame numbers, closed intervals, or a mix of both (criteria of `mergeRanges`).
    */
-  function addFrames({ clipId, kind, key, frames, groupClipIds = undefined, originFrame = undefined, streamKind = undefined, inputSig = undefined }) {
+  function addFrames({ clipId, kind, key, frames, denseRanges = undefined, lastSegment = undefined, groupClipIds = undefined, originFrame = undefined, streamKind = undefined, inputSig = undefined }) {
     if (!clipId || !READY_KINDS.includes(kind) || !key) return null;
     const id = layerId(clipId, kind);
     const before = layers.get(id);
     // If the key changes (card parameters changed), record from scratch: ranges of the old key have no relation to the new key
-    const base = before && before.key === key ? before.ranges : [];
+    const sameKey = before && before.key === key;
+    const base = sameKey ? before.ranges : [];
     const ranges = mergeRanges([...base, ...(frames ?? [])]);
-    const layer = { clipId, kind, key, ranges, ...(groupClipIds ? { groupClipIds } : {}), ...originOf(kind, originFrame), ...belowOf(kind, { streamKind, inputSig }) };
+    const hasDense = kind === 'stream' && (Array.isArray(denseRanges) || (sameKey && Array.isArray(before.denseRanges)));
+    const dense = hasDense ? { denseRanges: mergeRanges([...(sameKey && Array.isArray(before.denseRanges) ? before.denseRanges : []), ...(Array.isArray(denseRanges) ? denseRanges : [])]) } : {};
+    const lastSeg = lastSegOf(kind, lastSegment ?? (sameKey ? before.lastSegment : undefined));
+    const layer = { clipId, kind, key, ranges, ...dense, ...lastSeg, ...(groupClipIds ? { groupClipIds } : {}), ...originOf(kind, originFrame), ...belowOf(kind, { streamKind, inputSig }) };
     layers.set(id, layer);
     emit({ type: 'layer', ...layer });
     return layer;
   }
 
   /** Directly provides an interval table for the whole layer (the F5 rebuild path); sends a full `layer`, just like `addFrames`. */
-  function setLayer({ clipId, kind, key, ranges, groupClipIds = undefined, originFrame = undefined, streamKind = undefined, inputSig = undefined }) {
+  function setLayer({ clipId, kind, key, ranges, denseRanges = undefined, lastSegment = undefined, groupClipIds = undefined, originFrame = undefined, streamKind = undefined, inputSig = undefined }) {
     if (!clipId || !READY_KINDS.includes(kind) || !key) return null;
-    const layer = { clipId, kind, key, ranges: mergeRanges(ranges), ...(groupClipIds ? { groupClipIds } : {}), ...originOf(kind, originFrame), ...belowOf(kind, { streamKind, inputSig }) };
+    const layer = { clipId, kind, key, ranges: mergeRanges(ranges), ...denseOf(kind, denseRanges), ...lastSegOf(kind, lastSegment), ...(groupClipIds ? { groupClipIds } : {}), ...originOf(kind, originFrame), ...belowOf(kind, { streamKind, inputSig }) };
     layers.set(layerId(clipId, kind), layer);
     emit({ type: 'layer', ...layer });
     return layer;
+  }
+
+  /** Session-level active prerender tasks and optional runtime stats (pushed to timeline prerender view) */
+  function setActive(items, stats = null) {
+    active = cloneActiveItems(items);
+    if (stats !== null && stats !== undefined) currentStats = { ...stats };
+    emit({ type: 'active', items: active, ...(currentStats ? { stats: currentStats } : {}) });
   }
 
   /** All anchor frames are ready (the C2 gate). Repeated calls send only once. */
@@ -143,11 +168,14 @@ export function createReadyIndex({ staged: shared = null } = {}) {
   }
 
   /** "Key → interval" from disk scan: staged first, waiting for card plan to be in place before claiming (F5) */
-  function stageByKey({ kind, key, ranges }) {
+  function stageByKey({ kind, key, ranges, denseRanges = undefined, lastSegment = undefined }) {
     if (!READY_KINDS.includes(kind) || !key) return;
     const id = `${kind}:${key}`;
     const before = staged.get(id);
-    staged.set(id, { kind, key, ranges: mergeRanges([...(before?.ranges ?? []), ...(ranges ?? [])]) });
+    const hasDense = kind === 'stream' && (Array.isArray(denseRanges) || Array.isArray(before?.denseRanges));
+    const dense = hasDense ? { denseRanges: mergeRanges([...(before?.denseRanges ?? []), ...(Array.isArray(denseRanges) ? denseRanges : [])]) } : {};
+    const lastSeg = lastSegOf(kind, lastSegment ?? before?.lastSegment);
+    staged.set(id, { kind, key, ranges: mergeRanges([...(before?.ranges ?? []), ...(ranges ?? [])]), ...dense, ...lastSeg });
   }
 
   /**
@@ -168,11 +196,15 @@ export function createReadyIndex({ staged: shared = null } = {}) {
       if (!READY_KINDS.includes(item?.kind) || !item.clipId || !item.key) continue;
       const hit = staged.get(`${item.kind}:${item.key}`);
       if (!hit?.ranges?.length) continue;
-      claimed.push({ clipId: item.clipId, kind: item.kind, key: item.key, ranges: hit.ranges, ...originOf(item.kind, item.originFrame), ...belowOf(item.kind, item) });
+      claimed.push({ clipId: item.clipId, kind: item.kind, key: item.key, ranges: hit.ranges,
+        ...denseOf(item.kind, item.denseRanges ?? hit.denseRanges),
+        ...lastSegOf(item.kind, item.lastSegment ?? hit.lastSegment),
+        ...originOf(item.kind, item.originFrame), ...belowOf(item.kind, item) });
     }
     if (!claimed.length) return 0;
     localRev = Number(rev) || 0;
     layers.clear();
+    active = [];
     done = false;
     emit({ type: 'reset', localRev });
     for (const layer of claimed) {
@@ -197,15 +229,24 @@ export function createReadyIndex({ staged: shared = null } = {}) {
       if (!hit?.ranges?.length) continue;
       const id = layerId(item.clipId, item.kind);
       const before = layers.get(id);
-      const ranges = mergeRanges([...(before?.key === item.key ? before.ranges : []), ...hit.ranges]);
-      const origin = originOf(item.kind, item.originFrame ?? (before?.key === item.key ? before.originFrame : undefined));
+      const sameKey = before?.key === item.key;
+      const ranges = mergeRanges([...(sameKey ? before.ranges : []), ...hit.ranges]);
+      const hasDense = item.kind === 'stream' && (Array.isArray(item.denseRanges) || Array.isArray(hit.denseRanges) || (sameKey && Array.isArray(before.denseRanges)));
+      const dense = hasDense
+        ? { denseRanges: mergeRanges([...(sameKey && Array.isArray(before.denseRanges) ? before.denseRanges : []), ...(Array.isArray(hit.denseRanges) ? hit.denseRanges : []), ...(Array.isArray(item.denseRanges) ? item.denseRanges : [])]) }
+        : {};
+      const lastSeg = lastSegOf(item.kind, item.lastSegment ?? hit.lastSegment ?? (sameKey ? before.lastSegment : undefined));
+      const origin = originOf(item.kind, item.originFrame ?? (sameKey ? before.originFrame : undefined));
       // Two items for below-dependent streams: if the claim table includes them, use its values
       // (provided by this version's plan); if omitted and the key has not changed, keep the original layer's
-      const below = belowOf(item.kind, item.streamKind ? item : (before?.key === item.key ? before : null));
-      if (before?.key === item.key && JSON.stringify(before.ranges) === JSON.stringify(ranges) && before.originFrame === origin.originFrame
+      const below = belowOf(item.kind, item.streamKind ? item : (sameKey ? before : null));
+      if (sameKey && JSON.stringify(before.ranges) === JSON.stringify(ranges)
+        && JSON.stringify(before.denseRanges) === JSON.stringify(dense.denseRanges)
+        && before.lastSegment === lastSeg.lastSegment
+        && before.originFrame === origin.originFrame
         && before.streamKind === below.streamKind && before.inputSig === below.inputSig) continue;
-      const layer = { clipId: item.clipId, kind: item.kind, key: item.key, ranges,
-        ...(before?.key === item.key && before.groupClipIds ? { groupClipIds: before.groupClipIds } : {}), ...origin, ...below };
+      const layer = { clipId: item.clipId, kind: item.kind, key: item.key, ranges, ...dense, ...lastSeg,
+        ...(sameKey && before.groupClipIds ? { groupClipIds: before.groupClipIds } : {}), ...origin, ...below };
       layers.set(id, layer);
       emit({ type: 'layer', ...layer });
       changed++;
@@ -213,10 +254,11 @@ export function createReadyIndex({ staged: shared = null } = {}) {
     return changed;
   }
 
-  /** Initial feed when connecting to SSE: `reset` + one full `layer` per layer (+ one more if already done) */
+  /** Initial feed when connecting to SSE: `reset` + one full `layer` per layer (+ active/stats if present, + done if already done) */
   function backlog() {
     const out = [{ type: 'reset', localRev }];
     for (const layer of layers.values()) out.push({ type: 'layer', ...layer });
+    if (active.length > 0 || currentStats) out.push({ type: 'active', items: active, ...(currentStats ? { stats: currentStats } : {}) });
     if (done) out.push({ type: 'done', localRev });
     return out;
   }
@@ -228,7 +270,7 @@ export function createReadyIndex({ staged: shared = null } = {}) {
   }
 
   return {
-    reset, addFrames, setLayer, markDone, stageByKey, claim, absorb, backlog, subscribe,
+    reset, addFrames, setLayer, setActive, markDone, stageByKey, claim, absorb, backlog, subscribe,
     get localRev() { return localRev; },
     set localRev(value) { localRev = Number(value) || 0; },
     get done() { return done; },
@@ -237,7 +279,7 @@ export function createReadyIndex({ staged: shared = null } = {}) {
     stagedKeys: () => [...staged.values()].map(item => ({ ...item })),
     subscriberCount: () => subscribers.size,
     // The shared `staged` belongs to the hub; one session cannot clear what other sessions need to claim
-    clear: () => { layers.clear(); if (!shared) staged.clear(); done = false; },
+    clear: () => { layers.clear(); active = []; currentStats = null; if (!shared) staged.clear(); done = false; },
   };
 }
 
@@ -404,6 +446,17 @@ export function createReadyHub({ now = () => Date.now(), idleMs = READY_SESSION_
     return n;
   }
 
+  /** Push active prerender tasks and runtime stats to all sessions on `entryKey` */
+  function publishActive(entryKey, items, stats = null) {
+    let n = 0;
+    for (const record of sessionsOn(entryKey)) {
+      flush(record);
+      record.index.setActive(items, stats);
+      n++;
+    }
+    return n;
+  }
+
   /** Clear tables for all sessions whose current version is `entryKey` (used when layers are removed in this version without changing version); localRev unchanged */
   function resetOn(entryKey) {
     for (const record of sessionsOn(entryKey)) {
@@ -429,12 +482,15 @@ export function createReadyHub({ now = () => Date.now(), idleMs = READY_SESSION_
   }
 
   /** Staged keys sorted by recency; when exceeding `maxStaged`, drop the least recently used (Map insertion order is LRU order) */
-  function stageByKey({ kind, key, ranges }) {
+  function stageByKey({ kind, key, ranges, denseRanges = undefined, lastSegment = undefined }) {
     if (!READY_KINDS.includes(kind) || !key) return;
     const id = `${kind}:${key}`;
     const before = staged.get(id);
+    const hasDense = kind === 'stream' && (Array.isArray(denseRanges) || Array.isArray(before?.denseRanges));
+    const dense = hasDense ? { denseRanges: mergeRanges([...(before?.denseRanges ?? []), ...(Array.isArray(denseRanges) ? denseRanges : [])]) } : {};
+    const lastSeg = lastSegOf(kind, lastSegment ?? before?.lastSegment);
     staged.delete(id);
-    staged.set(id, { kind, key, ranges: mergeRanges([...(before?.ranges ?? []), ...(ranges ?? [])]) });
+    staged.set(id, { kind, key, ranges: mergeRanges([...(before?.ranges ?? []), ...(ranges ?? [])]), ...dense, ...lastSeg });
     while (staged.size > maxStaged) staged.delete(staged.keys().next().value);
   }
 
@@ -471,7 +527,7 @@ export function createReadyHub({ now = () => Date.now(), idleMs = READY_SESSION_
     session: id => session(id),
     peek: id => sessions.get(norm(id)),
     current: id => sessions.get(norm(id))?.entryKey,
-    request, stale, adopt, publish, resetOn, markDone, claim, stageByKey, unstage, subscribe, prune, sessionsOn,
+    request, stale, adopt, publish, publishActive, resetOn, markDone, claim, stageByKey, unstage, subscribe, prune, sessionsOn,
     drop: id => sessions.delete(norm(id)),
     sessionCount: () => sessions.size,
     stagedKeys: () => [...staged.values()].map(item => ({ ...item })),

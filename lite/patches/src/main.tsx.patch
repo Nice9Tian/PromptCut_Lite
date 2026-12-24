@@ -1,8 +1,9 @@
 diff --git a/src/main.tsx b/src/main.tsx
-index c04413be3773398544186ae1bc8adecf1912da39..d653cf9bbca6f4f25a913a4903385f8ae5aca725 100644
+index 92166cc497bf69c407bcb986a601e602c283ddbc..3e4c23a79281ae93d04e9e73d17e635d7cb6e640 100644
 --- a/src/main.tsx
 +++ b/src/main.tsx
-@@ -1,7 +1,5 @@
+@@ -2,8 +2,6 @@
+ import "./polyfillRandomUUID";
  // The render surface's clock must be installed before motion, so this line must come first (see render/stageClockEntry.ts)
  import "./render/stageClockEntry";
 -// The /api guard and invite code reading for online browser mode: must run before any other module is evaluated (C10a, see online/pageBoot.ts)
@@ -10,7 +11,7 @@ index c04413be3773398544186ae1bc8adecf1912da39..d653cf9bbca6f4f25a913a4903385f8a
  import { createRoot } from "react-dom/client";
  import { installLocaleHeader } from "./i18n/index.ts";
  import "./index.css";
-@@ -13,24 +11,10 @@ import AudioMixView from "./AudioMixView";
+@@ -15,24 +13,10 @@ import AudioMixView from "./AudioMixView";
  import StageView from "./StageView";
  import ThumbStageView from "./ThumbStageView";
  import { installFocusZoomReset } from "./ui/focusZoomReset";

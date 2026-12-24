@@ -1,8 +1,8 @@
 diff --git a/src/Editor.tsx b/src/Editor.tsx
-index d7a783a63d16eea4968f63a609282b6e30a81ec0..ba4a47395753cf94891b596e4c054d3f18330f7f 100644
+index 399cd26b6b589ec3c2b60e39f0a0a51e145fd1e1..0e829d52042d128b34c95e83dcbb70f1199c28f1 100644
 --- a/src/Editor.tsx
 +++ b/src/Editor.tsx
-@@ -19,9 +19,8 @@ import { DependencyPrompt } from "./editor/DependencyPrompt";
+@@ -20,9 +20,8 @@ import { DependencyPrompt } from "./editor/DependencyPrompt";
  import { motion } from "motion/react";
  import { MediaMigrationDialog } from "./editor/MediaMigrationDialog";
  import { MissingMaterialsDialog } from "./editor/MissingMaterialsDialog";
@@ -13,7 +13,7 @@ index d7a783a63d16eea4968f63a609282b6e30a81ec0..ba4a47395753cf94891b596e4c054d3f
  import { undoRedoKey } from "./editor/undoKeys";
  import { tr } from "./i18n/index.ts";
  
-@@ -162,17 +161,14 @@ export default function Editor() {
+@@ -196,17 +195,14 @@ export default function Editor() {
    }, []);
  
    useEffect(() => {
@@ -34,11 +34,11 @@ index d7a783a63d16eea4968f63a609282b6e30a81ec0..ba4a47395753cf94891b596e4c054d3f
        for (const c of [...magicuiDemoClips, ...nativeDemoClips]) {
          actions.addCardClip(c.cardId, c.start, { duration: c.end - c.start, params: c.params });
        }
-@@ -204,7 +200,6 @@ export default function Editor() {
+@@ -296,7 +292,6 @@ export default function Editor() {
      <div data-pc="editor" className="h-full min-h-0 flex flex-col" style={{ backgroundColor: "var(--ui-bg)", color: "var(--ui-fg)" }}>
        <MediaMigrationDialog />
        <MissingMaterialsDialog />
 -      <CloudGoneDialog />
        <SyncOverlays />
-       <TopBar />
+       <TopBar hidden={hideHeader} />
        <DependencyPrompt />

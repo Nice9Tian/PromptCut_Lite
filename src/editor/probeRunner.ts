@@ -333,6 +333,17 @@ async function getCosts(): Promise<{ costs: CardCostRecord[]; tuning: PipelineTu
   return backend.load();
 }
 
+/**
+ * Load cost records once from the active backend and apply them to `planDispatch` without starting
+ * the background-stage measurement loop. Used in local single-stage modes (such as embed mode)
+ * where no `back` stage is mounted, so previously measured light cards are still dispatched as light.
+ */
+export async function loadPlanCostsOnce(): Promise<{ costs: CardCostRecord[]; tuning: PipelineTuning }> {
+  const loaded = await getCosts();
+  setPlanCosts(loaded.costs, loaded.tuning);
+  return loaded;
+}
+
 async function putCosts(records: CardCostRecord[]): Promise<boolean> {
   const stored = await backend.save(records).catch(() => false);
   for (const l of [...costRecordListeners]) { try { l(records, { stored }); } catch { /* A broken subscriber does not affect measurement */ } }

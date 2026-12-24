@@ -9,6 +9,8 @@
  * stage iframe, a full-frame `<img>` preview, and the playhead pushed by the rAF loop in `Preview`.
  */
 
+import { isEmbedMode } from "./embedQuery";
+
 /** Stage instance name. **Only an instance name, unrelated to the role** (E1): which one is `front` is decided by `setRole` */
 export type StageId = "A" | "B";
 
@@ -47,6 +49,9 @@ export function stagePorts(): number[] {
  * different matter.
  */
 export function stageOrigins(): Record<StageId, string> | null {
+  // In embed mode (proxied inside a parent workspace shell), stay same-origin so the stage iframe
+  // routes through the same proxy without needing extra local stage ports exposed to the browser.
+  if (isEmbedMode()) return null;
   const ports = stagePorts();
   if (ports.length < STAGE_IDS.length) return null;
   const out = {} as Record<StageId, string>;
@@ -69,12 +74,14 @@ export function interimStage(): boolean {
 }
 
 export function singleLiveStage(): boolean {
-  return false;
+  // In embed mode (same-origin single stage via parent proxy), render the live stage directly so
+  // the preview is immediately visible without requiring separate cross-origin stage ports.
+  return isEmbedMode() && previewMode() !== "legacy";
 }
 
-/** The visible stage renders the live variant (dual stage): the playhead follows the stage's `frame`, and snapshots / suppression are delivered via RPC */
+/** The visible stage renders the live variant (dual stage or embed single stage): the playhead follows the stage's `frame`, and snapshots / suppression are delivered via RPC */
 export function liveStage(): boolean {
-  return dualStage();
+  return dualStage() || singleLiveStage();
 }
 
 /**
@@ -84,7 +91,7 @@ export function liveStage(): boolean {
 export function stageSrc(id: StageId, opts: { dual?: boolean } = {}): string {
   const dual = opts.dual ?? dualStage();
   const origins = dual ? stageOrigins() : null;
-  const mode = dual ? "&preview=stage" : previewMode() === "legacy" ? "&preview=legacy" : "";
+  const mode = dual || singleLiveStage() ? "&preview=stage" : previewMode() === "legacy" ? "&preview=legacy" : "";
   const platform = new URLSearchParams(location.search).get("platform") === "browser" ? "&platform=browser" : "";
   const dualFlag = dual ? "&dual=1" : "";
   const path = location.pathname;

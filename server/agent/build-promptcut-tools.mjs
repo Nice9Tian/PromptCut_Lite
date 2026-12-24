@@ -36,7 +36,7 @@ export const PROMPTCUT_JOB_WAITER = {
 export const PROMPTCUT_SCHEMA_DECORATORS = [
   async (result, { callTool, onEvent }) => {
     try {
-      const cards = await callTool('list_cards', { detail: 'full' });
+      const cards = await callTool('list_cards', { detail: 'full' }, { schemaOnly: true });
       injectCardParams(result, cards);
     } catch (error) {
       onEvent({ type: 'status', text: `Could not fetch the card schema; add_clip parameter hints will be missing: ${error.message}` });
@@ -44,7 +44,7 @@ export const PROMPTCUT_SCHEMA_DECORATORS = [
   },
   async (result, { callTool, onEvent }) => {
     try {
-      const parts = await callTool('list_parts', { detail: 'full' });
+      const parts = await callTool('list_parts', { detail: 'full' }, { schemaOnly: true });
       injectPartParams(result, parts);
     } catch (error) {
       onEvent({ type: 'status', text: `Could not fetch the part schema; add_part parameter hints will be missing: ${error.message}` });

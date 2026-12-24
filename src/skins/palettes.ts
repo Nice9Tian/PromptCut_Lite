@@ -24,6 +24,8 @@ export interface PaletteSide {
   hairline?: string;
   borderStrong?: string;
   fgFaint?: string;
+  /** When true, primary action buttons use solid --ui-accent instead of the cyan-to-purple brand gradient */
+  solidAccent?: boolean;
   tracks: Record<TrackKind, string>;
 }
 
@@ -42,6 +44,26 @@ const T = (video: string, audio: string, image: string, text: string, fx: string
   ({ video, audio, image, text, fx, transition, sticker }) as Record<TrackKind, string>;
 
 export const palettes: Palette[] = [
+  {
+    id: "minimal",
+    name: tr("Minimal"),
+    en: "Minimal",
+    blurb: tr("Pure neutral monochrome surfaces with solid obsidian/white primary controls and restrained track colors, designed to blend seamlessly into host workspaces."),
+    dark: {
+      surfaces: ["#0E0F12", "#15161A", "#1A1B20", "#22242A", "#2A2D35"],
+      fg: "#F4F4F5", fgMuted: "#9CA3AF", accent: "#F4F4F5",
+      hairline: "rgba(255, 255, 255, 0.08)", borderStrong: "rgba(255, 255, 255, 0.14)", fgFaint: "#6B7280",
+      solidAccent: true,
+      tracks: T("#4D7A8C", "#4E7F68", "#6C6B8A", "#9B8352", "#8E6374", "#5F6F94", "#916B55"),
+    },
+    light: {
+      surfaces: ["#F6F6F7", "#EFEFF1", "#FFFFFF", "#ECECEF", "#FFFFFF"],
+      fg: "#18181B", fgMuted: "#52525B", accent: "#18181B",
+      border: "rgba(0, 0, 0, 0.10)", hairline: "rgba(0, 0, 0, 0.08)", borderStrong: "rgba(0, 0, 0, 0.14)", fgFaint: "#71717A",
+      solidAccent: true,
+      tracks: T("#3B6B7E", "#3B6E57", "#5A5A78", "#856E3E", "#7B5263", "#4D5D82", "#7E5944"),
+    },
+  },
   {
     id: "studio",
     name: tr("Flow"),

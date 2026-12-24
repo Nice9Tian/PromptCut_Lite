@@ -75,8 +75,8 @@ import { isStreamOrigin, streamSegmentFirstFrame, streamSegmentFrameCount, strea
 import { belowStreamEligible, belowTargets, BELOW_STREAM_RULES, cardNodeOf, graphCardWithInputs, soloStreamKind, streamEligible } from '../src/render/streamPlanRules.mjs';
 import { groupStreams, peakConcurrency, stageStreamPixels, streamCodedPixels, streamCost, STREAM_COUNT_BUDGET } from '../src/render/streamBudget.mjs';
 
-import { StreamStore, readySegmentRanges, handleStreamRequest } from './asset-store/stream-store.mjs';
-export { StreamStore, readySegmentRanges, publicManifest, handleStreamRequest } from './asset-store/stream-store.mjs';
+import { StreamStore, readySegmentRanges, denseSegmentRanges, handleStreamRequest } from './asset-store/stream-store.mjs';
+export { StreamStore, readySegmentRanges, denseSegmentRanges, publicManifest, handleStreamRequest } from './asset-store/stream-store.mjs';
 
 export const SEGMENT_FRAMES = STREAM_SEGMENT_FRAMES;
 /**
@@ -1169,6 +1169,8 @@ export class StreamProducer {
     this.streams = new Map();
     this.workers = new Set();
     this.encoding = new Set();
+    this.activeTasks = new Map();
+    this.activeSeq = 0;
     this.aliveEncoders = 0;
     this.encoderWaiters = [];
     this.generation = 0;
@@ -1559,6 +1561,7 @@ export class StreamProducer {
     this.streams = next;
     if (generation !== this.generation) return specs;
     this.republish();
+    this.publishActive(entry.key);
     this.kick();
     return specs;
   }
@@ -1585,20 +1588,48 @@ export class StreamProducer {
     for (const state of this.streams.values()) this.publish(state);
   }
 
+  runtimeStats() {
+    const samples = this.measure.busy.length ? this.measure.busy : this.measure.idle;
+    const msPerFrame = samples.length
+      ? Math.round(samples.reduce((sum, x) => sum + x, 0) / samples.length)
+      : null;
+    return {
+      encoder: this.encoderName ?? null,
+      msPerFrame,
+      pool: this.pool,
+      aliveEncoders: this.aliveEncoders,
+    };
+  }
+
+  publishActive(targetEntryKey = this.entryKey) {
+    if (!this.routeAttached) return;
+    const entryKey = targetEntryKey ?? this.entryKey;
+    if (!entryKey) return;
+    const items = [];
+    for (const entry of this.activeTasks.values()) {
+      if (entry.entryKey === entryKey) items.push(entry.item);
+    }
+    try {
+      this.pipeline.ready?.publishActive?.(entryKey, items, this.runtimeStats());
+    } catch {}
+  }
+
   publish(state) {
     const ranges = readySegmentRanges(state.manifest);
     if (!ranges.length) return;
+    const denseRanges = denseSegmentRanges(state.manifest);
     const { spec } = state;
+    const lastSeg = Number.isInteger(spec.lastSegment) && spec.lastSegment >= 0 ? { lastSegment: spec.lastSegment } : {};
     const ready = this.pipeline.ready;
     try {
-      ready.stageByKey({ kind: 'stream', key: spec.streamKey, ranges });
+      ready.stageByKey({ kind: 'stream', key: spec.streamKey, ranges, denseRanges, ...lastSeg });
       // C6.2: Streams merely pulled and not yet belonging to any revision (`adoptedOnly`) have no known
       // session to send to: only attached to keys, waiting until they enter a revision's plan (`update`
       // takes over this state) before emitting layers as usual
       if (state.adoptedOnly) return;
       const entryKey = state.entryKey ?? this.entryKey;
       for (const clipId of [spec.topClipId, ...(state.aliases ?? [])]) {
-        ready.publish(entryKey, { clipId, kind: 'stream', key: spec.streamKey, ranges, ...(isStreamOrigin(spec.originFrame) ? { originFrame: spec.originFrame } : {}),
+        ready.publish(entryKey, { clipId, kind: 'stream', key: spec.streamKey, ranges, denseRanges, ...lastSeg, ...(isStreamOrigin(spec.originFrame) ? { originFrame: spec.originFrame } : {}),
           ...(spec.kind === 'group' ? { groupClipIds: spec.clipIds } : {}), ...belowLayerMark(spec, clipId) });
       }
     } catch {}
@@ -1820,207 +1851,244 @@ export class StreamProducer {
     // by rectangular upper bound, without measuring or tightening, and without direct canvas capture
     const exportSink = typeof task.exportSink === 'function' ? task.exportSink : null;
     const encoder = exportSink ? null : await this.encoder();
-    const manifest = state.manifest;
-    /*
-     * Remeasurement pass (`state.remeasure`): during the previous fill of this segment, visuals
-     * touched the edges of the tight rectangle. This pass extends the touched edges to the upper
-     * bound, measures every frame to determine where this segment actually reaches, and expands
-     * the tight rectangle according to measurements (`settleTight`); if the expanded rectangle
-     * differs from the one used in this pass, this segment is produced again using it.
-     */
-    const remeasure = !exportSink && stride === 1 && spec.kind !== 'below' && manifest.tight && state.remeasure?.segment === segment ? state.remeasure : null;
-    const rect = stride > 1 || exportSink ? manifest.bound
-      : remeasure ? evenRect(extendSides(manifest.tight, remeasure.sides, manifest.bound), manifest.bound)
-        : (manifest.tight ?? manifest.bound);
-    const captureRect = { x: rect.x + spec.offset.x, y: rect.y + spec.offset.y, w: rect.w, h: rect.h };
-    // Below-dependent streams: both screenshots are captured by upper bound, and cropped to
-    // `captureRect` after calculation
-    const viewRect = below ? { x: manifest.bound.x + spec.offset.x, y: manifest.bound.y + spec.offset.y, w: manifest.bound.w, h: manifest.bound.h } : captureRect;
-    const sparse = stride > 1;
-    const replay = spec.replay !== false;
-    /*
-     * Sparse segments only capture the first frame of this segment. Streams that require replay
-     * (motion-style) push every frame of this segment as before (the next segment continues pushing
-     * with the lease; otherwise every segment would have to restart from the mount frame); streams
-     * that do not require replay (remotion-style) only push up to the first frame and stop, and the next
-     * segment jumps directly: jumping on the same stream and the same page, without reloading the project.
-     */
-    const bakeTo = sparse && !replay ? fromFrame : toFrame;
-    const lease = bakery.streamLease;
-    const samePage = !!lease && !lease.dirty && lease.page === bakery.page && lease.streamSignature === spec.streamKey;
-    const continues = samePage && lease.lastFrame + 1 === fromFrame;
-    if (!continues && !(sparse && !replay && samePage)) {
-      await bakery.reset(state.isolated, this.pipeline.emptyUrl(state.isolated), { deferCards: true });
-      bakery.streamLease = null;
-      this.stats.resets++;
-      this.stats.setFrameWindowCalls++;
-      state.resets = state.resets ?? { sparse: 0, dense: 0 };
-      state.resets[stride > 1 ? 'sparse' : 'dense']++;
-    }
-    /*
-     * Below-dependent streams that require replay: draw on every tick (`BELOW_DISCARD_SHOT`
-     * explanation). The approach is to have `bakeStream` also treat "pushed frames" as frames to capture
-     * (starting from its original replay start point, with a step of 1), drawing and discarding frames
-     * not needed by this segment inside the frame-capture hook; `bakeStream` and snapshot code remain
-     * completely untouched.
-     * `drawFrom`: when the lease can be resumed, it is the first frame of this segment; when it cannot
-     * be resumed, it is the replay start point (the same number as `startFrame` computed by `bakeStream`
-     * itself).
-     */
-    const drawAll = below && replay;
-    const drawFrom = drawAll && !continues && Number.isInteger(spec.mountFrame) ? Math.max(0, Math.min(fromFrame, spec.mountFrame)) : fromFrame;
-    const wanted = frame => frame >= fromFrame && (frame - fromFrame) % stride === 0;
-    let discarded = 0, discardedBefore = 0;
-    const abort = new AbortController();
-    const stale = () => this.closed || (!exportSink && this.streams.get(spec.streamKey) !== state)
-      || (queue ? queue.signal?.aborted === true : state.generation !== generation);
-    const guard = setInterval(() => { if (stale()) abort.abort(); }, 100);
-    guard.unref?.();
-    let enc = null;
-    let firstCapture = true;
-    /**
-     * Position rectangle of this segment (plane coordinates): `undefined` = not measured,
-     * `null` = this frame is completely transparent
-     */
-    let segmentBox;
-    /** Union of opaque regions across every frame in this segment during the remeasurement pass (plane coordinates) */
-    let remeasured = null;
-    // During densification, check every frame to see if the picture hits the edges of the tight
-    // rectangle (below-dependent streams have their own approach, see `below-overflow`); no need to
-    // check when the rectangle is already the upper bound
-    const guardTight = !exportSink && !sparse && !below && JSON.stringify(rect) !== JSON.stringify(manifest.bound);
-    try {
-      /*
-       * Streams that do not require replay (members are all remotion-style, `spec.replay === false`):
-       * do not pass `mountFrame`, and pass 0 for warmup frames.
-       * For "no `mountFrame` provided", `bakeStream` mounts starting from `fromFrame`; if the lease
-       * cannot be resumed, it only pays the cost of reloading the page once, without pushing
-       * frame-by-frame from the mount frame anymore; therefore segments do not need to be produced
-       * in order. `server/bakery/bake.mjs` remains completely untouched (code fingerprint).
-       */
-      // Direct canvas fetch: frames of this segment are not captured via snapshot, but fetched as
-      // pixels directly from the canvas (those failing the practical test still use snapshots as
-      // before); `shot` is PNG, or `{ rgba, width, height }`
-      const direct = exportSink ? null : this.directOf(state);
-      const belowCapture = below ? belowSegmentCapture(bakery, { clipId: spec.topClipId, view: viewRect, rect: captureRect, record: state.below ||= newBelowRecord(), signal: abort.signal,
-        note: message => this.note(`Stream ${spec.streamKey.slice(0, 8)} ${message}`) }) : null;
-      const result = await bakeStream(bakery, {
-        streamSignature: spec.streamKey, fromFrame: drawAll ? drawFrom : fromFrame, toFrame: bakeTo, stride: drawAll ? 1 : stride, fps,
-        ...(replay ? { mountFrame: spec.mountFrame } : { warm: 0 }),
-        // The type that draws on every tick: assets only wait before frames that are actually to be
-        // captured (discarded frames do not need to wait for video to be ready), so it is not handed over
-        // to `bakeStream` to wait frame by frame
-        clip: viewRect, hasMedia: below && !drawAll && spec.hasMedia === true, signal: abort.signal,
-        ...(drawAll ? { capture: async (frame, shoot, info) => {
-          if (!wanted(frame)) {
-            await bakery.beginFrame({ screenshot: BELOW_DISCARD_SHOT });
-            discarded++;
-            if (frame < fromFrame) discardedBefore++;
-            return BELOW_SKIPPED;
-          }
-          if (spec.hasMedia === true) await prepareFrameMedia(bakery);
-          return belowCapture(frame, shoot, info);
-        } }
-        : below ? { capture: belowCapture }
-        : direct ? { capture: directSegmentCapture(bakery, { clipId: spec.topClipId, rect: captureRect, record: direct, stride, captures: Math.ceil(samples / stride), always: this.direct === 'always',
-          note: message => this.note(`Stream ${spec.streamKey.slice(0, 8)} ${message}`) }) } : {}),
-        onFrame: async (frame, shot) => {
-          if (stale()) throw Object.assign(new Error('Stream is obsolete'), { cancelled: true });
-          // Frames drawn and discarded (not needed by this segment) do not enter the encoder
-          if (shot === BELOW_SKIPPED || (drawAll && !wanted(frame))) return;
-          if (exportSink) { await exportSink(frame, shot); return; }
-          const raw = shot?.rgba ? shot : null;
-          if (sparse || frame === fromFrame || guardTight || remeasure) {
-            // Bounding box of opaque pixels in this frame (pixel coordinates within the snapshot rectangle)
-            const local = raw ? rgbaAlphaBox(raw.rgba, raw.width, raw.height) : pngAlphaBox(shot);
-            if (sparse) segmentBox = this.measureBox(state, frame, local, rect);
-            else if (frame === fromFrame && !local?.full) segmentBox = local ? { x: rect.x + local.x, y: rect.y + local.y, w: local.w, h: local.h } : null;
-            // Remeasurement pass: record where each frame in this segment actually reaches (plane coordinates);
-            // images that cannot be parsed are treated as covering the entire frame
-            if (remeasure) remeasured = unionRect(remeasured, !local ? null : local.full ? rect : { x: rect.x + local.x, y: rect.y + local.y, w: local.w, h: local.h });
-            if (guardTight && local && !local.full) {
-              const sides = tightOverflowSides(local, rect, manifest.bound);
-              if (sides) throw Object.assign(new Error(`The picture in frame ${frame} hit the edge of the tight rectangle (${Object.keys(sides).join(', ')})`), { code: 'tight-overflow', sides });
-            }
-          }
-          if (!enc) {
-            // When the first image comes out, no encoder for this segment is running yet: the image output
-            // time for this frame is counted as an "idle" sample
-            await this.encoderSlot();
-            enc = openStreamSegmentEncoder(this.ffmpeg, { encoder, fps, ...(raw ? { raw: { width: raw.width, height: raw.height } } : {}) });
-          }
-          const repeat = Math.min(stride, toFrame - frame + 1);
-          for (let k = 0; k < repeat; k++) await enc.write(raw ? raw.rgba : shot);
-          firstCapture = false;
+    const activeKey = !exportSink ? `${spec.streamKey}:${segment}:${++this.activeSeq}` : null;
+    let activeHandedOff = false;
+    const setActivePhase = (phase) => {
+      if (!activeKey) return;
+      const entryKey = state.entryKey ?? this.entryKey;
+      if (!entryKey) return;
+      const aliases = [...(state.aliases ?? [])];
+      this.activeTasks.set(activeKey, {
+        entryKey,
+        item: {
+          clipId: spec.topClipId,
+          ...(aliases.length ? { aliases } : {}),
+          ...(spec.kind === 'group' ? { groupClipIds: [...spec.clipIds] } : {}),
+          originFrame: spec.originFrame,
+          ...(Number.isInteger(spec.lastFrame) ? { lastFrame: spec.lastFrame } : {}),
+          segment,
+          stride,
+          phase,
         },
       });
-      if (result.reset) this.stats.bakeStreamResets = (this.stats.bakeStreamResets ?? 0) + 1;
-      // Cumulative stats for the image capture section of this stream (diagnostic: `capture` for each
-      // stream in `status()`; how many frames were captured, and how many milliseconds image capture and
-      // frame pushing each took)
-      // Frames drawn and discarded are not counted as captured frames; those before the first frame of
-      // the segment are replayed frames (`bakeStream` counted them into `captured`)
-      result.captured -= discarded;
-      result.replayed = (result.replayed ?? 0) + discardedBefore;
-      const taken = state.capture ||= { frames: 0, captureMs: 0, stepMs: 0 };
-      taken.frames += result.captured; taken.captureMs += result.captureMs; taken.stepMs += result.stepMs;
-      if (discarded) taken.discarded = (taken.discarded ?? 0) + discarded;
-      // Number of replayed frames (`bakeStream`'s `replayed`): streams that do not replay are always 0;
-      // probes read `status()` to verify
-      this.stats.replayedFrames = (this.stats.replayedFrames ?? 0) + (result.replayed ?? 0);
-      state.replayedFrames = (state.replayedFrames ?? 0) + (result.replayed ?? 0);
-      if (result.captured) {
-        const per = result.captureMs / result.captured;
-        (this.aliveEncoders > 1 ? this.measure.busy : this.measure.idle).push(per);
-        while (this.measure.busy.length > 50) this.measure.busy.shift();
-        while (this.measure.idle.length > 50) this.measure.idle.shift();
+      this.publishActive(entryKey);
+    };
+    const clearActive = () => {
+      if (!activeKey) return;
+      const prev = this.activeTasks.get(activeKey);
+      if (!prev) return;
+      this.activeTasks.delete(activeKey);
+      this.publishActive(prev.entryKey);
+    };
+    try {
+      const manifest = state.manifest;
+      /*
+       * Remeasurement pass (`state.remeasure`): during the previous fill of this segment, visuals
+       * touched the edges of the tight rectangle. This pass extends the touched edges to the upper
+       * bound, measures every frame to determine where this segment actually reaches, and expands
+       * the tight rectangle according to measurements (`settleTight`); if the expanded rectangle
+       * differs from the one used in this pass, this segment is produced again using it.
+       */
+      const remeasure = !exportSink && stride === 1 && spec.kind !== 'below' && manifest.tight && state.remeasure?.segment === segment ? state.remeasure : null;
+      const rect = stride > 1 || exportSink ? manifest.bound
+        : remeasure ? evenRect(extendSides(manifest.tight, remeasure.sides, manifest.bound), manifest.bound)
+          : (manifest.tight ?? manifest.bound);
+      const captureRect = { x: rect.x + spec.offset.x, y: rect.y + spec.offset.y, w: rect.w, h: rect.h };
+      // Below-dependent streams: both screenshots are captured by upper bound, and cropped to
+      // `captureRect` after calculation
+      const viewRect = below ? { x: manifest.bound.x + spec.offset.x, y: manifest.bound.y + spec.offset.y, w: manifest.bound.w, h: manifest.bound.h } : captureRect;
+      const sparse = stride > 1;
+      const replay = spec.replay !== false;
+      /*
+       * Sparse segments only capture the first frame of this segment. Streams that require replay
+       * (motion-style) push every frame of this segment as before (the next segment continues pushing
+       * with the lease; otherwise every segment would have to restart from the mount frame); streams
+       * that do not require replay (remotion-style) only push up to the first frame and stop, and the next
+       * segment jumps directly: jumping on the same stream and the same page, without reloading the project.
+       */
+      const bakeTo = sparse && !replay ? fromFrame : toFrame;
+      const lease = bakery.streamLease;
+      const samePage = !!lease && !lease.dirty && lease.page === bakery.page && lease.streamSignature === spec.streamKey;
+      const continues = samePage && lease.lastFrame + 1 === fromFrame;
+      if (!continues && !(sparse && !replay && samePage)) {
+        setActivePhase('reset');
+        await bakery.reset(state.isolated, this.pipeline.emptyUrl(state.isolated), { deferCards: true });
+        bakery.streamLease = null;
+        this.stats.resets++;
+        this.stats.setFrameWindowCalls++;
+        state.resets = state.resets ?? { sparse: 0, dense: 0 };
+        state.resets[stride > 1 ? 'sparse' : 'dense']++;
       }
-    } catch (error) {
-      if (enc) { await enc.abort(); this.releaseEncoderSlot(); }
-      bakery.streamLease = null;
-      // Differential layer extraction discovered that the target card was modified outside the tight
-      // rectangle (frames not measured in the sparse pass): expand the tight rectangle, restart this
-      // segment with the new rectangle, not counted as failure
-      if (below && error?.code === 'below-overflow' && this.widenTight(state, error.box)) error.cancelled = true;
-      // Other streams: during densification, the picture hit the edges of the tight rectangle (sparse
-      // version only measured the first frame of each segment). Restart this segment for one pass,
-      // expanding those sides to the upper bound and measuring every frame (see above), not counted as failure
-      if (error?.code === 'tight-overflow') {
-        state.remeasure = { segment, sides: { ...(remeasure?.sides ?? {}), ...error.sides } };
-        error.cancelled = true;
-      }
-      throw error;
-    } finally { clearInterval(guard); }
-    if (remeasure) {
-      state.remeasure = null;
-      const settled = this.settleTight(state, remeasured, remeasure.sides);
-      if (JSON.stringify(settled) !== JSON.stringify(rect)) {
-        // This pass was produced according to the rectangle expanded to the upper bound, which is larger
-        // than the finalized tight rectangle: do not keep it, produce this segment once more with the
-        // finalized rectangle (not counted as failure)
+      /*
+       * Below-dependent streams that require replay: draw on every tick (`BELOW_DISCARD_SHOT`
+       * explanation). The approach is to have `bakeStream` also treat "pushed frames" as frames to capture
+       * (starting from its original replay start point, with a step of 1), drawing and discarding frames
+       * not needed by this segment inside the frame-capture hook; `bakeStream` and snapshot code remain
+       * completely untouched.
+       * `drawFrom`: when the lease can be resumed, it is the first frame of this segment; when it cannot
+       * be resumed, it is the replay start point (the same number as `startFrame` computed by `bakeStream`
+       * itself).
+       */
+      const drawAll = below && replay;
+      const drawFrom = drawAll && !continues && Number.isInteger(spec.mountFrame) ? Math.max(0, Math.min(fromFrame, spec.mountFrame)) : fromFrame;
+      const wanted = frame => frame >= fromFrame && (frame - fromFrame) % stride === 0;
+      let discarded = 0, discardedBefore = 0;
+      const abort = new AbortController();
+      const stale = () => this.closed || (!exportSink && this.streams.get(spec.streamKey) !== state)
+        || (queue ? queue.signal?.aborted === true : state.generation !== generation);
+      const guard = setInterval(() => { if (stale()) abort.abort(); }, 100);
+      guard.unref?.();
+      let enc = null;
+      let firstCapture = true;
+      /**
+       * Position rectangle of this segment (plane coordinates): `undefined` = not measured,
+       * `null` = this frame is completely transparent
+       */
+      let segmentBox;
+      /** Union of opaque regions across every frame in this segment during the remeasurement pass (plane coordinates) */
+      let remeasured = null;
+      // During densification, check every frame to see if the picture hits the edges of the tight
+      // rectangle (below-dependent streams have their own approach, see `below-overflow`); no need to
+      // check when the rectangle is already the upper bound
+      const guardTight = !exportSink && !sparse && !below && JSON.stringify(rect) !== JSON.stringify(manifest.bound);
+      setActivePhase('capture');
+      try {
+        /*
+         * Streams that do not require replay (members are all remotion-style, `spec.replay === false`):
+         * do not pass `mountFrame`, and pass 0 for warmup frames.
+         * For "no `mountFrame` provided", `bakeStream` mounts starting from `fromFrame`; if the lease
+         * cannot be resumed, it only pays the cost of reloading the page once, without pushing
+         * frame-by-frame from the mount frame anymore; therefore segments do not need to be produced
+         * in order. `server/bakery/bake.mjs` remains completely untouched (code fingerprint).
+         */
+        // Direct canvas fetch: frames of this segment are not captured via snapshot, but fetched as
+        // pixels directly from the canvas (those failing the practical test still use snapshots as
+        // before); `shot` is PNG, or `{ rgba, width, height }`
+        const direct = exportSink ? null : this.directOf(state);
+        const belowCapture = below ? belowSegmentCapture(bakery, { clipId: spec.topClipId, view: viewRect, rect: captureRect, record: state.below ||= newBelowRecord(), signal: abort.signal,
+          note: message => this.note(`Stream ${spec.streamKey.slice(0, 8)} ${message}`) }) : null;
+        const result = await bakeStream(bakery, {
+          streamSignature: spec.streamKey, fromFrame: drawAll ? drawFrom : fromFrame, toFrame: bakeTo, stride: drawAll ? 1 : stride, fps,
+          ...(replay ? { mountFrame: spec.mountFrame } : { warm: 0 }),
+          // The type that draws on every tick: assets only wait before frames that are actually to be
+          // captured (discarded frames do not need to wait for video to be ready), so it is not handed over
+          // to `bakeStream` to wait frame by frame
+          clip: viewRect, hasMedia: below && !drawAll && spec.hasMedia === true, signal: abort.signal,
+          ...(drawAll ? { capture: async (frame, shoot, info) => {
+            if (!wanted(frame)) {
+              await bakery.beginFrame({ screenshot: BELOW_DISCARD_SHOT });
+              discarded++;
+              if (frame < fromFrame) discardedBefore++;
+              return BELOW_SKIPPED;
+            }
+            if (spec.hasMedia === true) await prepareFrameMedia(bakery);
+            return belowCapture(frame, shoot, info);
+          } }
+          : below ? { capture: belowCapture }
+          : direct ? { capture: directSegmentCapture(bakery, { clipId: spec.topClipId, rect: captureRect, record: direct, stride, captures: Math.ceil(samples / stride), always: this.direct === 'always',
+            note: message => this.note(`Stream ${spec.streamKey.slice(0, 8)} ${message}`) }) } : {}),
+          onFrame: async (frame, shot) => {
+            if (stale()) throw Object.assign(new Error('Stream is obsolete'), { cancelled: true });
+            // Frames drawn and discarded (not needed by this segment) do not enter the encoder
+            if (shot === BELOW_SKIPPED || (drawAll && !wanted(frame))) return;
+            if (exportSink) { await exportSink(frame, shot); return; }
+            const raw = shot?.rgba ? shot : null;
+            if (sparse || frame === fromFrame || guardTight || remeasure) {
+              // Bounding box of opaque pixels in this frame (pixel coordinates within the snapshot rectangle)
+              const local = raw ? rgbaAlphaBox(raw.rgba, raw.width, raw.height) : pngAlphaBox(shot);
+              if (sparse) segmentBox = this.measureBox(state, frame, local, rect);
+              else if (frame === fromFrame && !local?.full) segmentBox = local ? { x: rect.x + local.x, y: rect.y + local.y, w: local.w, h: local.h } : null;
+              // Remeasurement pass: record where each frame in this segment actually reaches (plane coordinates);
+              // images that cannot be parsed are treated as covering the entire frame
+              if (remeasure) remeasured = unionRect(remeasured, !local ? null : local.full ? rect : { x: rect.x + local.x, y: rect.y + local.y, w: local.w, h: local.h });
+              if (guardTight && local && !local.full) {
+                const sides = tightOverflowSides(local, rect, manifest.bound);
+                if (sides) throw Object.assign(new Error(`The picture in frame ${frame} hit the edge of the tight rectangle (${Object.keys(sides).join(', ')})`), { code: 'tight-overflow', sides });
+              }
+            }
+            if (!enc) {
+              // When the first image comes out, no encoder for this segment is running yet: the image output
+              // time for this frame is counted as an "idle" sample
+              await this.encoderSlot();
+              enc = openStreamSegmentEncoder(this.ffmpeg, { encoder, fps, ...(raw ? { raw: { width: raw.width, height: raw.height } } : {}) });
+            }
+            const repeat = Math.min(stride, toFrame - frame + 1);
+            for (let k = 0; k < repeat; k++) await enc.write(raw ? raw.rgba : shot);
+            firstCapture = false;
+          },
+        });
+        if (result.reset) this.stats.bakeStreamResets = (this.stats.bakeStreamResets ?? 0) + 1;
+        // Cumulative stats for the image capture section of this stream (diagnostic: `capture` for each
+        // stream in `status()`; how many frames were captured, and how many milliseconds image capture and
+        // frame pushing each took)
+        // Frames drawn and discarded are not counted as captured frames; those before the first frame of
+        // the segment are replayed frames (`bakeStream` counted them into `captured`)
+        result.captured -= discarded;
+        result.replayed = (result.replayed ?? 0) + discardedBefore;
+        const taken = state.capture ||= { frames: 0, captureMs: 0, stepMs: 0 };
+        taken.frames += result.captured; taken.captureMs += result.captureMs; taken.stepMs += result.stepMs;
+        if (discarded) taken.discarded = (taken.discarded ?? 0) + discarded;
+        // Number of replayed frames (`bakeStream`'s `replayed`): streams that do not replay are always 0;
+        // probes read `status()` to verify
+        this.stats.replayedFrames = (this.stats.replayedFrames ?? 0) + (result.replayed ?? 0);
+        state.replayedFrames = (state.replayedFrames ?? 0) + (result.replayed ?? 0);
+        if (result.captured) {
+          const per = result.captureMs / result.captured;
+          (this.aliveEncoders > 1 ? this.measure.busy : this.measure.idle).push(per);
+          while (this.measure.busy.length > 50) this.measure.busy.shift();
+          while (this.measure.idle.length > 50) this.measure.idle.shift();
+        }
+      } catch (error) {
         if (enc) { await enc.abort(); this.releaseEncoderSlot(); }
         bakery.streamLease = null;
-        throw Object.assign(new Error(`The tight rectangle of stream ${spec.streamKey.slice(0, 8)}#${segment} was re-measured; restarting with the new rectangle`), { cancelled: true });
+        // Differential layer extraction discovered that the target card was modified outside the tight
+        // rectangle (frames not measured in the sparse pass): expand the tight rectangle, restart this
+        // segment with the new rectangle, not counted as failure
+        if (below && error?.code === 'below-overflow' && this.widenTight(state, error.box)) error.cancelled = true;
+        // Other streams: during densification, the picture hit the edges of the tight rectangle (sparse
+        // version only measured the first frame of each segment). Restart this segment for one pass,
+        // expanding those sides to the upper bound and measuring every frame (see above), not counted as failure
+        if (error?.code === 'tight-overflow') {
+          state.remeasure = { segment, sides: { ...(remeasure?.sides ?? {}), ...error.sides } };
+          error.cancelled = true;
+        }
+        throw error;
+      } finally { clearInterval(guard); }
+      if (remeasure) {
+        state.remeasure = null;
+        const settled = this.settleTight(state, remeasured, remeasure.sides);
+        if (JSON.stringify(settled) !== JSON.stringify(rect)) {
+          // This pass was produced according to the rectangle expanded to the upper bound, which is larger
+          // than the finalized tight rectangle: do not keep it, produce this segment once more with the
+          // finalized rectangle (not counted as failure)
+          if (enc) { await enc.abort(); this.releaseEncoderSlot(); }
+          bakery.streamLease = null;
+          throw Object.assign(new Error(`The tight rectangle of stream ${spec.streamKey.slice(0, 8)}#${segment} was re-measured; restarting with the new rectangle`), { cancelled: true });
+        }
       }
+      // Frame-by-frame bitmaps dedicated for export: frames have already been delivered frame by frame;
+      // no encoder, does not enter the stream store
+      if (exportSink) return true;
+      if (!enc) return false;
+      void firstCapture;
+      setActivePhase('encode');
+      activeHandedOff = true;
+      const job = enc.finish()
+        .then(out => this.storeSegment(state, generation, { segment, stride, rect, encoder, samples, out, box: segmentBox }))
+        .catch(error => {
+          this.stats.failures++;
+          state.failures.set(segment, (state.failures.get(segment) ?? 0) + 1);
+          this.note(`Segment ${spec.streamKey.slice(0, 8)}#${segment} encoding failed: ${error?.message || error}`);
+        })
+        .finally(() => { state.reserved.delete(segment); this.releaseEncoderSlot(); this.encoding.delete(job); clearActive(); this.kick(); });
+      this.encoding.add(job);
+      // X1: queue tasks must wait until this segment is actually written to disk to be considered
+      // finished producing (`produceRange`); automatic production does not wait (double buffering)
+      task.job = job;
+      return true;
+    } finally {
+      if (!activeHandedOff) clearActive();
     }
-    // Frame-by-frame bitmaps dedicated for export: frames have already been delivered frame by frame;
-    // no encoder, does not enter the stream store
-    if (exportSink) return true;
-    if (!enc) return false;
-    void firstCapture;
-    const job = enc.finish()
-      .then(out => this.storeSegment(state, generation, { segment, stride, rect, encoder, samples, out, box: segmentBox }))
-      .catch(error => {
-        this.stats.failures++;
-        state.failures.set(segment, (state.failures.get(segment) ?? 0) + 1);
-        this.note(`Segment ${spec.streamKey.slice(0, 8)}#${segment} encoding failed: ${error?.message || error}`);
-      })
-      .finally(() => { state.reserved.delete(segment); this.releaseEncoderSlot(); this.encoding.delete(job); this.kick(); });
-    this.encoding.add(job);
-    // X1: queue tasks must wait until this segment is actually written to disk to be considered
-    // finished producing (`produceRange`); automatic production does not wait (double buffering)
-    task.job = job;
-    return true;
   }
 
   /**
@@ -2439,6 +2507,10 @@ export class StreamProducer {
     this.closed = true;
     for (const resolve of this.encoderWaiters.splice(0)) resolve();
     await Promise.allSettled([...this.workers, ...this.encoding]);
+    if (this.activeTasks.size) {
+      this.activeTasks.clear();
+      this.publishActive();
+    }
   }
 }
 

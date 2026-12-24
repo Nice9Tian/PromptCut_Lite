@@ -88,6 +88,7 @@ import { mirrorKey } from "../render/dataMirror";
 import type { Project, TrackClip } from "../kernel/project";
 import type { StageRole, StageRpcClient } from "../render/stageRpc";
 import * as planDispatch from "./planDispatch";
+import { applyPrerenderReadyMessage } from "./timeline/prerenderViewStore";
 import type { CardCostRecord } from "../render/cardCostKey.mjs";
 
 type CostResolver = (project: Project, clipId: string) => CardCostRecord | undefined;
@@ -218,6 +219,21 @@ let unsubscribe: (() => void) | null = null;
 let subscribedTo = "";
 /** Re-deliver once after arrival: attached by the host (`Preview`) */
 let onArrive: (() => void) | null = null;
+/** Lightweight subscribers for ready SSE messages (e.g. timeline prerender view); null = reset/disconnected */
+type ReadyMessageListener = (message: ReadyMessage | null) => void;
+const readyMessageListeners = new Set<ReadyMessageListener>();
+
+export function onReadyMessage(cb: ReadyMessageListener): () => void {
+  readyMessageListeners.add(cb);
+  return () => { readyMessageListeners.delete(cb); };
+}
+
+function notifyReadyMessage(message: ReadyMessage | null): void {
+  applyPrerenderReadyMessage(message, readyIndex);
+  for (const cb of [...readyMessageListeners]) {
+    try { cb(message); } catch { /* Listener errors must not disrupt snapshot delivery */ }
+  }
+}
 
 /** Tests / probes: swap in a different snapshot source */
 export function setSnapshotSource(next: SnapshotSource): void {
@@ -278,10 +294,12 @@ export function syncSnapshotSubscription(notify: () => void): void {
   unsubscribe = null;
   subscribedTo = want;
   readyIndex = new Map();
+  notifyReadyMessage(null);
   if (!key) return;
   unsubscribe = source.subscribeReady(key.session, key.localRev, (message: ReadyMessage) => {
     applyReadyMessage(readyIndex, message);
-    if (message.type !== "done") onArrive?.();
+    notifyReadyMessage(message);
+    if (message.type !== "done" && message.type !== "active") onArrive?.();
   });
 }
 
@@ -291,6 +309,7 @@ export function stopSnapshotFeed(): void {
   subscribedTo = "";
   onArrive = null;
   readyIndex = new Map();
+  notifyReadyMessage(null);
   baselines.front = newBaseline();
   baselines.back = newBaseline();
 }

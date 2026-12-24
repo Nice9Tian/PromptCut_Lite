@@ -1,5 +1,5 @@
 diff --git a/server/asset-store/stream-store.mjs b/server/asset-store/stream-store.mjs
-index f08acc32ee174db37223f74a6812a77cdb5efdc8..1f4ec2ffb80b1995220a019b019b1cbf0c3797db 100644
+index 95c0b3ef633317044b9cfc71c664f9d7b107da28..04d46e0431a78832d1d7e9db8328de9828d24264 100644
 --- a/server/asset-store/stream-store.mjs
 +++ b/server/asset-store/stream-store.mjs
 @@ -4,12 +4,9 @@
@@ -15,7 +15,7 @@ index f08acc32ee174db37223f74a6812a77cdb5efdc8..1f4ec2ffb80b1995220a019b019b1cbf
  const KEY_RE = /^[a-f0-9]{64}$/;
  
  /** Ready segment numbers in the manifest (range, C3's `stream` table unit is segment numbers) */
-@@ -18,37 +15,26 @@ export function readySegmentRanges(manifest) {
+@@ -28,37 +25,26 @@ export function denseSegmentRanges(manifest) {
  }
  
  export class StreamStore {
@@ -63,7 +63,7 @@ index f08acc32ee174db37223f74a6812a77cdb5efdc8..1f4ec2ffb80b1995220a019b019b1cbf
    }
    /** Disk scan (F5): each stream's "key → ready segments" */
    async scan() {
-@@ -107,24 +93,9 @@ export function handleStreamRequest(store, req, res, pathname) {
+@@ -117,24 +103,9 @@ export function handleStreamRequest(store, req, res, pathname) {
    if (!m) return false;
    const key = m[1];
    const fail = (status, error) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify({ error })); };
@@ -89,7 +89,7 @@ index f08acc32ee174db37223f74a6812a77cdb5efdc8..1f4ec2ffb80b1995220a019b019b1cbf
        if (res.destroyed) return;
        if (!manifest) return fail(404, 'Stream is not ready');
        res.setHeader('Content-Type', 'application/json');
-@@ -134,10 +105,10 @@ export function handleStreamRequest(store, req, res, pathname) {
+@@ -144,10 +115,10 @@ export function handleStreamRequest(store, req, res, pathname) {
      return true;
    }
    const file = m[3] ? store.initFile(key, m[3]) : store.segFile(key, m[4]);

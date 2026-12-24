@@ -1,0 +1,67 @@
+diff --git a/src/editor/embedPrerenderPlayback.test.mjs b/src/editor/embedPrerenderPlayback.test.mjs
+index dbce1f2bf85bb37bc3a3ebf2ad32090de3386591..6e90aa4c893a5d098fc92bdb25da5847d667d06d 100644
+--- a/src/editor/embedPrerenderPlayback.test.mjs
++++ b/src/editor/embedPrerenderPlayback.test.mjs
+@@ -23,8 +23,6 @@ const hook = registerHooks({
+   },
+ });
+ 
+-mock.module(srcUrl("online/mode.ts"), { exports: { ONLINE: false } });
+-
+ mock.module(srcUrl("editor/costIdentity.ts"), {
+   exports: {
+     resetClipIdentityCache() {},
+@@ -210,42 +208,33 @@ test("Local embed single-stage uses full-framerate streams (sparseOnly: false) w
+   assert.equal(onlinePlay.streamPlanes[0].first, true, "online single-stage keeps sparseOnly behavior");
+ });
+ 
+-test("Preview.tsx and ProbeGate.tsx wiring separates local embed single-stage from cloud ONLINE mode", () => {
++test("Preview.tsx and ProbeGate.tsx wiring supports local embed single-stage without cloud ONLINE mode", () => {
+   const preview = readSrc("editor/Preview.tsx");
+   const probeGate = readSrc("editor/ProbeGate.tsx");
+ 
+-  // 1. Preview.tsx must NOT equate `online` with `singleLiveStage()`
+-  assert.match(preview, /const live = liveStage\(\);\s*const online = ONLINE;/, "online cloud features must be gated by ONLINE, not singleLiveStage()");
+-  assert.doesNotMatch(preview, /const online = singleLiveStage\(\);/, "embed single-stage must not activate OnlineSnapshotSource or cloud gates");
+-
+-  // 2. Local SSE ready-index subscription & preload run for live && !ONLINE, and waitForProbe only when dual
++  // 1. Local SSE ready-index subscription & preload run for live, and waitForProbe only when dual
+   assert.match(
+     preview,
+-    /useEffect\(\(\) => \{\s*if \(!live \|\| ONLINE\) return;\s*syncSnapshotSubscription\(\(\) => \{ void pumpRef\.current\(\); \}\);\s*\}, \[live, project\]\);/,
++    /useEffect\(\(\) => \{\s*if \(!live\) return;\s*syncSnapshotSubscription\(\(\) => \{ void pumpRef\.current\(\); \}\);\s*\}, \[live, project\]\);/,
+     "local embed single-stage must subscribe to /api/frames/ready SSE",
+   );
+   assert.match(
+     preview,
+-    /usePrerenderPreload\(project, \{ enabled: live && !ONLINE, idle: !playing && !scrubbing, waitForProbe: dual \}\);/,
++    /usePrerenderPreload\(project, \{ enabled: live, idle: !playing && !scrubbing, waitForProbe: dual \}\);/,
+     "local embed single-stage must enable prerender preload without waitForProbe deadlock",
+   );
+ 
+-  // 3. Separate single (ONLINE sparseOnly) from singleStage (any live stage without back stage B)
+-  assert.match(preview, /const single = ONLINE && !dual && !stagesPending;/);
+-  assert.match(preview, /const singleStage = live && !dual && !stagesPending;/);
+-  assert.match(preview, /single: singleStageRef\.current, sparseOnly: singleRef\.current/, "pumpFeed/sendSetTime must pass singleStage for single and online-only single for sparseOnly");
++  // 2. singleStage (live stage without back stage B) settles layers in place and keeps sparseOnly: false
++  assert.match(preview, /const singleStage = live && !dual;/);
++  assert.match(preview, /single: singleStageRef\.current, sparseOnly: false/, "pumpFeed/sendSetTime must pass singleStage for single and sparseOnly: false");
+   assert.match(preview, /if \(liveRef\.current && opts\.settle && singleStageRef\.current\) void settleLayersAt\(s, sec\);/, "single-stage pause must settle layers in place on stage A");
+   assert.match(preview, /void sendPlanTo\("front", \{ force: true \}\);/, "newly handshook front stage must receive dispatch plan even if costs loaded early");
+ 
+-  // 4. mountedStageIds and soundStageId reflect single mounted stage A in embed mode
+-  assert.match(preview, /function mountedStageIds\(\): StageId\[\] \{\s*if \(!ONLINE\) return dualStage\(\) \? \[\.\.\.STAGE_IDS\] : \["A"\];/);
+-  assert.match(preview, /function soundStageId\(\): StageId \{\s*return !dualStage\(\) && liveStage\(\) \? "A" : "B";/);
+-
+-  // 5. ProbeGate disables back-stage probe loop in local single-stage and loads local costs once
+-  assert.match(probeGate, /const enabled = staged && \(ONLINE \? !singleStageTier\(\) : dualStage\(\)\);/);
+-  assert.match(probeGate, /if \(!staged \|\| enabled \|\| ONLINE\) return;\s*void loadPlanCostsOnce\(\);/);
++  // 3. ProbeGate disables back-stage probe loop in local single-stage and loads local costs once
++  assert.match(probeGate, /const enabled = staged && dualStage\(\);/);
++  assert.match(probeGate, /if \(!staged \|\| enabled\) return;\s*void loadPlanCostsOnce\(\);/);
+ 
+-  // 6. C10A ratchet hygiene: no new hardcoded /api/ literals in Preview.tsx or ProbeGate.tsx
++  // 4. C10A ratchet hygiene: no new hardcoded /api/ literals in Preview.tsx or ProbeGate.tsx
+   assert.doesNotMatch(probeGate, /["']\/api\//);
+   assert.doesNotMatch(preview, /["']\/api\/prerender\/proxy["']/);
+ });

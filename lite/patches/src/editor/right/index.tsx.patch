@@ -1,5 +1,5 @@
 diff --git a/src/editor/right/index.tsx b/src/editor/right/index.tsx
-index 82cf6039ff7a7e576bbe6010d098f09c8d857a5a..b149cea34552e99c11184bce93a2c937b7afba7a 100644
+index d8ef0e12d120e0d821105494cf87c43ccc2767d4..f05dc147b7de6655e5b7b26bb1ccd4f14d638b4b 100644
 --- a/src/editor/right/index.tsx
 +++ b/src/editor/right/index.tsx
 @@ -11,16 +11,10 @@ import { AgentBrowserFrame } from "./AgentBrowserFrame";
@@ -9,7 +9,7 @@ index 82cf6039ff7a7e576bbe6010d098f09c8d857a5a..b149cea34552e99c11184bce93a2c937
 -/** Compile-time constant of the online build; for how it is written and why, see "Online build pruning" in `src/online/pageFlag.ts` */
 -const ONLINE_BUILD = typeof import.meta.env !== "undefined" && import.meta.env.VITE_PC_ONLINE === "1";
 -
- export function RightPanel() {
+ export function RightPanel({ hideUi = false }: { hideUi?: boolean }) {
    const [mcpConnected, setMcpConnected] = useState(false);
  
    useEffect(() => {
@@ -19,10 +19,10 @@ index 82cf6039ff7a7e576bbe6010d098f09c8d857a5a..b149cea34552e99c11184bce93a2c937
      const cleanup = connectMcpExecutor(() => editorApi, (s) => setMcpConnected(s.connected));
      // Push "user is editing" to the same editor process (A2), so when the Agent reads or writes these clips
      // the tool results carry a hint
-@@ -46,17 +40,12 @@ export function RightPanel() {
+@@ -48,17 +42,12 @@ export function RightPanel({ hideUi = false }: { hideUi?: boolean }) {
          the document.
        */}
-       <DockPages mcpConnected={mcpConnected} />
+       <DockPages mcpConnected={mcpConnected} hideAi={hideUi} />
 -      {/*
 -        The three popovers below cannot be opened in online pages (their entry points online are disabled
 -        or absent: web collection, voiceover settings, Agent browser handoff); they are not mounted in

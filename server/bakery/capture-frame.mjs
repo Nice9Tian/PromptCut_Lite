@@ -1,5 +1,33 @@
 import { waitFrameReady } from './frame-ready.mjs';
 import { pngIntegrityError } from './png-integrity.mjs';
+import {
+  DEFAULT_SCREENSHOT_TIMEOUT_MS,
+  resolveScreenshotTimeoutMs,
+  screenshotTimeoutError,
+  withCdpTimeout,
+} from './cdp-timeout.mjs';
+
+export { DEFAULT_SCREENSHOT_TIMEOUT_MS };
+
+/**
+ * Checks whether the CDP session is still responsive to a trivial evaluation after a screenshot
+ * call timed out. If evaluation itself fails or times out, the CDP transport is wedged and further
+ * retries on this browser would only waste time.
+ */
+async function isSessionResponsive(bakery, timeoutMs, signal) {
+  if (!bakery?.page?.evaluate) return true;
+  const probeMs = Math.min(2000, Math.max(50, timeoutMs));
+  try {
+    await withCdpTimeout(() => bakery.page.evaluate(() => 1), probeMs, {
+      signal,
+      label: 'Chrome CDP responsiveness check',
+    });
+    return true;
+  } catch (err) {
+    if (err?.cancelled) throw err;
+    return false;
+  }
+}
 
 /** A compositor tick can acknowledge beginFrame before a surface is ready.
  * Retry at the same timeline time, bounded to four attempts. Never reset the
@@ -25,18 +53,59 @@ import { pngIntegrityError } from './png-integrity.mjs';
  * shot on this machine). `clip: null` restores the full viewport. Callers that
  * never pass `clip` are unaffected: no CDP call is made for them.
  */
-export async function captureFrame(bakery, screenshot, signal, { prime = true, clip } = {}) {
-  if (clip !== undefined) await applyCaptureClip(bakery, clip);
-  if (bakery.page) await waitFrameReady(bakery, signal);
+export async function captureFrame(bakery, screenshot, signal, { prime = true, clip, screenshotTimeoutMs } = {}) {
+  const timeoutMs = resolveScreenshotTimeoutMs({ screenshotTimeoutMs }, bakery);
+  if (clip !== undefined) await applyCaptureClip(bakery, clip, { screenshotTimeoutMs: timeoutMs, signal });
+  if (bakery.page) await waitFrameReady(bakery, signal, { screenshotTimeoutMs: timeoutMs });
+  const shootOnce = () => withCdpTimeout(
+    () => bakery.beginFrame({ screenshot }),
+    timeoutMs,
+    { signal, label: 'Chrome screenshot' },
+  );
+  // Allow at most 2 timed-out screenshot calls per frame (initial + 1 bounded retry if the CDP
+  // session still responds). Repeated timeouts or an unresponsive CDP socket mark `browserLost` so
+  // `retryOnBrowserLoss` can restart the shard in a fresh Chrome instead of hanging indefinitely.
+  let timeoutCount = 0;
+  const handleTimeout = async (err) => {
+    timeoutCount += 1;
+    const responsive = await isSessionResponsive(bakery, timeoutMs, signal);
+    console.warn('[capture-frame] screenshot timed out', { timeoutMs, timeoutCount, responsive });
+    if (!responsive) {
+      throw screenshotTimeoutError(timeoutMs, 'Chrome screenshot', {
+        browserLost: true,
+        detail: 'CDP session stopped responding',
+      });
+    }
+    if (timeoutCount >= 2) {
+      throw screenshotTimeoutError(timeoutMs, 'Chrome screenshot', {
+        browserLost: true,
+        detail: `timed out ${timeoutCount} consecutive times`,
+      });
+    }
+    return err;
+  };
   if (prime) {
     if (signal?.aborted) throw Object.assign(new Error('Frame request cancelled'), { cancelled: true });
-    await bakery.beginFrame({ screenshot });
+    try {
+      await shootOnce();
+    } catch (err) {
+      if (err?.code !== 'SCREENSHOT_TIMEOUT') throw err;
+      await handleTimeout(err);
+    }
   }
   let corruption = null;
   for (let attempt = 0; attempt < 4; attempt++) {
     if (signal?.aborted) throw Object.assign(new Error('Frame request cancelled'), { cancelled: true });
-    const result = await bakery.beginFrame({ screenshot });
-    if (result.screenshotData) {
+    let result;
+    try {
+      result = await shootOnce();
+    } catch (err) {
+      if (err?.code !== 'SCREENSHOT_TIMEOUT') throw err;
+      await handleTimeout(err);
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 8));
+      continue;
+    }
+    if (result?.screenshotData) {
       const buffer = Buffer.from(result.screenshotData, 'base64');
       // Chrome occasionally returns a PNG whose IDAT bytes fail their CRC
       // (Tokyo export: one frame in 2661). ffmpeg's PNG pipe then drops that
@@ -57,7 +126,7 @@ export async function captureFrame(bakery, screenshot, signal, { prime = true, c
         images: [...document.images].filter(img => img.getAttribute('src') && !img.complete).length,
         videos: [...document.querySelectorAll('video[src]')].map(v => ({ readyState: v.readyState, seeking: v.seeking })),
       }));
-      console.warn('[capture-frame] empty compositor screenshot', { attempt: attempt + 1, hasDamage: result.hasDamage, ...state });
+      console.warn('[capture-frame] empty compositor screenshot', { attempt: attempt + 1, hasDamage: result?.hasDamage, ...state });
     }
     if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 8));
   }
@@ -73,7 +142,7 @@ const sameClip = (a, b) => (!a && !b) || (!!a && !!b && a.x === b.x && a.y === b
  * so an unchanged rectangle costs nothing per frame. Anything that resets the
  * device metrics (`page.setViewport`) must forget it: `forgetCaptureClip`.
  */
-export async function applyCaptureClip(bakery, clip) {
+export async function applyCaptureClip(bakery, clip, opts = {}) {
   const next = clip ? { x: Math.round(clip.x), y: Math.round(clip.y), w: Math.round(clip.w), h: Math.round(clip.h) } : null;
   if (next && (next.w <= 0 || next.h <= 0 || next.w % 2 || next.h % 2)) throw new Error(`capture clip must have a positive even size: ${JSON.stringify(clip)}`);
   if (bakery.captureClip !== undefined && sameClip(bakery.captureClip, next)) return;
@@ -89,7 +158,14 @@ export async function applyCaptureClip(bakery, clip) {
   // resize can come back without pixels (measured: four empty compositor
   // screenshots in a row on a freshly reset page). Spend one discarded, cheap
   // tick here so the next real capture lands on the resized surface.
-  await bakery.beginFrame?.({ screenshot: { format: 'jpeg', quality: 0 } }).catch(() => {});
+  if (typeof bakery.beginFrame === 'function') {
+    const timeoutMs = resolveScreenshotTimeoutMs(opts, bakery);
+    await withCdpTimeout(
+      () => bakery.beginFrame({ screenshot: { format: 'jpeg', quality: 0 } }),
+      timeoutMs,
+      { signal: opts?.signal, label: 'Chrome capture-clip warmup screenshot' },
+    ).catch(() => {});
+  }
 }
 
 /** The device metrics were reset elsewhere (e.g. `page.setViewport`): the next clip must be sent again. */

@@ -69,7 +69,10 @@ export function SkillDialog({ open, onClose }: { open: boolean; onClose: () => v
   const [skillOn, setSkillOn] = useState(false);
   const sessions = useDesktopSessions();
 
-  useEffect(() => subscribeSkill((s) => setSkillOn(s.state.active)), []);
+  useEffect(() => {
+    if (!open) return;
+    return subscribeSkill((s) => setSkillOn(s.state.active));
+  }, [open]);
 
   const refresh = useCallback(async () => {
     try {

@@ -5,6 +5,7 @@ import { StartPage } from "./StartPage";
 import { openDraft, setActiveDraftId } from "./editor/io/drafts";
 import { openProcPath } from "./editor/io/openPath";
 import { WindowTitleBar } from "./ui/WindowTitleBar";
+import { initEmbedBridge, isEmbedMode } from "./editor/embedMode";
 import { useSkin } from "./skins/useSkin";
 import { tr } from "./i18n/index.ts";
 
@@ -33,6 +34,8 @@ export function Shell(): JSX.Element {
   // Keep the shared --ui-* palette mounted on the start page as well as the editor.
   // The title bar is outside both routes, so its colors stay synchronized.
   useSkin();
+  useEffect(() => initEmbedBridge(), []);
+  const embedMode = isEmbedMode();
   const [inEditor, setInEditor] = useState(() => {
     try {
       const q = new URLSearchParams(location.search);
@@ -109,7 +112,7 @@ export function Shell(): JSX.Element {
   }
   return (
     <div className="pc-app-shell">
-      <WindowTitleBar />
+      {!embedMode && <WindowTitleBar />}
       <div className="pc-app-content">
         {inEditor ? <Editor /> : <StartPage onEnterEditor={() => setInEditor(true)} />}
       </div>

@@ -1,5 +1,5 @@
 diff --git a/src/editor/TopBar.tsx b/src/editor/TopBar.tsx
-index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0b70f5bef 100644
+index e567bd9b5990bc3147b0534f235a91a54b2db612..ebd00af28d60dfec4e3b0062b1fb48a5b530b008 100644
 --- a/src/editor/TopBar.tsx
 +++ b/src/editor/TopBar.tsx
 @@ -1,13 +1,11 @@
@@ -17,15 +17,15 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
  import { exportGateNow } from "./media/assetTiers";
  import { awaitingUploaderMessage } from "../render/mediaTier";
  import { ensureActiveDraftId, saveDraft, setActiveDraftId } from "./io/drafts";
-@@ -31,7 +29,6 @@ import {
- } from "../ui/icons";
+@@ -32,7 +30,6 @@ import {
  import { openVoiceSettings } from "../ai/voiceSettingsStore";
  import { ModeSwitch } from "./ModeSwitch";
+ import { isEmbedMode } from "./embedMode";
 -import { LanOpenDialog } from "./LanOpenDialog";
  import { AgentBrowserTab } from "./AgentBrowserTab";
  import { ProjectSettingsDialog } from "./ProjectSettingsDialog";
  import { SkinDialog } from "./SkinDialog";
-@@ -43,35 +40,16 @@ import { useReadOnly } from "./readOnly";
+@@ -44,35 +41,16 @@ import { useReadOnly } from "./readOnly";
  import { ReadOnlyMarker } from "./ReadOnlyFence";
  import { SyncChips } from "./sync/SyncChips";
  import { BackupsDialog } from "./sync/BackupsDialog";
@@ -63,7 +63,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
  /** Top bar width tiers: wide (all expanded), medium (icons collapsed), narrow (more menu folded) */
  type BarTier = "wide" | "icon" | "narrow";
  
-@@ -153,20 +131,12 @@ export function TopBar() {
+@@ -154,20 +132,12 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
    const barRef = useRef<HTMLDivElement>(null);
    const moreBtnRef = useRef<HTMLButtonElement>(null);
    const menuRef = useRef<HTMLDivElement>(null);
@@ -84,7 +84,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
    const [backupsOpen, setBackupsOpen] = useState(false);
    // Clicking an entity such as "Project settings" in the undo toast dispatches this event: open the project settings dialog
    useEffect(() => {
-@@ -223,17 +193,7 @@ export function TopBar() {
+@@ -224,17 +194,7 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
  
    const name = useStore((s) => s.project.name);
    // Do not subscribe to the whole project: the top bar needs the project only at export, so fetch it on the spot with getState(); if subscribed, every clip move re-renders the whole top bar (tiers-probe T4)
@@ -103,7 +103,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
    const projectInput = useRef<HTMLInputElement>(null);
  
    /** Rename the top bar project name in place: click the label and it becomes an input */
-@@ -410,7 +370,7 @@ export function TopBar() {
+@@ -411,7 +371,7 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
      showSaveNotice({ tone, title: tone === "error" ? tr("Not saved this time") : tr("Saved"), message });
    };
  
@@ -112,7 +112,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
      await saveProcFile(`${name}${PROC_EXT}`, {
        writeProc: (produce, fileName) => writeProcToDisk(produce, fileName),
        settle: (ms) => whenSaved(ms),
-@@ -432,7 +392,7 @@ export function TopBar() {
+@@ -433,7 +393,7 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
     * destination is picked. Media in the package is deduplicated by content hash,
     * so even if several clips reference the same media, there is only one copy of the bytes.
     */
@@ -121,7 +121,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
      await savePackedFile(`${name}${PROCP_EXT}`, {
        pick: (fileName) => pickSaveTarget(fileName, tr("PromptCut packaged project"), { "application/zip": [PROCP_EXT] }),
        settle: (ms) => whenSaved(ms),
-@@ -462,13 +422,8 @@ export function TopBar() {
+@@ -463,13 +423,8 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
     * Even if no location can be picked (the WebView lacks this API), export still works:
     * the file stays in the server's output directory, and at the end an "Open output directory" is
     * offered.
@@ -136,7 +136,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
      const project = getState().project;
      // C6.6: judge once first from the polled set (no request sent, so the user gesture needed by "Save as" below is not wasted);
      // if the original media size has not finished uploading, do not pop up Save as, and tell the user to wait for the uploader instead. exportVideo asks the asset service once more
-@@ -477,12 +432,6 @@ export function TopBar() {
+@@ -478,12 +433,6 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
        setExportState({ phase: "error", done: 0, total: 1, target: "", message: awaitingUploaderMessage(pending) });
        return;
      }
@@ -148,8 +148,8 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
 -    if (ONLINE_BUILD) setExportState(null);
      const suggested = `${name}.mp4`;
      let target: FileSystemFileHandle | null = null;
-     try {
-@@ -500,15 +449,10 @@ export function TopBar() {
+     const hasActivation = typeof navigator === "undefined" || !("userActivation" in navigator) || navigator.userActivation.isActive;
+@@ -508,15 +457,10 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
        total: Math.max(1, Math.floor(project.duration * (project.fps || 30))),
        target: target ? target.name : tr("Output folder (this machine does not support choosing a location)"),
        startedAt: Date.now(),
@@ -165,7 +165,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
          onStart: (jobId) => {
            exportIdRef.current = jobId;
            setExportState((st) => (st ? { ...st, id: jobId } : st));
-@@ -543,7 +487,7 @@ export function TopBar() {
+@@ -551,7 +495,7 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
    };
  
    /** New project: clear the current arrangement and detach the draft binding (saving will start a new one) */
@@ -174,7 +174,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
      if (dirty && !confirm(tr("The current project has unsaved changes, and creating a new one will discard them. Continue?"))) return;
      newProject();
      setActiveDraftId(null);
-@@ -556,7 +500,7 @@ export function TopBar() {
+@@ -564,7 +508,7 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
     * loadProc (which restores the script and chat together), and only the other old JSON goes to
     * importProjectFile.
     */
@@ -183,7 +183,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
      if (dirty && !confirm(tr("The current project has unsaved changes, and opening another project will discard them. Continue?"))) return;
      // .procp is a zip package of "arrangement + media" (A1): first split the media by hash into the local content store,
      // then take the project.proc inside and send it down exactly the same path as .proc. Must not call
-@@ -577,15 +521,8 @@ export function TopBar() {
+@@ -585,15 +529,8 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
      forgetSaveTarget();
    };
  
@@ -199,7 +199,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
      if (dirty && !confirm(tr("The current project has unsaved changes, and going back to the home page will discard them. Continue?"))) return;
      window.dispatchEvent(new Event("pc-go-home"));
    };
-@@ -596,12 +533,7 @@ export function TopBar() {
+@@ -604,12 +541,7 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
     * It takes the same path as "back to the start page": leave the editor and land on the start page,
     * which decides which screen to show from `?ui=` in the address
     * (`wantsVibe` / `wantsClassic` in `StartPage.tsx`). So write `?ui=vibe` into the address first and
@@ -213,7 +213,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
     *
     * With unsaved changes, this button is handled differently from "back to home": the desktop app
     * **saves the local draft first and then leaves**, not just a warning.
-@@ -611,10 +543,6 @@ export function TopBar() {
+@@ -619,10 +551,6 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
     * memory before switching over.
     * What is saved is only the local draft, not the `.proc` the user saved as, so **the dirty flag is
     * not cleared**: the "*" on the top bar keeps reminding that the file has not been written.
@@ -224,7 +224,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
     */
    const goVibe = () => {
      const go = () => {
-@@ -627,7 +555,6 @@ export function TopBar() {
+@@ -635,7 +563,6 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
        }
        window.dispatchEvent(new Event("pc-go-home"));
      };
@@ -232,7 +232,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
      if (!dirty) { go(); return; }
      void saveDraft(ensureActiveDraftId()).then(go, (e: unknown) => {
        const why = e instanceof Error ? e.message : String(e);
-@@ -637,8 +564,6 @@ export function TopBar() {
+@@ -645,8 +572,6 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
  
    /** Switching language reloads the page: save to the local draft and come back to it in the editor */
    const prepareLanguageSwitch = async (url: URL): Promise<boolean> => {
@@ -241,7 +241,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
      const id = ensureActiveDraftId();
      try {
        await saveDraft(id);
-@@ -656,25 +581,22 @@ export function TopBar() {
+@@ -664,16 +589,15 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
      const onCommand = (event: Event) => {
        const command = (event as CustomEvent<string>).detail;
        switch (command) {
@@ -259,9 +259,10 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
          case "open-skin": setSkinOpen(true); break;
 -        case "open-voice": if (!ONLINE_BUILD) openVoiceSettings(); break;
 +        case "open-voice": openVoiceSettings(); break;
-         case "shortcuts": alert(SHORTCUTS_TEXT); break;
-         case "about": alert(ABOUT_TEXT); break;
-       }
+         case "open-projects":
+           if (!hidden && projBtnRef.current) setProjRect(projBtnRef.current.getBoundingClientRect());
+           else setProjRect(null);
+@@ -686,9 +610,7 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
      };
      window.addEventListener("pc-titlebar-command", onCommand);
      return () => window.removeEventListener("pc-titlebar-command", onCommand);
@@ -272,7 +273,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
  
    const toggleMoreMenu = () => {
      if (!menuOpen && moreBtnRef.current) {
-@@ -791,56 +713,6 @@ export function TopBar() {
+@@ -806,56 +728,6 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
              <span className="pc-btn-label">{tr("Skin…")}</span>
            </button>
            <LanguageMenu className="pc-btn" prepare={prepareLanguageSwitch} />
@@ -328,10 +329,10 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
 -          )}
            {/* The mode switch is only folded in at the narrow tier; at the wide tier it stays on the bar;
     project settings already live in the "Project" menu */}
-           {tier === "narrow" && (
-@@ -863,11 +735,11 @@ export function TopBar() {
-             left: Math.max(8, Math.min(projRect?.left ?? 0, window.innerWidth - 248)),
-           }}
+           {tier === "narrow" && !isEmbedMode() && (
+@@ -885,11 +757,11 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
+                 }
+           }
          >
 -          <button type="button" role="menuitem" className="pc-proj-item" disabled={ONLINE_BUILD} title={ONLINE_BUILD ? ONLINE_OFF(tr("New project")) : undefined} onClick={() => { setProjOpen(false); createProject(); }}>
 +          <button type="button" role="menuitem" className="pc-proj-item" onClick={() => { setProjOpen(false); createProject(); }}>
@@ -343,7 +344,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
              <IconOpen />
              <span className="pc-proj-text"><b>{tr("Open project…")}</b><small>{tr("{0} project file", PROC_EXT)}</small></span>
            </button>
-@@ -875,8 +747,8 @@ export function TopBar() {
+@@ -897,8 +769,8 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
              type="button"
              role="menuitem"
              className="pc-proj-item"
@@ -354,7 +355,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
              onClick={() => { setProjOpen(false); void saveProject(); }}
            >
              <IconSave />
-@@ -888,8 +760,8 @@ export function TopBar() {
+@@ -910,8 +782,8 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
              role="menuitem"
              className="pc-proj-item"
              data-pc="menu-pack"
@@ -365,7 +366,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
              onClick={() => { setProjOpen(false); void savePackedProject(); }}
            >
              <IconSave />
-@@ -898,12 +770,12 @@ export function TopBar() {
+@@ -920,12 +792,12 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
            <div className="pc-proj-sep" role="separator" />
            <button type="button" role="menuitem" className="pc-proj-item" data-pc="menu-backups" onClick={() => { setProjOpen(false); setBackupsOpen(true); }}>
              <IconSave />
@@ -380,7 +381,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
            </button>
          </div>,
          document.body,
-@@ -916,33 +788,6 @@ export function TopBar() {
+@@ -938,33 +810,6 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
          <SyncChips />
        </div>
  
@@ -414,7 +415,7 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
        {/* Read-only (?observe=1, or this project was only granted read-only access): tell people this copy
     is for viewing, not editing, so they do not click in vain and only then find out */}
        {viewOnly && (
-@@ -981,7 +826,7 @@ export function TopBar() {
+@@ -1003,7 +848,7 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
          </button>
          {/* Voiceover settings: opens a child window, the same one as "Settings" on the start page's
     voiceover card */}
@@ -423,24 +424,25 @@ index 377602eaf590b395bf4f4dead05d15b21b6ea479..db98f8d1c494ff393f53cb8ae1b414f0
          <Btn
            onClick={run(() => exportProject())}
            label={tr("Export video")}
-@@ -1001,11 +846,7 @@ export function TopBar() {
+@@ -1024,11 +869,8 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
  
        {/* Project settings dialog */}
        <SkinDialog open={skinOpen} onClose={() => setSkinOpen(false)} />
--      {/* On the online page SKILL is grayed out (ModeSwitch), so the dialog cannot be opened */}
--      {ONLINE_BUILD ? null : <SkillDialog open={skillOpen} onClose={() => setSkillOpen(false)} />}
+-      {/* On the online page and in embed mode SKILL is unavailable (ModeSwitch is grayed out or hidden), so the dialog cannot be opened */}
+-      {ONLINE_BUILD || isEmbedMode() || !skillOpen ? null : <SkillDialog open={skillOpen} onClose={() => setSkillOpen(false)} />}
 -      {/* Like the menu item at line 754, this needs !ONLINE_BUILD: if it is missed, LanOpenDialog goes
 -   into the online output together with its /api/lan-open */}
 -      {!ONLINE_BUILD && lanOpen && <LanOpenDialog onClose={() => setLanOpen(false)} />}
-+      <SkillDialog open={skillOpen} onClose={() => setSkillOpen(false)} />
++      {/* In embed mode SKILL is unavailable (ModeSwitch is hidden), so the dialog cannot be opened */}
++      {isEmbedMode() || !skillOpen ? null : <SkillDialog open={skillOpen} onClose={() => setSkillOpen(false)} />}
        <BackupsDialog open={backupsOpen} onClose={() => setBackupsOpen(false)} />
        <ProjectSettingsDialog
          open={settingsOpen}
-@@ -1023,7 +864,6 @@ export function TopBar() {
+@@ -1046,7 +888,6 @@ export function TopBar({ hidden = false }: { hidden?: boolean } = {}) {
          onReveal={() => {
            if (exportState?.id) void revealExport(exportState.id);
          }}
 -        onPick={(picked) => { void run(() => exportProject(picked))(); }}
        />
-     </div>
+     </>
    );

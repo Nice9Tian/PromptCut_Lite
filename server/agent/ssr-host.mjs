@@ -50,7 +50,7 @@ const EMPTY_PROJECT = new WeakMap();
  */
 export async function loadSsrHost(load, { apiBase } = {}) {
   for (const id of REGISTRIES) await load(id);
-  const [core, api, routes, diff, common, apiUrl, duration, registry, cardParse, store, soundRequest, soundGeneration, soundEffects, cardAudioActions, kernelProject, kernelLayout] = await Promise.all([
+  const [core, api, routes, diff, common, apiUrl, duration, registry, cardParse, store, soundRequest, soundGeneration, soundEffects, cardAudioActions, cardAudioMod, kernelProject, kernelLayout] = await Promise.all([
     load('/src/store/core.ts'),
     load('/src/mcp/api.ts'),
     load('/src/mcp/routes.mjs'),
@@ -65,6 +65,7 @@ export async function loadSsrHost(load, { apiBase } = {}) {
     load('/src/audio/soundGeneration.ts'),
     load('/src/kernel/soundEffects.ts'),
     load('/src/store/actions/cardAudio.ts'),
+    load('/src/audio/cardAudio.ts'),
     load('/src/kernel/project.ts'),
     load('/src/kernel/layout.ts'),
   ]);
@@ -215,6 +216,7 @@ export async function loadSsrHost(load, { apiBase } = {}) {
      */
     cardAudio: {
       commit: (args) => cardAudioActions.commitCardAudio({ ...args, loadToken: core.getState().projectLoadToken }),
+      assertProjectCardAudio: (project) => cardAudioMod.assertProjectCardAudio(project),
     },
     /**
      * Loudness measurement (contract section 9.4b): same as the desktop app. `measureRequest` calculates

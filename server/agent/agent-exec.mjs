@@ -242,6 +242,7 @@ export function createAgentExecutor({
   link,
   loadHost,
   prerenderPost = null,
+  exportService = null,
   playhead = () => 0,
   pageState = null,
   toolGroups = {},
@@ -692,6 +693,18 @@ export function createAgentExecutor({
       if (tool === 'get_project') {
         const snap = await readSnapshot(conv);
         return { ...projectView(snap.project), rev: snap.rev };
+      }
+      if (tool === 'export_video') {
+        if (!exportService) return undefined;
+        const snap = await readSnapshot(conv);
+        return exportService.exportVideo(args ?? {}, {
+          snapshot: { project: snap.project, rev: snap.rev, boundProjectId: projectId },
+          loadHost,
+        });
+      }
+      if (tool === 'get_export_status') {
+        if (!exportService) return undefined;
+        return exportService.getExportStatus(args ?? {});
       }
       if (tool === 'see_frames' && args?.source !== undefined && args.source !== 'timeline') return undefined;
       if (tool === 'prerender_cut_to_2d') {
