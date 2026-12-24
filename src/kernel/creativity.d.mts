@@ -1,4 +1,4 @@
-export type CreativityLevel = 'low' | 'medium' | 'high';
+export type CreativityLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 export const CREATIVITY_LEVELS: readonly CreativityLevel[];
 export const DEFAULT_CREATIVITY: CreativityLevel;
 export const CREATIVITY_LABEL: Readonly<Record<CreativityLevel, string>>;

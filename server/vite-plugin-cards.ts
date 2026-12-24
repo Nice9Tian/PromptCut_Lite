@@ -6,6 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { extractGuideSection } from './prompt-tiers.mjs';
 import { originOk as guardOriginOk, viaStagePort } from './http-guard.mjs';
 import { isPrerender } from './render-role.mjs';
 import { proxyToPrerender } from './prerender-client.mjs';
@@ -1937,15 +1938,19 @@ export default function vitePluginCards(): Plugin[] {
       server.middlewares.use('/api/cards/guide', (req, res) => {
         if (req.method !== 'GET') return sendJson(res, 405, { ok: false, error: 'GET only' });
         try {
+          const urlObj = new URL(req.url || '/', 'http://localhost');
+          const section = urlObj.searchParams.get('section') || undefined;
           const guide = fs.readFileSync(new URL('./card-authoring-guide.md', import.meta.url), 'utf-8');
-          res.statusCode = 200;
-          res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
           // Attach the porting catalog: the model only sees existing cards in the library and does not know
           // which MagicUI components have not been ported yet or what they do.
           // The catalog is produced by running the review gate (server/catalog/magicui/index.json); tiers are
           // not hand-written.
-          res.end(guide + '\n' + renderCatalog());
+          const body = extractGuideSection(guide, section, renderCatalog());
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+          res.end(body);
         } catch (e: any) {
+          if (e?.status === 400) return sendJson(res, 400, { ok: false, error: e.message });
           sendJson(res, 500, { ok: false, error: e?.message || String(e) });
         }
       });

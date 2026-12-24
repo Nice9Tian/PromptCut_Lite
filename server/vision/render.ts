@@ -56,8 +56,10 @@ export interface EntityRect {
 export interface RenderOpts {
   /** Triggered if caller aborts: removes queued items and stops running ones */
   signal?: AbortSignal;
-  /** Pixel work before returning: shrink = thumbnail for model; bg = underlay color (6-hex); stats = count transparent pixels */
-  post?: { shrink?: boolean; bg?: string | null; stats?: boolean };
+  /** Pixel work before returning: shrink = thumbnail for model; maxEdge = optional downscale cap; bg = underlay color (6-hex); stats = count transparent pixels */
+  post?: { shrink?: boolean; maxEdge?: number; bg?: string | null; stats?: boolean };
+  /** Optional bounded per-frame CDP screenshot timeout in milliseconds */
+  screenshotTimeoutMs?: number;
   /** Who runs it: defaults to render pool if omitted */
   runner?: Runner;
   /**
@@ -181,7 +183,7 @@ export async function renderFrames(root: string, origin: string, project: any, t
       try {
         await fsp.mkdir(scratch, { recursive: true });
         await fsp.writeFile(file, buf);
-        const info = await postFrame({ cards: file, layers: [], out, bg: o.post?.bg ?? null, shrink: !!o.post?.shrink, stats: !!o.post?.stats });
+        const info = await postFrame({ cards: file, layers: [], out, bg: o.post?.bg ?? null, shrink: !!o.post?.shrink, maxEdge: o.post?.maxEdge, stats: !!o.post?.stats });
         result.set(frame, { ...info, buf: await fsp.readFile(out) });
       } finally { await Promise.all([fsp.rm(out, { force: true }), fsp.rm(file, { force: true })]); }
     }
@@ -191,7 +193,7 @@ export async function renderFrames(root: string, origin: string, project: any, t
     const service = frameService(root, origin);
     const normalized = renderProject(project);
     const entry = await service.entry(normalized);
-    const frames = await service.see_frames(normalized, times, { signal: o.signal, lane: o.lane ?? "agent" });
+    const frames = await service.see_frames(normalized, times, { signal: o.signal, lane: o.lane ?? "agent", screenshotTimeoutMs: o.screenshotTimeoutMs });
     const result = new Map<number, FrameResult>();
     for (const [frame, value] of frames) {
       if (value.incomplete) throw new Error(`Frame not ready yet: ${(value.missing || []).join(", ")}`);
@@ -203,7 +205,7 @@ export async function renderFrames(root: string, origin: string, project: any, t
         try {
           await fsp.mkdir(entry.dir, { recursive: true });
           await fsp.writeFile(file, value.buf);
-          const info = await postFrame({ cards: file, layers: [], out, bg: o.post.bg ?? null, shrink: !!o.post.shrink, stats: !!o.post.stats });
+          const info = await postFrame({ cards: file, layers: [], out, bg: o.post.bg ?? null, shrink: !!o.post.shrink, maxEdge: o.post.maxEdge, stats: !!o.post.stats });
           result.set(frame, { ...info, buf: await fsp.readFile(out) });
         } finally { await Promise.all([fsp.rm(out, { force: true }), fsp.rm(file, { force: true })]); }
       } else result.set(frame, { buf: value.buf, width: project.width, height: project.height });
@@ -242,6 +244,7 @@ export async function renderFrames(root: string, origin: string, project: any, t
         frames: `0-${frames[frames.length - 1]}`,
         targetFrames: frames,
         fps,
+        ...(o.screenshotTimeoutMs ? { screenshotTimeoutMs: o.screenshotTimeoutMs } : {}),
       },
       /*
        * Decide whether post-processing is needed after rendering the frame: the asset layer is also
@@ -254,7 +257,7 @@ export async function renderFrames(root: string, origin: string, project: any, t
         if (!wantPost && layers.every((l) => l.length === 0)) return null;
         return frames.map((f, i) => ({
           cards: frameFile(f), layers: layers[i], out: finalFile(f),
-          bg: o.post?.bg ?? null, stats: !!o.post?.stats, shrink: !!o.post?.shrink,
+          bg: o.post?.bg ?? null, stats: !!o.post?.stats, shrink: !!o.post?.shrink, maxEdge: o.post?.maxEdge,
         }));
       },
     };

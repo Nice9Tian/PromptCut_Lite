@@ -201,9 +201,9 @@ export interface EditorApi {
    * changes go through editCard
    */
   inspectCardDom(args: { clipId: string; t?: number; ref?: number | string; depth?: number }): Promise<any>;
-  seePreview(args: { t?: number; clipId?: string; times?: number[]; cutId?: string; view?: "camera" | "space" }): Promise<any>;
-  seeSequences(args: { mediaId: string; page?: number; perPage?: number; grid?: number; scene?: number; from?: number; to?: number }): Promise<any>;
-  cardAuthoringGuide(): Promise<any>;
+  seePreview(args: { t?: number; clipId?: string; times?: number[]; cutId?: string; view?: "camera" | "space"; quality?: "preview" | "full" }): Promise<any>;
+  seeSequences(args: { mediaId: string; page?: number; perPage?: number; grid?: number; scene?: number; from?: number; to?: number; quality?: "preview" | "full" }): Promise<any>;
+  cardAuthoringGuide(args?: { section?: string }): Promise<any>;
 }
 
 /**

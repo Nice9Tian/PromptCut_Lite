@@ -148,7 +148,7 @@ export const TOOL_ROUTES = {
   get_card_source: { method: "getCardSource", passArgs: true, awaited: true },
   edit_card: { method: "editCard", passArgs: true, awaited: true },
   inspect_card_dom: { method: "inspectCardDom", passArgs: true, awaited: true },
-  card_authoring_guide: { method: "cardAuthoringGuide", passArgs: false, awaited: true },
+  card_authoring_guide: { method: "cardAuthoringGuide", passArgs: true, awaited: true },
 };
 
 /**

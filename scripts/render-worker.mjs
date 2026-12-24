@@ -120,10 +120,10 @@ async function dropBakery() {
  * previous render pass, the page has already been pushed to the end, animation anchors are all
  * built, and rendering another pass in place will not produce frame 0.
  */
-async function bakeryFor(url) {
+async function bakeryFor(url, screenshotTimeoutMs) {
   lastUrl = url;
   if (!bakery) {
-    bakery = await openBakery({ url });
+    bakery = await openBakery({ url, ...(screenshotTimeoutMs ? { screenshotTimeoutMs } : {}) });
     return bakery;
   }
   /*
@@ -177,7 +177,7 @@ function preloadNext(url) {
 async function runJob(opts, signal) {
   if (jobsDone >= MAX_JOBS) await dropBakery();
   try {
-    const b = await bakeryFor(opts.url);
+    const b = await bakeryFor(opts.url, opts.screenshotTimeoutMs);
     // Opening a page (especially a cold start) ignores signal; check once opened, and if no longer needed, do not push frames
     if (signal.aborted) throw cancelledError();
     const baked = await bakeFrames(b, { ...opts, signal });

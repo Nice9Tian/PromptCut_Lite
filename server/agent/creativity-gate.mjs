@@ -27,6 +27,41 @@ import { CREATIVITY_HINT, CREATIVITY_LABEL, creativityAllows, normalizeCreativit
 /** Shape of user card id (matches kebab-case whitelist in `server/vite-plugin-cards.ts`); does not touch the filesystem if shape does not match */
 const CARD_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** Custom GLSL / raw WebGL shader / media-effect shader marker -> requires `max` */
+const CUSTOM_SHADER_RE = /\b(?:createShader|shaderSource|gl_FragColor|ShaderMaterial|RawShaderMaterial)\b|getContext\s*\(\s*['"]webgl2?['"]|kind\s*:\s*['"]effect['"]/;
+
+/** 3D Three.js / React Three Fiber scene marker -> requires `xhigh` */
+const THREE_3D_RE = /(?:from|import)\s*\(?['"](?:three|@react-three\/)|require\s*\(\s*['"]three['"]|\bTHREE\./;
+
+/** 3D camera pose fields on `add_camera` / `update_camera` */
+const CAMERA_3D_KEYS = Object.freeze(['z', 'rx', 'ry', 'rz', 'fovDeg']);
+
+/** 3D spatial board fields on `set_position` */
+const POSITION_3D_KEYS = Object.freeze(['rotateX', 'rotateY', 'translateZ']);
+
+/** Detect custom GLSL/WebGL shader or media-effect shader source code */
+export function hasCustomShaderCode(text) {
+  return typeof text === 'string' && text.length > 0 && CUSTOM_SHADER_RE.test(text);
+}
+
+/** Detect Three.js / 3D scene code */
+export function hasThree3dCode(text) {
+  return typeof text === 'string' && text.length > 0 && THREE_3D_RE.test(text);
+}
+
+function hasAnyDefinedKey(obj, keys) {
+  if (!obj || typeof obj !== 'object') return false;
+  return keys.some((k) => obj[k] !== undefined && obj[k] !== null);
+}
+
+function has3dCameraPose(args) {
+  return hasAnyDefinedKey(args, CAMERA_3D_KEYS) || hasAnyDefinedKey(args?.params, CAMERA_3D_KEYS);
+}
+
+function has3dSpatialBoard(args) {
+  return hasAnyDefinedKey(args, POSITION_3D_KEYS) || hasAnyDefinedKey(args?.frameExpr, POSITION_3D_KEYS);
+}
+
 /** Fields in effect update_* that only change display information: modifying only these does not count as changing the effect itself */
 const EFFECT_META_KEYS = new Set(['name', 'description']);
 
@@ -42,6 +77,8 @@ function effectUpdate(idKey) {
   };
 }
 
+const updatePixelMapBase = effectUpdate(EFFECT_UPDATE_ID.update_pixel_map);
+
 /**
  * Tool → required level. Value is fixed `{ level, what }`, or a function evaluated from arguments
  * `(args, ctx) => { level, what }`; `ctx.cardExists(id)` returns whether this user card exists
@@ -49,18 +86,54 @@ function effectUpdate(idKey) {
  */
 export const TOOL_CREATIVITY = Object.freeze({
   create_card: (args, ctx) => {
+    const src = [args?.source, args?.tsx, args?.code].filter((v) => typeof v === 'string').join('\n');
+    if (hasCustomShaderCode(src)) {
+      return { level: 'max', what: 'Create a card with custom GLSL/WebGL shader code' };
+    }
+    if (hasThree3dCode(src)) {
+      return { level: 'xhigh', what: 'Create a 3D Three.js card' };
+    }
     const id = typeof args?.id === 'string' ? args.id : '';
     const exists = !!id && CARD_ID_RE.test(id) && !!ctx?.cardExists?.(id);
     return exists
       ? { level: 'medium', what: `Rewrite the whole existing card ${id}` }
       : { level: 'high', what: 'Create a new card' };
   },
-  edit_card: { level: 'medium', what: 'Change the source of an existing card' },
+  edit_card: (args) => {
+    const patch = [args?.replace, args?.new_string].filter((v) => typeof v === 'string').join('\n');
+    if (hasCustomShaderCode(patch)) {
+      return { level: 'max', what: 'Introduce custom GLSL/WebGL shader code into a card' };
+    }
+    if (hasThree3dCode(patch)) {
+      return { level: 'xhigh', what: 'Introduce 3D Three.js scene code into a card' };
+    }
+    return { level: 'medium', what: 'Change the source of an existing card' };
+  },
+  set_camera3d: { level: 'xhigh', what: 'Configure 3D camera settings' },
+  add_cut: (args) => (args?.kind === '3d'
+    ? { level: 'xhigh', what: 'Create or switch a cut to 3D space' }
+    : { level: 'low', what: null }),
+  set_cut_kind: (args) => (args?.kind === '3d'
+    ? { level: 'xhigh', what: 'Create or switch a cut to 3D space' }
+    : { level: 'low', what: null }),
+  add_camera: (args) => (has3dCameraPose(args)
+    ? { level: 'xhigh', what: 'Author 3D camera choreography' }
+    : { level: 'low', what: null }),
+  update_camera: (args) => (has3dCameraPose(args)
+    ? { level: 'xhigh', what: 'Author 3D camera choreography' }
+    : { level: 'low', what: null }),
+  set_position: (args) => (has3dSpatialBoard(args)
+    ? { level: 'xhigh', what: 'Position or rotate a 3D spatial board' }
+    : { level: 'low', what: null }),
   create_filter: { level: 'high', what: 'Create a new filter' },
-  create_pixel_map: { level: 'high', what: 'Create a new pixel map' },
+  create_pixel_map: (args) => (Array.isArray(args?.steps) && args.steps.length > 1
+    ? { level: 'max', what: 'Create a multi-step procedural pixel map pipeline' }
+    : { level: 'high', what: 'Create a new pixel map' }),
   create_audio_fx: { level: 'high', what: 'Create a new audio effect' },
   update_filter: effectUpdate(EFFECT_UPDATE_ID.update_filter),
-  update_pixel_map: effectUpdate(EFFECT_UPDATE_ID.update_pixel_map),
+  update_pixel_map: (args) => (Array.isArray(args?.steps) && args.steps.length > 1
+    ? { level: 'max', what: 'Update a multi-step procedural pixel map pipeline' }
+    : updatePixelMapBase(args)),
   update_audio_fx: effectUpdate(EFFECT_UPDATE_ID.update_audio_fx),
   measure_audio_js: { level: 'high', what: 'Write custom measurement code' },
 });
@@ -80,7 +153,7 @@ export function requiredCreativity(tool, args, ctx = {}) {
  *
  * @param {string} tool
  * @param {object} args
- * @param {'low'|'medium'|'high'} current Effective level for this chat
+ * @param {'low'|'medium'|'high'|'xhigh'|'max'} current Effective level for this chat
  * @param {{ cardExists?: (id: string) => boolean, source?: string }} [ctx] source: where the level came
  *   from (used for error reporting)
  */

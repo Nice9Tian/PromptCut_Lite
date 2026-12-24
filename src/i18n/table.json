@@ -14215,6 +14215,18 @@
   "zh": "可新建卡片和效果",
   "ja": "新しいカードとエフェクトを作成できる"
  },
+ "Extra high": {
+  "zh": "超高",
+  "ja": "超高"
+ },
+ "3D space, camera rigs and Three.js cards": {
+  "zh": "三维空间、镜头编排与 Three.js 卡片",
+  "ja": "3D空間、カメラ演出、Three.jsカード"
+ },
+ "Custom shaders and unrestricted procedural code": {
+  "zh": "自定义着色器与无限制程序化代码",
+  "ja": "カスタムシェーダーと制限なしのプロシージャルコード"
+ },
  "Use only existing cards and effects, change only parameters; measure only with built-in methods": {
   "zh": "只用已有的卡片和效果,只改参数;测量只用内置方法",
   "ja": "既存のカードとエフェクトだけを使い、変更するのはパラメーターのみです。計測も内蔵の方法だけを使います。"
@@ -14226,6 +14238,18 @@
  "May create any card and effect, and may write custom measurement code": {
   "zh": "可以新建任意卡片和效果,可以写自定义测量代码",
   "ja": "任意のカードとエフェクトを新しく作成でき、独自の計測コードも書けます。"
+ },
+ "May create standard cards and effects, and may write custom measurement code": {
+  "zh": "可以新建标准卡片和效果，也可以编写自定义测量代码",
+  "ja": "標準的なカードやエフェクトを新しく作成でき、独自の計測コードも書けます。"
+ },
+ "Includes High, plus 3D cuts, 3D camera choreography, 3D spatial transforms, and Three.js cards": {
+  "zh": "包含“高”档全部能力，并允许创建三维剪辑、编排三维镜头、调整三维空间变换与编写 Three.js 卡片",
+  "ja": "「高」のすべての機能に加え、3Dカット、3Dカメラ演出、3D空間変換、Three.jsカードの作成ができます。"
+ },
+ "Unrestricted programmatic freedom, including custom GLSL/WebGL shaders and multi-stage procedural pixel pipelines": {
+  "zh": "完全开放程序化能力，包括自定义 GLSL/WebGL 着色器与多阶段程序化像素管线",
+  "ja": "カスタムGLSL/WebGLシェーダーや多段階のプロシージャルピクセルパイプラインを含め、制限なくコードで自由に構築できます。"
  },
  " (follows project)": {
   "zh": "(跟项目)",

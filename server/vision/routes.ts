@@ -31,6 +31,14 @@ import { EXTRACT_TIMEOUT_MS, ffmpegCommand, mediaHashOf, mediaSourceOf } from ".
 import { abortOnClose, originOf, outRoot, resolveMediaUrls, sendJson } from "./http";
 import { enqueue, maxConcurrentRenders, renderRunning } from "./render-queue";
 import { renderFrames, renderOneFrame } from "./render";
+import {
+  FULL_MAX_EDGE,
+  FULL_SCREENSHOT_TIMEOUT_MS,
+  PREVIEW_MAX_EDGE,
+  PREVIEW_SCREENSHOT_TIMEOUT_MS,
+  normalizeVisionQuality,
+  selectVisionTimes,
+} from "./preview-tier.mjs";
 import { bakeClip, bakeOne, bakeTarget } from "./bake";
 import { bakedOf, evictBakes, listBakes } from "./bake-cache";
 import { renderWorkers } from "./worker-pool";
@@ -149,13 +157,22 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
         req.on("end", async () => {
           if (over) return;
           try {
-            const { media, start, end, grid } = JSON.parse(body || "{}");
+            const { media, start, end, grid, quality } = JSON.parse(body || "{}");
+            let tier: "preview" | "full";
+            try {
+              tier = normalizeVisionQuality(quality);
+            } catch (e: any) {
+              return sendJson(res, 400, { ok: false, error: e?.message || String(e) });
+            }
             const file = mediaSourceOf(media);
             if (!file) return sendJson(res, 404, { ok: false, error: "The asset service is unreachable, or this asset record has no address" });
             const s0 = Number(start), s1 = Number(end);
             if (!Number.isFinite(s0) || !Number.isFinite(s1) || s1 <= s0) return sendJson(res, 400, { ok: false, error: "start / end must be numbers of seconds and end > start" });
             const g = grid === 9 ? 9 : 4;
             const cols = g === 9 ? 3 : 2;
+            const cellW = tier === "full" ? 480 : 320;
+            const qv = tier === "full" ? "4" : "6";
+            const scaleFilter = tier === "full" ? `scale=${cellW}:-2` : `scale=${cellW}:-2:flags=fast_bilinear`;
             const ffmpeg = ffmpegCommand();
             if (!ffmpeg) return sendJson(res, 500, { ok: false, error: "ffmpeg not found on this machine" });
             const eps = 0.05;
@@ -163,8 +180,9 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
             const hash = mediaHashOf(media);
             const dir = path.join(outRoot(root), "sheets");
             await fsp.mkdir(dir, { recursive: true });
+            const keySeed = `media:${hash}|${s0.toFixed(2)}|${s1.toFixed(2)}|${g}${tier === "preview" ? "|preview" : ""}`;
             const key = hash
-              ? createHash("sha1").update(`media:${hash}|${s0.toFixed(2)}|${s1.toFixed(2)}|${g}`).digest("hex").slice(0, 20)
+              ? createHash("sha1").update(keySeed).digest("hex").slice(0, 20)
               : `once-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
             const out = path.join(dir, `${key}.jpg`);
             let cached = !!hash && fs.existsSync(out);
@@ -181,10 +199,10 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
                 const args = [
                   "-y", "-hide_banner", "-loglevel", "error", "-nostdin",
                   "-ss", (s0 + eps).toFixed(3), "-t", dur.toFixed(3), "-i", file,
-                  // fps extracts grid frames, scales to 480 width, and tile arranges them into cols columns; when
+                  // fps extracts grid frames, scales per quality tier, and tile arranges them into cols columns; when
                   // there are fewer than grid frames (shot is too short), remaining cells retain background color
-                  "-vf", `fps=${(g / dur).toFixed(6)},scale=480:-2:flags=fast_bilinear,tile=${cols}x${cols}:padding=2:margin=2:color=0x111318`,
-                  "-frames:v", "1", "-q:v", "5", "-f", "image2", "-c:v", "mjpeg", out,
+                  "-vf", `fps=${(g / dur).toFixed(6)},${scaleFilter},tile=${cols}x${cols}:padding=2:margin=2:color=0x111318`,
+                  "-frames:v", "1", "-q:v", qv, "-f", "image2", "-c:v", "mjpeg", out,
                 ];
                 const child = spawn(ffmpeg, args, { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
                 let err = "";
@@ -211,7 +229,7 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
               if (!hash) await fsp.rm(out, { force: true }).catch(() => {});
             }
             const frames = Array.from({ length: g }, (_, k) => Math.round((s0 + eps + (dur * k) / g) * 100) / 100);
-            sendJson(res, 200, { ok: true, grid: g, cols, frames, cached, __image: { mime: "image/jpeg", base64 } });
+            sendJson(res, 200, { ok: true, quality: tier, grid: g, cols, frames, cached, __image: { mime: "image/jpeg", base64 } });
           } catch (e: any) {
             sendJson(res, 500, { ok: false, error: e?.message || String(e) });
           }
@@ -423,7 +441,7 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
         req.on("end", async () => {
           if (over) return;
           try {
-            const { project, t, clipId, times, view } = JSON.parse(body || "{}");
+            const { project, t, clipId, times, view, quality } = JSON.parse(body || "{}");
             // If the caller disconnects (the Agent gave up waiting, or the page canceled the request), stop
             // rendering: remove queued items and halt running ones
             const signal = abortOnClose(res);
@@ -433,6 +451,14 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
             if (view !== undefined && view !== "camera" && view !== "space") {
               return sendJson(res, 400, { ok: false, error: `view must be "camera" or "space", got ${JSON.stringify(view)}` });
             }
+            let tier: "preview" | "full";
+            try {
+              tier = normalizeVisionQuality(quality);
+            } catch (e: any) {
+              return sendJson(res, 400, { ok: false, error: e?.message || String(e) });
+            }
+            const maxEdge = tier === "full" ? FULL_MAX_EDGE : PREVIEW_MAX_EDGE;
+            const screenshotTimeoutMs = tier === "full" ? FULL_SCREENSHOT_TIMEOUT_MS : PREVIEW_SCREENSHOT_TIMEOUT_MS;
 
             const resolved = resolveMediaUrls(project);
             let target = resolved.project;
@@ -489,7 +515,11 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
              * to "the maximum frame count". Captured images are byte-for-byte identical to rendering frame by
              * frame: single frames via frames `F-F` likewise advance from frame 0 to F.
              */
-            const list = Array.isArray(times) ? times.map(Number).filter(Number.isFinite).slice(0, 10) : [];
+            const sel = Array.isArray(times) ? selectVisionTimes(times, tier) : { times: [], subsampled: false, requestedCount: 0 };
+            const list = sel.times;
+            if (sel.subsampled) {
+              notes.push(`Preview mode sampled ${sel.times.length} evenly spaced keyframes out of ${sel.requestedCount} requested timestamps (${sel.times.map((x) => `${x}s`).join(", ")}); pass quality="full" to render all timestamps (up to 10).`);
+            }
             if (list.length) {
               const maxFrame = Math.round(lastT * fpsOf);
               const clamped = list.map((x) => Math.min(Math.max(0, x), lastT));
@@ -499,7 +529,7 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
               // Image scaling is performed in the render worker (post.shrink); what is received here is already
               // the one shown to the model, needing only base64 encoding
               const shots = await enqueue(
-                () => renderFrames(root, originOf(server), target, clamped, notes, 1, { signal, post: { shrink: true } }),
+                () => renderFrames(root, originOf(server), target, clamped, notes, 1, { signal, post: { shrink: true, maxEdge }, screenshotTimeoutMs }),
                 1, 25000, signal,
               );
               const frames: any[] = [];
@@ -514,6 +544,7 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
               });
               return sendJson(res, 200, {
                 ok: true,
+                quality: tier,
                 view: clipId ? "clip" : (view === "space" ? "space" : "camera"),
                 frames,
                 // The asset layer extracts frames independently per frame; when a file cannot be fetched, every
@@ -538,7 +569,7 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
              * than having upper layers return a helpless "no response".
              */
             const shot = await enqueue(
-              () => renderOneFrame(root, originOf(server), target, at, notes, 1, { signal, post: { shrink: true } }),
+              () => renderOneFrame(root, originOf(server), target, at, notes, 1, { signal, post: { shrink: true, maxEdge }, screenshotTimeoutMs }),
               1, 25000, signal,
             );
             const { width, height } = shot;
@@ -546,6 +577,7 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
 
             sendJson(res, 200, {
               ok: true,
+              quality: tier,
               t: at,
               clipId: clipId || null,
               view: clipId ? "clip" : (view === "space" ? "space" : "camera"),

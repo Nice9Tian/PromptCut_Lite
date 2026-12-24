@@ -218,14 +218,18 @@ export function createAgentInstance(env) {
       // cutId: view visuals for that cut without switching (view used only for this export, see seeFrames
       // in agent-exec.mjs)
       if (cutId !== undefined && cutId !== null && typeof cutId !== 'string') throw new Error('cutId must be a string (the cut id from list_cuts); if omitted, the currently active cut is used.');
+      if (rest.quality !== undefined && rest.quality !== null && rest.quality !== 'preview' && rest.quality !== 'full') {
+        throw new Error(`quality must be "preview" or "full", received ${JSON.stringify(rest.quality)}`);
+      }
+      const quality = rest.quality === 'full' ? 'full' : rest.quality === 'preview' ? 'preview' : undefined;
       const look = cutLookView(project, cutId);
       const times = Array.isArray(rest.times) ? rest.times.filter((x) => typeof x === 'number').slice(0, 10) : [];
       const body = times.length
-        ? { project: look.project, times, clipId: rest.clipId }
-        : { project: look.project, t: typeof rest.t === 'number' ? rest.t : (rest.clipId ? undefined : (look.active ? (latestPlayhead()?.t ?? 0) : look.parkedT)), clipId: rest.clipId };
+        ? { project: look.project, times, clipId: rest.clipId, ...(quality ? { quality } : {}) }
+        : { project: look.project, t: typeof rest.t === 'number' ? rest.t : (rest.clipId ? undefined : (look.active ? (latestPlayhead()?.t ?? 0) : look.parkedT)), clipId: rest.clipId, ...(quality ? { quality } : {}) };
       const data = await prerenderPost('/api/vision/snapshot', body, { timeoutMs });
       if (!data?.ok) throw new Error(data?.error || 'Failed to render the frame');
-      let result = times.length ? { ok: true, frames: data.frames, note: data.note, __images: data.__images } : data;
+      let result = times.length ? { ok: true, frames: data.frames, note: data.note, ...(data.quality ? { quality: data.quality } : {}), __images: data.__images } : data;
       result = { ...result, cut: look.cut };
       // "Visible tool results" in chat panel: same record as editor page withVisual
       const images = [];

@@ -167,46 +167,84 @@ export const SKILL_INSTRUCTIONS = [
   '5. When you need the user to decide or answer, stop and ask; do not keep editing.',
 ].join('\n');
 
-/** Desktop-session local tool: returns full SKILL guide (bypasses editor, readable when editor is not running) */
+/** Desktop-session local tool: returns SKILL guide (bypasses editor, readable when editor is not running) */
 export const GUIDE_TOOL = Object.freeze({
   name: 'get_skill_guide',
-  description: 'Call once before starting: reads PromptCut\'s full procedure (how to read the project, how to edit, how to view frames, how to report progress with report_progress, what to do when rejected). Takes no parameters and changes nothing.',
-  inputSchema: { type: 'object', properties: {} },
+  description: 'Call once before starting: reads PromptCut\'s full procedure (how to read the project, how to edit, how to view frames, how to report progress with report_progress, what to do when rejected), and optionally activates a narrower or broader MCP tool profile for this session.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      section: {
+        type: 'string',
+        enum: ['full', 'procedure', 'reporting', 'protection', 'tiers', 'rejected'],
+        description: 'Optional guide section to read instead of the full procedure.',
+      },
+      activateProfile: {
+        type: 'string',
+        description: 'Optional MCP tool profile to activate for this session (e.g. "core", "authoring", "core,perception", "core,authoring,3d", or "full"). Emits notifications/tools/list_changed when the exposed tool set changes.',
+      },
+    },
+  },
 });
 
-/** Full text returned by `get_skill_guide` */
-export function skillGuide({ vendorLabel = '' } = {}) {
-  return [
+/** Full or sectioned text returned by `get_skill_guide` */
+export function skillGuide({ vendorLabel = '', section = 'full', activeProfile = null, activeToolCount = null } = {}) {
+  const intro = [
     '# Working in PromptCut',
     '',
     `You are an Agent session${vendorLabel ? ` in ${vendorLabel}` : ' in the desktop app'}, connected through MCP to the PromptCut the user is using. What you edit is the project the user currently has open: the user may have the editor open at the same time, watching and editing, and there may be other Agents in the AI panel too. Each session is an independent identity, and every write you make is recorded under your name.`,
-    '',
-    '## Procedure',
-    '1. Read first: get_project shows the whole project (tracks, clips, duration), list_cards / list_media show which cards and media exist; use see_frames to view frames.',
-    '2. Before acting, decide which spots to change. When several parties edit at once, first declare the range you will edit with declare_scope (cut->track), use list_agents to see where others are editing, and coordinate with send_message when needed.',
-    '3. Edit: use the matching tools (add_clip, update_clip, set_clip_rect, etc.). After editing, check with see_frames that it looks right.',
-    '4. Report: see the next section.',
-    '',
-    '## Reporting progress (required)',
-    'PromptCut cannot get your text replies. What the user sees in PromptCut\'s AI panel are the progress entries you submit with report_progress, displayed the same way as Agents in the AI panel:',
-    '- Submit one after each stage: stage is the stage name (at most 12 characters), done is what was done, todo is what remains, problems is the problems encountered; at most 8 items per group, each at most 60 characters.',
-    '- Submit once more when the whole task ends, with final set to true.',
-    '- Do not stuff long explanations into an entry; one entry says one thing.',
-    '',
-    '## Protection rules',
-    '- A tool result has userEditing or "user is editing": the user is editing that spot, so do not overwrite it yet; this is only a hint, the user may well have asked you to change exactly this, so ask if unsure.',
-    '- A result has "just changed" or "overwritten by ...": another Agent or the user just touched the same spot, and both sides know; coordinate with send_message if needed.',
-    '- When deleting clips, tracks or effects, reason is required and is written for the user to read.',
-    '- The creativity level follows the project\'s setting: the low tier can only change parameters of existing cards and effects, the middle tier can change their code but not create new ones, the high tier can do everything. Calls beyond the level are rejected; when rejected, tell the user as the result says, and do not work around it.',
-    '',
-    '## When rejected',
-    '- "PromptCut is not running": ask the user to open PromptCut.',
-    '- "Not in SKILL mode": ask the user to switch to SKILL in PromptCut\'s top bar.',
-    '- "The editor is not open": this tool must run in the editor, so ask the user to open the editor.',
-    '- Do not retry any of the above repeatedly; explain clearly, then wait for the user.',
-    '',
+  ].join('\n');
+
+  const sections = {
+    procedure: [
+      '## Procedure',
+      '1. Read first: get_project shows the whole project (tracks, clips, duration), list_cards / list_media show which cards and media exist; use see_frames to view frames.',
+      '2. Before acting, decide which spots to change. When several parties edit at once, first declare the range you will edit with declare_scope (cut->track), use list_agents to see where others are editing, and coordinate with send_message when needed.',
+      '3. Edit: use the matching tools (add_clip, update_clip, set_clip_rect, etc.). After editing, check with see_frames that it looks right.',
+      '4. Report: see the next section.',
+    ].join('\n'),
+    reporting: [
+      '## Reporting progress (required)',
+      'PromptCut cannot get your text replies. What the user sees in PromptCut\'s AI panel are the progress entries you submit with report_progress, displayed the same way as Agents in the AI panel:',
+      '- Submit one after each stage: stage is the stage name (at most 12 characters), done is what was done, todo is what remains, problems is the problems encountered; at most 8 items per group, each at most 60 characters.',
+      '- Submit once more when the whole task ends, with final set to true.',
+      '- Do not stuff long explanations into an entry; one entry says one thing.',
+    ].join('\n'),
+    protection: [
+      '## Protection rules',
+      '- A tool result has userEditing or "user is editing": the user is editing that spot, so do not overwrite it yet; this is only a hint, the user may well have asked you to change exactly this, so ask if unsure.',
+      '- A result has "just changed" or "overwritten by ...": another Agent or the user just touched the same spot, and both sides know; coordinate with send_message if needed.',
+      '- When deleting clips, tracks or effects, reason is required and is written for the user to read.',
+      '- The creativity level follows the project\'s setting across five tiers (`low`, `medium`, `high`, `xhigh`, `max`): `low` changes only parameters of existing cards and effects (recommended with `medium` for fast talking-head packaging, subtitle typography, and template layouts); `medium` may edit code or expressions of existing cards and effects without creating new ones; `high` (default) allows creating standard 2D cards, effects, and custom measurement code; `xhigh` unlocks 3D cuts, 3D camera choreography, 3D spatial transforms, and Three.js cards; `max` unlocks custom GLSL/WebGL shaders and multi-stage procedural pixel pipelines. Calls beyond the level are rejected; when rejected, tell the user as the result says, and do not work around it.',
+    ].join('\n'),
+    tiers: [
+      '## MCP tool profiles & tiers',
+      '- Tools are grouped into composable profiles to keep first-turn context compact: `core` (~27 timeline, built-in card, caption, and export tools), `authoring` (`core` + ~31 custom card/part/filter/audio FX authoring tools), and `full` / `advanced` (all 138 tools).',
+      '- Composable capability tags (`perception`, `3d`, `audio_advanced`, `collect`, `browser`, `multi_agent`) can be combined with commas, e.g. `core,perception` or `core,authoring,3d`.',
+      '- Call `get_skill_guide({ activateProfile: "..." })` at any time to switch profiles dynamically; the server emits `notifications/tools/list_changed` when the tool list changes.',
+    ].join('\n'),
+    rejected: [
+      '## When rejected',
+      '- "PromptCut is not running": ask the user to open PromptCut.',
+      '- "Not in SKILL mode": ask the user to switch to SKILL in PromptCut\'s top bar.',
+      '- "The editor is not open": this tool must run in the editor, so ask the user to open the editor.',
+      '- Do not retry any of the above repeatedly; explain clearly, then wait for the user.',
+    ].join('\n'),
+  };
+
+  const other = [
     '## Other',
     '- Use only this set of tools to change the project; do not read or write project files on disk, PromptCut\'s install directory or its source code.',
     '- When you need the user to decide or answer, stop and ask.',
   ].join('\n');
+
+  const statusLine = activeProfile
+    ? `\n\n_Active MCP profile: \`${activeProfile}\`${Number.isFinite(activeToolCount) ? ` (${activeToolCount} tools exposed)` : ''}._`
+    : '';
+
+  const key = typeof section === 'string' && section.trim() ? section.trim().toLowerCase() : 'full';
+  if (key !== 'full' && Object.hasOwn(sections, key)) {
+    return `${intro}\n\n${sections[key]}${statusLine}`;
+  }
+  return [intro, '', sections.procedure, '', sections.reporting, '', sections.protection, '', sections.tiers, '', sections.rejected, '', other].join('\n') + statusLine;
 }

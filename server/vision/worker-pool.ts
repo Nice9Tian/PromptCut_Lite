@@ -31,6 +31,8 @@ export interface RenderJobOpts {
   fps: number;
   /** Capture only these frames (discrete sampling). If omitted, defaults to interval in frames */
   targetFrames?: number[];
+  /** Optional bounded per-frame CDP screenshot timeout in milliseconds */
+  screenshotTimeoutMs?: number;
 }
 
 /**
@@ -255,6 +257,7 @@ export interface PostItem {
   bg?: string | null;
   stats?: boolean;
   shrink?: boolean;
+  maxEdge?: number;
 }
 
 /**
