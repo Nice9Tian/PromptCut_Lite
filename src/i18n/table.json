@@ -18910,5 +18910,97 @@
  "Duplicate on upper override row": {
   "zh": "复制到上方覆盖行",
   "ja": "上のオーバーライド行に複製"
+ },
+ "Prerender view": {
+  "zh": "预渲染视图",
+  "ja": "プリレンダー表示"
+ },
+ "Toggle timeline prerender visualization": {
+  "zh": "切换时间轴预渲染可视化视图",
+  "ja": "タイムラインのプリレンダー可視化を切り替え"
+ },
+ "Prerender pipeline": {
+  "zh": "预渲染流水线",
+  "ja": "プリレンダーパイプライン"
+ },
+ "Waiting for card probe": {
+  "zh": "等待卡片测速",
+  "ja": "カード計測待ち"
+ },
+ "Paused (playing/scrubbing)": {
+  "zh": "暂停 (播放/拖动中)",
+  "ja": "一時停止 (再生・シーク中)"
+ },
+ "Syncing scene": {
+  "zh": "同步场景中",
+  "ja": "シーン同期中"
+ },
+ "Pass 1 · Sparse frames": {
+  "zh": "Pass 1 稀疏首帧生成中",
+  "ja": "Pass 1 · スパースフレーム生成中"
+ },
+ "Pass 2 · Full-fps encoding": {
+  "zh": "Pass 2 全帧率生成中",
+  "ja": "Pass 2 · フルFPSエンコード中"
+ },
+ "All ready": {
+  "zh": "全部就绪",
+  "ja": "すべて完了"
+ },
+ "No prerender needed (all live)": {
+  "zh": "无需预渲染 (全部实时直出)",
+  "ja": "プリレンダー不要 (すべてリアルタイム)"
+ },
+ "Solid = loaded": {
+  "zh": "实体=已加载",
+  "ja": "実色=読込済"
+ },
+ "Faint = unloaded": {
+  "zh": "极低透明=未加载",
+  "ja": "極薄=未読込"
+ },
+ "Neon green = rendering": {
+  "zh": "荧光绿框=预渲染中",
+  "ja": "蛍光緑枠=レンダリング中"
+ },
+ "{0}/{1} segs ({2}%)": {
+  "zh": "{0}/{1} 段 ({2}%)",
+  "ja": "{0}/{1} セグメント ({2}%)"
+ },
+ "sparse {0}/{1}": {
+  "zh": "稀疏 {0}/{1}",
+  "ja": "スパース {0}/{1}"
+ },
+ "{0}ms/frame": {
+  "zh": "{0}ms/帧",
+  "ja": "{0}ms/フレーム"
+ },
+ "Live": {
+  "zh": "直出",
+  "ja": "ライブ"
+ },
+ "Live direct render (no prerender needed)": {
+  "zh": "实时直出，无需预渲染",
+  "ja": "リアルタイム描画（プリレンダー不要）"
+ },
+ "Capture": {
+  "zh": "抓帧",
+  "ja": "キャプチャ"
+ },
+ "Replay reset": {
+  "zh": "重放重置",
+  "ja": "リプレイリセット"
+ },
+ "Encode": {
+  "zh": "编码",
+  "ja": "エンコード"
+ },
+ "{0} · Full-fps {1}/{2} segs · Sparse {3}/{4}": {
+  "zh": "{0} · 全帧率 {1}/{2} 段 · 稀疏 {3}/{4} 段",
+  "ja": "{0} · フルFPS {1}/{2} · スパース {3}/{4}"
+ },
+ "Rendering seg #{0} ({1})": {
+  "zh": "正在预渲染第 #{0} 段（{1}）",
+  "ja": "セグメント #{0} をレンダリング中（{1}）"
  }
 }

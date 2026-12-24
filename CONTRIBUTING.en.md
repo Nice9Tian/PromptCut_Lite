@@ -43,17 +43,21 @@ The interface comes in English, Simplified Chinese and Japanese, and English is 
 - `src/i18n/interface-text.test.mjs` fails when interface code contains Chinese or Japanese. Where a Chinese literal is data rather than text (a protocol token, a marker older projects carry, words matched in user content), keep it and put an `i18n-allow:` comment with the reason on the line above.
 - Text drawn into a rendered frame never goes through `tr()`: a project must render the same pixels whatever the interface language.
 
-## What to run before you submit
+## What to submit
+
+Submit the code together with tests and probes that cover the change: when you change behaviour a user can see, there must be a test or probe that fails if the change is wrong (`scripts/probes/` holds per-feature probes — small end-to-end programs that drive a real browser; if the area you changed has no probe yet, add one and write its acceptance criteria in the file header). In the PR description, say in a sentence which behaviours changed and which tests and probes cover them.
+
+Please run these yourself before you submit. Running them is enough: **do not paste their output or attach result files**:
 
 ```bash
-npx tsc -b                      # type check, must be clean
-npm test                        # full unit suite, must be green (~3 minutes)
-npm test src/your/thing.test.mjs  # or just part of it
+npm run build                          # type check, then vite build; must succeed
+npm test src/your/thing.test.mjs       # the tests your change affects, must be green; the full npm test is fine too
+node scripts/probes/<matching probe>.mjs  # the probe for the feature you changed
 ```
 
-If your PR touches anything visual (rendering, cards, preview, export), **include before/after screenshots or exported frames** in the description. Rendering in this project has determinism requirements that you cannot judge from the diff alone.
+A green full `npm test` is required at release time, see `docs/semantics/guide_files/verification.md` ("PR、main、release 分别验什么").
 
-`scripts/probes/` holds per-feature probes — small end-to-end programs that drive a real browser. When you change a feature, run its probe and paste the output into the PR.
+If your PR touches anything visual (rendering, cards, preview, export), **include before/after screenshots or exported frames** in the description. Rendering in this project has determinism requirements that you cannot judge from the diff alone. This is material for the review, not a verification report.
 
 ## Developing on Linux
 

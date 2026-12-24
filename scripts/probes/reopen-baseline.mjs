@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { waitFor } from '../../server/test/fake-ws-kit.mjs';
+import { waitFor } from '../../server/test/_helpers/fake-ws-kit.mjs';
 import { reopenEditorEnv } from './reopen-editor-env.mjs';
 const require = createRequire(import.meta.url), root = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-reopen-baseline-'));
 const port = Number(process.env.PC_REOPEN_BASELINE_PORT || 5212);
@@ -28,7 +28,7 @@ try {
   const types = await run([require.resolve('typescript/bin/tsc'), '-b', '--force'], '.final-types.log');
   editor = spawn(process.execPath, [vite, '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); editor.stdout.resume(); editor.stderr.resume();
   await waitFor(async () => { if (editor.exitCode !== null) throw new Error('isolated baseline editor failed'); try { return (await fetch(`${env.PC_STAGE_TEST_URL}/api/docservice/device`, { signal: AbortSignal.timeout(1000) })).ok; } catch { return false; } }, 30000, 'isolated baseline editor');
-  const tests = await run(['--experimental-test-module-mocks', '--test-global-setup=server/test/global-setup.mjs', '--test', 'server/test/*.test.mjs', 'src/**/*.test.mjs', 'tools/report-worker/*.test.mjs'], '.final-tests.log');
+  const tests = await run(['--experimental-test-module-mocks', '--test-global-setup=server/test/global-setup.mjs', '--test', 'server/test/**/*.test.mjs', 'src/**/*.test.mjs', 'tools/report-worker/*.test.mjs'], '.final-tests.log');
   process.exitCode = types || tests;
   if (process.argv.includes('--render')) {
     const deterministic = await run(['scripts/verify-determinism.mjs', '--url', `${env.PC_FRAME_TEST_URL}/?export=1`, '--frames', '0-9'], '.final-determinism.log', 'G0-R export determinism (frames 0-9)');

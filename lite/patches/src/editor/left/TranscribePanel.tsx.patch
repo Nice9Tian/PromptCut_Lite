@@ -1,5 +1,5 @@
 diff --git a/src/editor/left/TranscribePanel.tsx b/src/editor/left/TranscribePanel.tsx
-index d9581e90b44e4a0be11e4b94c3aaed5de9157dde..0bb4488c05c718f3150ba1bcc3ae1ea29c932755 100644
+index 9250045985f726d561774545aefa041e06b44320..3190780ae822999277b8bed086d3222d79a7dd3f 100644
 --- a/src/editor/left/TranscribePanel.tsx
 +++ b/src/editor/left/TranscribePanel.tsx
 @@ -1,8 +1,6 @@
@@ -31,7 +31,7 @@ index d9581e90b44e4a0be11e4b94c3aaed5de9157dde..0bb4488c05c718f3150ba1bcc3ae1ea2
    }, []);
  
    // Auto-scroll the install log
-@@ -156,7 +152,7 @@ export function TranscribePanel({ mediaId, onClose }: TranscribePanelProps) {
+@@ -161,7 +157,7 @@ export function TranscribePanel({ mediaId, onClose }: TranscribePanelProps) {
    const engineInstalled =
      statusData?.engines[engine as "faster-whisper" | "whisper"]?.installed ?? false;
  
@@ -40,7 +40,7 @@ index d9581e90b44e4a0be11e4b94c3aaed5de9157dde..0bb4488c05c718f3150ba1bcc3ae1ea2
  
    return (
      <div
-@@ -202,12 +198,6 @@ export function TranscribePanel({ mediaId, onClose }: TranscribePanelProps) {
+@@ -207,12 +203,6 @@ export function TranscribePanel({ mediaId, onClose }: TranscribePanelProps) {
          </button>
        </div>
  

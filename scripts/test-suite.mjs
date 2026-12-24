@@ -24,7 +24,7 @@ import { canRecoverInitialRun, exitDescription, retryReason, rootSummaryCounts, 
 const root = path.resolve(fileURLToPath(import.meta.url), '..', '..');
 const reporter = path.join(root, 'scripts', 'test-event-reporter.mjs');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'promptcut-test-'));
-const defaultGlobs = () => ['server/test/*.test.mjs', 'src/**/*.test.mjs'];
+const defaultGlobs = () => ['server/test/**/*.test.mjs', 'src/**/*.test.mjs'];
 
 const files = process.argv.length > 2 ? process.argv.slice(2) : defaultGlobs();
 const baseArgs = ['--experimental-test-module-mocks', '--test-global-setup=server/test/global-setup.mjs', '--test'];

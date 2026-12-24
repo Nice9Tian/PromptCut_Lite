@@ -79,7 +79,7 @@ function mediaRoutes(): Plugin {
   return editor ? assetProxyPlugin(editor) : mediaPlugin();
 }
 
-const fsDeny = [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/out/cookies/**"];
+const fsDeny = [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/out/cookies/**", "**/out/docservice/**", "**/out/collaboration/**"];
 
 export default defineConfig({
   // Dependency pre-bundling cache is separated from the editor's copy; two processes writing to

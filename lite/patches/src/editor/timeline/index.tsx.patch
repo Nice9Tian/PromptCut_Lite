@@ -1,0 +1,21 @@
+diff --git a/src/editor/timeline/index.tsx b/src/editor/timeline/index.tsx
+index 155993f4a4b3822784d80608e52ac140eb0c36bc..f7793383054225ce8e42e8ad2adb56e810ed4dfb 100644
+--- a/src/editor/timeline/index.tsx
++++ b/src/editor/timeline/index.tsx
+@@ -22,7 +22,6 @@ import { Playhead } from "./Playhead";
+ import { Toolbar } from "./Toolbar";
+ import { PrerenderStatusBar } from "./PrerenderStatusBar";
+ import { CutTabBar } from "./CutTabs";
+-import { onlinePage } from "../../online/pageFlag";
+ import { Scrollbar } from "./Scrollbar";
+ import { ResizeHandle } from "../ResizeHandle";
+ import { IconPlus } from "../../ui/icons";
+@@ -75,7 +74,7 @@ function TimelineInner() {
+       {/* Cut tab bar (workflow/editing.md "Cut tabs"): one tab per opened cut, × only closes the tab */}
+       <CutTabBar />
+       <Toolbar />
+-      {prerenderView && !onlinePage() && <PrerenderStatusBar />}
++      {prerenderView && <PrerenderStatusBar />}
+       <div className="flex-1 min-h-0 overflow-auto pc-tl-scroll" ref={scrollRef}>
+         {/* Keep both sticky columns as tall as the complete scroll content. */}
+         <div className="pc-tl-content flex min-h-full min-w-full w-max">

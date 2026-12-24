@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { waitFor } from '../../server/test/fake-ws-kit.mjs';
+import { waitFor } from '../../server/test/_helpers/fake-ws-kit.mjs';
 
 export async function runRecoveryExitMatrix(o) {
   let { host, member } = o;

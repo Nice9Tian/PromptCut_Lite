@@ -1,8 +1,8 @@
 diff --git a/src/editor/previewMode.ts b/src/editor/previewMode.ts
-index 02a750d9b541f829a3ec12662539532a5c7f7a17..fa653b5530b3d91b7a3bf7ee6166984c9c0d63c3 100644
+index 2dcc116fe932573240184df1e72bc7edbc9db100..157c40e5aed1950d52a7430a13897c3cf21fc5ff 100644
 --- a/src/editor/previewMode.ts
 +++ b/src/editor/previewMode.ts
-@@ -7,29 +7,8 @@
+@@ -7,29 +7,9 @@
   * playhead is pushed by the visible stage on its frame tick (K4), and the main document keeps only
   * audio. To go back to the old path you must write `?preview=legacy` explicitly: one same-origin
   * stage iframe, a full-frame `<img>` preview, and the playhead pushed by the rAF loop in `Preview`.
@@ -27,12 +27,12 @@ index 02a750d9b541f829a3ec12662539532a5c7f7a17..fa653b5530b3d91b7a3bf7ee6166984c
 -import { singleStageTier, tierStart } from "../online/onlineTier";
 -import { onlineStageState, stageLayout } from "../online/stageOrigins";
 -import { STAGE_ENTRY_FILE } from "../online/isolation/stageGuard";
+ import { isEmbedMode } from "./embedQuery";
 -import { tr } from "../i18n/index.ts";
--
+ 
  /** Stage instance name. **Only an instance name, unrelated to the role** (E1): which one is `front` is decided by `setRole` */
  export type StageId = "A" | "B";
- 
-@@ -45,10 +24,6 @@ const paramOf = (): string => (typeof location === "undefined" ? "" : new URLSea
+@@ -46,10 +26,6 @@ const paramOf = (): string => (typeof location === "undefined" ? "" : new URLSea
  /**
   * **The default is stage (R7's atomic switch)**; only an explicit `?preview=legacy` falls back to
   * the single stage + full-frame path.
@@ -43,16 +43,16 @@ index 02a750d9b541f829a3ec12662539532a5c7f7a17..fa653b5530b3d91b7a3bf7ee6166984c
   */
  export function previewMode(): PreviewMode {
    return paramOf() === "legacy" ? "legacy" : "stage";
-@@ -72,8 +47,6 @@ export function stagePorts(): number[] {
+@@ -73,8 +49,6 @@ export function stagePorts(): number[] {
   * different matter.
   */
  export function stageOrigins(): Record<StageId, string> | null {
 -  // Online browser mode (C10 contract, section 2): the stage origin comes from the runtime config (`/editor/runtime-config.json`), not the stage port table
 -  if (ONLINE) return onlineStageState().origins;
-   const ports = stagePorts();
-   if (ports.length < STAGE_IDS.length) return null;
-   const out = {} as Record<StageId, string>;
-@@ -88,108 +61,38 @@ export function stageOrigins(): Record<StageId, string> | null {
+   // In embed mode (proxied inside a parent workspace shell), stay same-origin so the stage iframe
+   // routes through the same proxy without needing extra local stage ports exposed to the browser.
+   if (isEmbedMode()) return null;
+@@ -92,46 +66,20 @@ export function stageOrigins(): Record<StageId, string> | null {
   * show a picture.
   */
  export function dualStage(): boolean {
@@ -90,17 +90,18 @@ index 02a750d9b541f829a3ec12662539532a5c7f7a17..fa653b5530b3d91b7a3bf7ee6166984c
 - * not recognized on online pages (no prerender process supplies full frames).
 - */
  export function singleLiveStage(): boolean {
--  return ONLINE;
-+  return false;
+   // In embed mode (same-origin single stage via parent proxy), render the live stage directly so
+   // the preview is immediately visible without requiring separate cross-origin stage ports.
+-  return ONLINE || (isEmbedMode() && previewMode() !== "legacy");
++  return isEmbedMode() && previewMode() !== "legacy";
  }
  
 -/** The visible stage renders the live variant (dual stage, or the single stage of an online page): the playhead follows the stage's `frame`, and snapshots / suppression are delivered via RPC */
-+/** The visible stage renders the live variant (dual stage): the playhead follows the stage's `frame`, and snapshots / suppression are delivered via RPC */
++/** The visible stage renders the live variant (dual stage or embed single stage): the playhead follows the stage's `frame`, and snapshots / suppression are delivered via RPC */
  export function liveStage(): boolean {
--  return dualStage() || singleLiveStage();
-+  return dualStage();
+   return dualStage() || singleLiveStage();
  }
- 
+@@ -139,63 +87,19 @@ export function liveStage(): boolean {
  /**
   * The address of the stage iframe. Under legacy (or when ports didn't start) it is same-origin,
   * with only A.
@@ -126,10 +127,9 @@ index 02a750d9b541f829a3ec12662539532a5c7f7a17..fa653b5530b3d91b7a3bf7ee6166984c
 -  if (ONLINE && (!origins || !origins[id])) {
 -    throw new Error(tr("[previewMode] The online stage has no cross-origin isolated origin configured, falling back to the same-origin stage is forbidden: stage {0}", id));
 -  }
--  const mode = dual || singleLiveStage() ? "&preview=stage" : previewMode() === "legacy" ? "&preview=legacy" : "";
--  // Online browser mode has no runtime criterion yet, so it is turned on explicitly by `platform=browser` in the editor page address and forwarded to the stage (`unsupported` placeholder)
 +  const origins = dual ? stageOrigins() : null;
-+  const mode = dual ? "&preview=stage" : previewMode() === "legacy" ? "&preview=legacy" : "";
+   const mode = dual || singleLiveStage() ? "&preview=stage" : previewMode() === "legacy" ? "&preview=legacy" : "";
+-  // Online browser mode has no runtime criterion yet, so it is turned on explicitly by `platform=browser` in the editor page address and forwarded to the stage (`unsupported` placeholder)
    const platform = new URLSearchParams(location.search).get("platform") === "browser" ? "&platform=browser" : "";
 -  /*
 -   * `dual=1`: this stage has a background stage as a companion, so the host capability table

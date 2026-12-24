@@ -11,7 +11,7 @@ import { AgentBrowserFrame } from "./AgentBrowserFrame";
 
 import { editorApi } from "../../mcp/api";
 
-export function RightPanel() {
+export function RightPanel({ hideUi = false }: { hideUi?: boolean }) {
   const [mcpConnected, setMcpConnected] = useState(false);
 
   useEffect(() => {
@@ -27,10 +27,12 @@ export function RightPanel() {
 
   return (
     <>
-      <div className="pc-right" data-pc="right">
-        <DockHost side="right" />
-        <RailBar side="right" />
-      </div>
+      {!hideUi && (
+        <div className="pc-right" data-pc="right">
+          <DockHost side="right" />
+          <RailBar side="right" />
+        </div>
+      )}
       {/*
         All pages (five sections, script page, each AiPanel) are rendered once here, portaled into their
         respective fixed nodes; hosts on both sides only move DOM nodes. RightPanel always occupies the
@@ -39,7 +41,7 @@ export function RightPanel() {
         runs first and registers first; when page content layout effects run, nodes are already mounted in
         the document.
       */}
-      <DockPages mcpConnected={mcpConnected} />
+      <DockPages mcpConnected={mcpConnected} hideAi={hideUi} />
       {/* Site login box: the card on the start page and the collect_login tool both open it; it is mounted here so it can appear in the editor */}
       <CollectLoginDialog />
       {/* Voiceover settings child window: opened by the "Voiceover settings" button on the top bar */}

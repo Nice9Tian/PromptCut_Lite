@@ -2,8 +2,14 @@ import { AudioWaveform } from "./AudioWaveform";
 import { ClipVolumeDialog } from "./ClipVolumeDialog";
 import { ClipMuteBadge, clipMuteReason, reportClipAudioResult } from "./ClipMuteBadge";
 import { clipHasAudio, clipHasEmbeddedAudio } from "../../kernel/cardAudioRendition.mjs";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useTimelineContext } from "./TimelineContext";
+import {
+  computeClipPrerenderState,
+  getPrerenderSnapshot,
+  subscribePrerenderView,
+  type ActivePrerenderPhase,
+} from "./prerenderViewStore";
 import { actions, useStore, getState } from "../../store/project";
 import { cardRunStatesGen, getCard, knownCardName, onCardRunStatesChanged, onSyncedUserCardsChanged, syncedCardView, syncedUserCardsGen } from "../../kernel/registry";
 import { clipSubtitleOf, paramsCardView } from "../left/paramsView";
@@ -40,7 +46,17 @@ export function ClipView({ clip, track }: { clip: TrackClip; track: Track }) {
   // still be selected, its parameters viewed, and the cut opened)
   const ro = useReadOnly();
   const frozen = track.locked || ro.locked;
-  const { pxPerSec, trackAreaRef, setDraggingClipId, setDraggingTrackId, rowSize, quoteClip, quoteOverlay } = useTimelineContext();
+  const { pxPerSec, trackAreaRef, setDraggingClipId, setDraggingTrackId, rowSize, prerenderView, quoteClip, quoteOverlay } = useTimelineContext();
+  const project = useStore((s) => s.project);
+  const subscribePrerender = useCallback(
+    (onStoreChange: () => void) => (prerenderView ? subscribePrerenderView(onStoreChange) : () => {}),
+    [prerenderView],
+  );
+  const pvSnapshot = useSyncExternalStore(subscribePrerender, getPrerenderSnapshot);
+  const pvState = useMemo(
+    () => (prerenderView ? computeClipPrerenderState(project, clip, pvSnapshot.plan, pvSnapshot.readyIndex, pvSnapshot.activeItems) : null),
+    [prerenderView, project, clip, pvSnapshot.version],
+  );
   const media = useStore((s) => s.project.media.find((m) => m.id === clip.mediaId));
   const selection = useStore((s) => s.selection);
   const isSelected = selection.includes(clip.id);
@@ -374,12 +390,45 @@ export function ClipView({ clip, track }: { clip: TrackClip; track: Track }) {
     setContextMenu({ ...at, head: { title: it.name, of: label || trText("Clips"), trackKind }, items: overlayActions(it) });
   };
 
+  const activePhaseLabel = (phase: ActivePrerenderPhase): string => {
+    if (phase === "reset") return trText("Replay reset");
+    if (phase === "encode") return trText("Encode");
+    return trText("Capture");
+  };
+
+  let clipTitle: string | undefined = muteReason ? trText("{0}: {1}", label || trText("Clips"), muteReason) : undefined;
+  if (pvState) {
+    if (pvState.mode === "heavy") {
+      let msg = trText(
+        "{0} · Full-fps {1}/{2} segs · Sparse {3}/{4}",
+        label || trText("Clips"),
+        pvState.denseSegments,
+        pvState.totalSegments,
+        pvState.readySegments,
+        pvState.totalSegments,
+      );
+      if (pvState.activeIntervals.length > 0) {
+        const activeList = pvState.activeIntervals
+          .map((a) => trText("Rendering seg #{0} ({1})", a.segment, activePhaseLabel(a.phase)))
+          .join(", ");
+        msg = `${msg} · ${activeList}`;
+      }
+      if (muteReason) msg = `${msg} · ${muteReason}`;
+      clipTitle = msg;
+    } else {
+      let msg = `${label || trText("Clips")} · ${trText("Live direct render (no prerender needed)")}`;
+      if (muteReason) msg = `${msg} · ${muteReason}`;
+      clipTitle = msg;
+    }
+  }
+
   const clipClasses = [
     ro.locked ? "is-readonly" : "",
     "pc-clip absolute top-1 bottom-1 rounded flex flex-col text-xs overflow-hidden select-none border",
     frozen ? "" : "cursor-pointer",
     isSelected ? "is-selected z-20" : "z-10",
     muteReason ? "is-audio-muted" : "",
+    pvState?.mode === "heavy" ? "is-prerender-heavy" : pvState?.mode === "live" ? "is-prerender-live" : "",
     dragState?.forbidden ? "is-forbidden bg-red-500/50 border-red-500 border-dashed" : "",
   ].join(" ");
 
@@ -401,8 +450,9 @@ export function ClipView({ clip, track }: { clip: TrackClip; track: Track }) {
         data-track-kind={clip.cutId ? "video" : trackKind}
         data-pc-cut-segment={clip.cutId ? clip.cutId : undefined}
         data-audio-muted={muteReason ? "true" : undefined}
+        data-prerender-mode={pvState ? pvState.mode : undefined}
         aria-label={muteReason ? trText("{0}, {1}", label || trText("Clips"), muteReason) : undefined}
-        title={muteReason ? trText("{0}: {1}", label || trText("Clips"), muteReason) : undefined}
+        title={clipTitle}
         className={clipClasses}
         style={{
           left: `${xOfTime(displayStart, pxPerSec)}px`,
@@ -414,6 +464,38 @@ export function ClipView({ clip, track }: { clip: TrackClip; track: Track }) {
         // Cut segment: double-click opens the referenced cut above the timeline (Argon review decision 3, addendum)
         onDoubleClick={clip.cutId && cutName ? (e) => { e.stopPropagation(); openCutInTimeline(clip.cutId!); } : undefined}
       >
+        {pvState?.mode === "heavy" && (
+          <div className="pc-clip-prerender-layer" aria-hidden="true">
+            {pvState.denseIntervals.map((seg, idx) => {
+              const dur = Math.max(1e-6, clip.end - clip.start);
+              const leftPct = Math.max(0, Math.min(100, ((seg.startSec - clip.start) / dur) * 100));
+              const widthPct = Math.max(0, Math.min(100 - leftPct, ((seg.endSec - seg.startSec) / dur) * 100));
+              return (
+                <div
+                  key={`d-${idx}`}
+                  className="pc-clip-prerender-loaded"
+                  data-pc="clip-prerender-loaded"
+                  style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                />
+              );
+            })}
+            {pvState.sparseIntervals.map((seg, idx) => {
+              const dur = Math.max(1e-6, clip.end - clip.start);
+              const leftPct = Math.max(0, Math.min(100, ((seg.startSec - clip.start) / dur) * 100));
+              const widthPct = Math.max(0, Math.min(100 - leftPct, ((seg.endSec - seg.startSec) / dur) * 100));
+              return (
+                <div
+                  key={`s-${idx}`}
+                  className="pc-clip-prerender-loaded is-sparse"
+                  data-pc="clip-prerender-loaded"
+                  data-prerender-density="sparse"
+                  style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                />
+              );
+            })}
+          </div>
+        )}
+
         <div
           ref={resizeLeftRef}
           className={`absolute left-0 top-0 bottom-0 w-2 z-30 ${frozen ? "" : "cursor-col-resize pc-clip-trim"}`}
@@ -447,6 +529,14 @@ export function ClipView({ clip, track }: { clip: TrackClip; track: Track }) {
               </span>
             )}
             {plan.pill && overlays.length > 0 && <OverlayPill count={overlays.length} onOpenAll={openOverlayList} />}
+            {pvState?.mode === "heavy" && widthPx >= 96 && (
+              <span className="pc-clip-pv-badge" data-pc="clip-prerender-count" data-i18n-data>
+                {`${pvState.denseSegments}/${pvState.totalSegments}`}
+              </span>
+            )}
+            {pvState?.mode === "live" && widthPx >= 72 && (
+              <span className="pc-clip-pv-live-badge">{trText("Live")}</span>
+            )}
           </div>
         )}
         
@@ -479,6 +569,26 @@ export function ClipView({ clip, track }: { clip: TrackClip; track: Track }) {
           className={`absolute right-0 top-0 bottom-0 w-2 z-30 ${frozen ? "" : "cursor-col-resize pc-clip-trim"}`}
         />
       </div>
+
+      {pvState?.mode === "heavy" && pvState.activeIntervals.map((act, idx) => {
+        const shift = displayStart - clip.start;
+        const segStart = act.startSec + shift;
+        const segEnd = act.endSec + shift;
+        return (
+          <div
+            key={`act-${act.segment}-${act.phase}-${idx}`}
+            className="pc-clip-prerender-active"
+            data-pc="clip-prerender-active"
+            data-prerender-phase={act.phase}
+            style={{
+              left: `${xOfTime(segStart, pxPerSec)}px`,
+              width: `${Math.max(4, (segEnd - segStart) * pxPerSec)}px`,
+              transform: `translateY(${translateY}px)`,
+            }}
+            aria-hidden="true"
+          />
+        );
+      })}
 
       {muteReason && (displayEnd - displayStart) * pxPerSec < 76 && <ClipMuteBadge reason={muteReason} label={label} compact
         style={{ left: xOfTime(displayStart, pxPerSec) + Math.max(0, ((displayEnd - displayStart) * pxPerSec - 18) / 2), top: 5, right: "auto", transform: `translateY(${translateY}px)`, zIndex: 25 }} />}

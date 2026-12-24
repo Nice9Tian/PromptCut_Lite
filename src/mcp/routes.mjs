@@ -172,6 +172,8 @@ export const TOOL_ROUTES = {
 export const SPECIAL_TOOLS = [
   "see_frames",
   "get_gif",
+  "export_video",
+  "get_export_status",
   "web_open",
   "web_view",
   "web_click",

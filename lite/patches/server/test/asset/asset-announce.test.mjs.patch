@@ -1,0 +1,22 @@
+diff --git a/server/test/asset/asset-announce.test.mjs b/server/test/asset/asset-announce.test.mjs
+index ab676f867b1a8b47f39a06f2213f0f31fdbc8f8c..2bea2118a79bf93c8bca28599fa9216d4457a9f1 100644
+--- a/server/test/asset/asset-announce.test.mjs
++++ b/server/test/asset/asset-announce.test.mjs
+@@ -15,7 +15,6 @@ import assert from 'node:assert/strict';
+ import { test } from 'node:test';
+ import { createDocService } from '../../docservice/service.mjs';
+ import { endpointsModule } from '../../docservice/modules/endpoints.mjs';
+-import { createClusterAuth } from '../../docservice/auth.mjs';
+ import { wsClient, byType, waitFor, randomToken } from '../_helpers/fake-ws-kit.mjs';
+ 
+ let mod = null;
+@@ -222,8 +221,7 @@ test('N3 empty urls are not registered (logs one line); stop() sends service.wit
+ test('N4 against the real document service (port 0, with the service address registration module mounted): after registration, another connection doing service.watch { kinds: [asset] } receives this address', async (t) => {
+   const { startAssetAnnounce } = need();
+   const token = randomToken();
+-  const auth = createClusterAuth({ token });
+-  const service = createDocService({ log: () => {}, autoTick: false, authenticate: (req) => auth.authenticate(req), modules: [endpointsModule()] });
++  const service = createDocService({ log: () => {}, autoTick: false, modules: [endpointsModule()] });
+   const { port } = await service.listen(0, '127.0.0.1');
+   const url = `ws://127.0.0.1:${port}`;
+   const watcher = wsClient(url, ['promptcut.v1', `promptcut.token.${token}`]);

@@ -1,5 +1,5 @@
 diff --git a/src/ai/mcpExecutor.ts b/src/ai/mcpExecutor.ts
-index 68689c6a2b126484def7ce8c53d2160d4fe62c26..1f30c20891aab81e3c385313aa725dbd58382d91 100644
+index 666af0953c86bfbc8d588b16c645625bb81d4829..d312fe64f5c19a89f9a7b6089629bc403362ee5e 100644
 --- a/src/ai/mcpExecutor.ts
 +++ b/src/ai/mcpExecutor.ts
 @@ -12,7 +12,7 @@ import { getState } from "../store/project";
@@ -11,7 +11,7 @@ index 68689c6a2b126484def7ce8c53d2160d4fe62c26..1f30c20891aab81e3c385313aa725dbd
  import { trackJobs, trackResults } from "../mcp/common";
  import { tr as trText } from "../i18n/index.ts";
  
-@@ -470,10 +470,6 @@ export function connectMcpExecutor(getApi: () => EditorApi, onStatus?: (s: { con
+@@ -669,10 +669,6 @@ export function connectMcpExecutor(getApi: () => EditorApi, onStatus?: (s: { con
        } else if (ev.type === "agent.spawn") {
          // spawn_agent starts a subagent: open a new tab with a role name (A3)
          void agentBus.handleSpawn(ev);

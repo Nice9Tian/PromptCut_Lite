@@ -12,6 +12,7 @@ import { captureFrame, forgetCaptureClip, applyCaptureClip } from './capture-fra
 import { framesInWindow } from '../../src/render/frameWindow.mjs';
 import { waitFrameReady } from './frame-ready.mjs';
 import { prepareFrameMedia } from './frame-media.mjs';
+import { resolveScreenshotTimeoutMs, withCdpTimeout } from './cdp-timeout.mjs';
 
 /**
  * Push-draw: for stepped frames without capturing images, actually draw a tick as well and discard
@@ -101,17 +102,23 @@ export function pushDrawNeeded({ isStatic, damaged, drawnBefore, previousDrawn }
  * to four ticks; no error is thrown if it fails to yield (this image is discarded anyway). Returns
  * the total number of ticks issued.
  */
-export async function drawDiscarded(bakery, prime, signal) {
+export async function drawDiscarded(bakery, prime, signal, opts = {}) {
   const cancelled = () => Object.assign(new Error('Cancelled'), { cancelled: true });
+  const timeoutMs = resolveScreenshotTimeoutMs(opts, bakery);
+  const tick = () => withCdpTimeout(
+    () => bakery.beginFrame({ screenshot: PUSH_DRAW_SHOT }),
+    timeoutMs,
+    { signal, label: 'Chrome push-draw screenshot', browserLost: true },
+  );
   let ticks = 0;
   if (prime) {
     if (signal?.aborted) throw cancelled();
-    await bakery.beginFrame({ screenshot: PUSH_DRAW_SHOT });
+    await tick();
     ticks++;
   }
   for (let attempt = 0; attempt < 4; attempt++) {
     if (signal?.aborted) throw cancelled();
-    const result = await bakery.beginFrame({ screenshot: PUSH_DRAW_SHOT });
+    const result = await tick();
     ticks++;
     if (result?.screenshotData) break;
   }
@@ -140,7 +147,17 @@ export async function drawDiscarded(bakery, prime, signal) {
  *                   glass contains count written and glass blur amount.
  */
 export async function bakeFrames(bakery, opts = {}) {
-  const { page, client, beginFrame, waitNet } = bakery;
+  const { page, client, waitNet } = bakery;
+  const screenshotTimeoutMs = resolveScreenshotTimeoutMs(opts, bakery);
+  const beginFrame = (extra) => withCdpTimeout(
+    () => bakery.beginFrame(extra),
+    screenshotTimeoutMs,
+    {
+      signal: opts.signal,
+      label: extra?.screenshot ? 'Chrome screenshot' : 'Chrome compositor tick',
+      browserLost: true,
+    },
+  );
   const outDir = opts.out || 'out';
   const warmFrames = opts.warm ?? 3;
   const format = opts.format === 'jpeg' ? 'jpeg' : 'png';
@@ -267,7 +284,7 @@ export async function bakeFrames(bakery, opts = {}) {
    *  prime: capture and discard an image first if no screenshot was captured at the previous
    *  timestamp, see captureFrame. primeCapture:false is used only for regression comparisons. */
   const shoot = async (prime = true) => {
-    const captureOpts = { prime: prime && opts.primeCapture !== false };
+    const captureOpts = { prime: prime && opts.primeCapture !== false, screenshotTimeoutMs };
     // MOV/full-scene cache: keep the live scene (including video/image media)
     // visible. HTML snapshots deliberately remove video sources, so they can
     // never be used as the full-frame movie source.
@@ -315,11 +332,11 @@ export async function bakeFrames(bakery, opts = {}) {
 
   // How to step a frame is provided by createStepper (shared with bakeStream); whether to capture
   // screenshot is decided by caller
-  const step = createStepper(bakery, { fps, directFrameAt, signal: opts.signal, trace });
+  const step = createStepper(bakery, { fps, directFrameAt, signal: opts.signal, trace, screenshotTimeoutMs });
 
   // Warm-up stops at start point of this frame stepping; `frameWindow` stays in this closure, passed
   // here to warmUpAt
-  const warmUp = () => warmUpAt(bakery, step, { startFrame: advanceStartFrame, warmFrames, frameWindow, signal: opts.signal });
+  const warmUp = () => warmUpAt(bakery, step, { startFrame: advanceStartFrame, warmFrames, frameWindow, signal: opts.signal, screenshotTimeoutMs });
 
   const totalFrames = targetFrames ? targetFrames.size : endFrame - startFrame + 1;
   const durationSec = (totalFrames / fps).toFixed(3);
@@ -416,7 +433,7 @@ export async function bakeFrames(bakery, opts = {}) {
         // generation, and visuals have changed, draw a tick and discard it. Accounted as "captured" so next
         // frame does not need to discard one first
         if (pushDraw && lastDrawnFrame !== i && pushDrawNeeded({ isStatic, damaged: step.last.damaged, drawnBefore: lastDrawnFrame !== null, previousDrawn: lastDrawnFrame === i - 1 })) {
-          pushDrawn += await drawDiscarded(bakery, lastDrawnFrame === null, opts.signal);
+          pushDrawn += await drawDiscarded(bakery, lastDrawnFrame === null, opts.signal, { screenshotTimeoutMs });
           lastShotFrame = lastDrawnFrame = i;
         }
         continue;
@@ -512,12 +529,21 @@ export async function bakeFrames(bakery, opts = {}) {
  * destructured from `bakery`, `waitFrameReady(bakery, signal)`, `fps`, `directFrameAt`, and `trace`.
  * `staticSkip` and `frameWindow` remain with caller.
  */
-export function createStepper(bakery, { fps, directFrameAt = frame => frame, signal, trace = null }) {
+export function createStepper(bakery, { fps, directFrameAt = frame => frame, signal, trace = null, screenshotTimeoutMs } = {}) {
   const { page, waitNet } = bakery;
+  const timeoutMs = resolveScreenshotTimeoutMs({ screenshotTimeoutMs }, bakery);
   // Push-draw needs to know whether any tick in this frame reported visual changes (`hasDamage`);
   // ticks themselves run as usual, merely inspecting the receipt
-  const beginFrame = async (extra) => { const result = await bakery.beginFrame(extra); if (result?.hasDamage) step.last.damaged = true; return result; };
-  const readyHost = { page, beginFrame, waitNet };
+  const beginFrame = async (extra) => {
+    const result = await withCdpTimeout(
+      () => bakery.beginFrame(extra),
+      timeoutMs,
+      { signal, label: extra?.screenshot ? 'Chrome screenshot' : 'Chrome compositor tick', browserLost: true },
+    );
+    if (result?.hasDamage) step.last.damaged = true;
+    return result;
+  };
+  const readyHost = { page, beginFrame, waitNet, screenshotTimeoutMs: timeoutMs };
   const step = async (frameIndex, wantTrace) => {
     step.last = { frame: frameIndex, damaged: false };
     // Both counters must be retrieved before stepping and compared after stepping; retrieval and
@@ -604,8 +630,9 @@ export function createStepper(bakery, { fps, directFrameAt = frame => frame, sig
  * `frameWindow` passed in by caller (frame window planning in `bakeFrames`; always null in
  * `bakeStream`).
  */
-export async function warmUpAt(bakery, step, { startFrame, warmFrames = 3, frameWindow = null, signal }) {
-  const { page, beginFrame } = bakery;
+export async function warmUpAt(bakery, step, { startFrame, warmFrames = 3, frameWindow = null, signal, screenshotTimeoutMs }) {
+  const { page } = bakery;
+  const timeoutMs = resolveScreenshotTimeoutMs({ screenshotTimeoutMs }, bakery);
   // Direct React cards need a layout/capture at t, not animation warm-up or
   // a restart from their clip start. The ordinary step below commits them.
   if (frameWindow && !frameWindow.replayClipIds.length) return;
@@ -615,12 +642,12 @@ export async function warmUpAt(bakery, step, { startFrame, warmFrames = 3, frame
     // finishes and enters per-frame loop, keeping worker occupied during this time
     if (signal?.aborted) throw Object.assign(new Error('Cancelled'), { cancelled: true });
     await step(startFrame, false);
-    await beginFrame();
+    await withCdpTimeout(() => bakery.beginFrame(), timeoutMs, { signal, label: 'Chrome warm-up compositor tick', browserLost: true });
   }
   await page.evaluate(() => { window.__pcRestartCards && window.__pcRestartCards(); window.__pcResetAnims && window.__pcResetAnims(); });
-  await drawDiscarded(bakery, true, signal);
+  await drawDiscarded(bakery, true, signal, { screenshotTimeoutMs: timeoutMs });
   await step(startFrame, false);
-  await drawDiscarded(bakery, false, signal);
+  await drawDiscarded(bakery, false, signal, { screenshotTimeoutMs: timeoutMs });
 }
 
 /** Screenshot parameters for track stream: PNG with alpha (consumed by ffmpeg's image2pipe),
@@ -690,7 +717,7 @@ export async function bakeStream(bakery, opts) {
     const width = timeline.width || 1920;
     const height = timeline.height || 1080;
     const startFrame = Math.max(0, Math.min(fromFrame, Number.isInteger(opts.mountFrame) ? opts.mountFrame : fromFrame));
-    const stepper = createStepper(bakery, { fps, directFrameAt: frame => frame, signal, trace: null });
+    const stepper = createStepper(bakery, { fps, directFrameAt: frame => frame, signal, trace: null, screenshotTimeoutMs: opts.screenshotTimeoutMs });
     // Mounting deferred to FrameScene activity criteria: clipIds is always null (task brief "won't do":
     // bakeStream with non-empty clipIds)
     await page.evaluate(({ time }) => {
@@ -702,8 +729,8 @@ export async function bakeStream(bakery, opts) {
     await client.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
     // The screenshot rectangle is determined before warmup: changing device metrics resizes the
     // compositing surface, and those few warmup ticks settle it into place.
-    if (opts.clip !== undefined) await applyCaptureClip(bakery, opts.clip);
-    await warmUpAt(bakery, stepper, { startFrame, warmFrames: opts.warm ?? 3, frameWindow: null, signal });
+    if (opts.clip !== undefined) await applyCaptureClip(bakery, opts.clip, { screenshotTimeoutMs: opts.screenshotTimeoutMs, signal });
+    await warmUpAt(bakery, stepper, { startFrame, warmFrames: opts.warm ?? 3, frameWindow: null, signal, screenshotTimeoutMs: opts.screenshotTimeoutMs });
     lease = bakery.streamLease = { streamSignature, lastFrame: startFrame - 1, lastShot: null, stepper, dirty: false, fps, page };
     reset = true;
   }
@@ -719,7 +746,7 @@ export async function bakeStream(bakery, opts) {
     const drawnBefore = lease.lastShot !== null;
     if (!pushDrawNeeded({ isStatic, damaged: lease.stepper.last?.damaged, drawnBefore, previousDrawn: lease.lastShot === frame - 1 })) return;
     const started = Date.now();
-    stats.pushDrawn += await drawDiscarded(bakery, !drawnBefore, signal);
+    stats.pushDrawn += await drawDiscarded(bakery, !drawnBefore, signal, { screenshotTimeoutMs: opts.screenshotTimeoutMs });
     lease.lastShot = frame;
     stats.pushDrawMs += Date.now() - started;
   };
@@ -738,7 +765,7 @@ export async function bakeStream(bakery, opts) {
     // bakeFrames), and counts across passes too.
     const primed = lease.lastShot !== frame - 1;
     const shoot = async () => {
-      const shot = await captureFrame(bakery, STREAM_SHOT, signal, { prime: primed, clip: opts.clip ?? null });
+      const shot = await captureFrame(bakery, STREAM_SHOT, signal, { prime: primed, clip: opts.clip ?? null, screenshotTimeoutMs: opts.screenshotTimeoutMs });
       lease.lastShot = frame;
       return shot;
     };

@@ -143,7 +143,7 @@ test("others' edits emit a remote notice carrying the entity and the writer iden
 
 /* ---------------- Real document service: large root replacements use chunked upload ---------------- */
 
-const kit = await import("../../server/test/c65-kit.mjs");
+const kit = await import("../../server/test/_helpers/c65-kit.mjs");
 
 async function realPage(env, session, initial, user = "u1") {
   const ws = new WebSocket(env.url({ user, dev: `dev-${session}` }));

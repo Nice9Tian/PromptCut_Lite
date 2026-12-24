@@ -25,7 +25,8 @@ import { createPresenceBridge } from './presence-bridge.mjs';
 import { loadRole } from './agent-roles.mjs';
 import { annotateError, annotateResult, createUserEditingBoard, userEditingFor } from './user-editing.mjs';
 import { effectiveIsFile } from '../card-overrides.mjs';
-import { parkedCutsIndex, cutLookView } from './ssr-host.mjs';
+import { parkedCutsIndex, cutLookView, loadSsrHost } from './ssr-host.mjs';
+import { createExportService } from './export-video.mjs';
 import { modelToolName, pageToolName } from '../tools/ui-names.mjs';
 function sendJson(res, code, data) {
   if (res.headersSent) return;
@@ -57,6 +58,12 @@ function sendJson(res, code, data) {
  */
 export function createAgentInstance(env) {
   const { server, prerenderPost, latestMirror, latestPlayhead } = env;
+  const exportService = createExportService({
+    root: server?.config?.root,
+    localOrigin: () => `http://127.0.0.1:${(server?.httpServer?.address())?.port || 5195}`,
+    getPrerenderState: typeof env.prerenderState === 'function' ? env.prerenderState : null,
+    waitPrerenderReady: typeof env.whenPrerenderReady === 'function' ? env.whenPrerenderReady : null,
+  });
   /**
    * Hosted tier: no page, no CLI driver or desktop session; tools allowed by open manifest,
    * credentials provided by host (contract sections 3, 4, 9)
@@ -67,6 +74,8 @@ export function createAgentInstance(env) {
    * retries of same call will not start a second job
    */
   const toolCallScope = new AsyncLocalStorage();
+  /** Read-only manifests fetched to build tool schemas: may be called with `schemaOnly` (no tool call events), see `callToolInternal` */
+  const SCHEMA_TOOLS = new Set(['list_cards', 'list_parts']);
   let editorRes = null;
   let nextCallId = 1;
   const pendingCalls = new Map                               ();
@@ -144,7 +153,7 @@ export function createAgentInstance(env) {
    * plus get_layout are executed by server/agent/agent-exec.mjs reading **replica**, response
    * includes rev; this table only handles legacy path when no replica is bound.
    */
-  const MIRRORED_TOOLS = new Set(['get_project', 'see_frames', 'get_gif', 'bake_card', 'inspect_card_dom']);
+  const MIRRORED_TOOLS = new Set(['get_project', 'see_frames', 'get_gif', 'bake_card', 'inspect_card_dom', 'export_video', 'get_export_status']);
 
   /**
    * Execute a read / render tool on server. Returns undefined = unhandled here, delegate to editor
@@ -152,8 +161,32 @@ export function createAgentInstance(env) {
    * Throw on error (same as page path: bridge passes error to Agent as is).
    */
   async function runMirroredTool(tool, args, toolDef) {
+    if (!MIRRORED_TOOLS.has(tool)) return undefined;
     const mirror = latestMirror();
-    if (!MIRRORED_TOOLS.has(tool) || !mirror) return undefined;
+    if (tool === 'get_export_status') {
+      const required = toolDef?.inputSchema?.required ?? [];
+      const missing = required.filter((k) => args?.[k] === undefined || args?.[k] === null);
+      if (missing.length) throw new Error(`Missing required parameters: ${missing.join(', ')}. Add them and try again.`);
+      return exportService.getExportStatus(args ?? {});
+    }
+    if (tool === 'export_video') {
+      // If neither mirror nor page is connected, still allow exporting local .proc drafts on disk;
+      // if an editor page is connected without a mirror yet, fall back to page execution.
+      if (!mirror && editorRes) return undefined;
+      const required = toolDef?.inputSchema?.required ?? [];
+      const missing = required.filter((k) => args?.[k] === undefined || args?.[k] === null);
+      if (missing.length) throw new Error(`Missing required parameters: ${missing.join(', ')}. Add them and try again.`);
+      const mirrorRev = Number.isSafeInteger(mirror?.localRev)
+        ? mirror.localRev
+        : (Number.isSafeInteger(mirror?.rev) ? mirror.rev : 0);
+      return exportService.exportVideo(args ?? {}, {
+        snapshot: mirror ? { project: mirror.project, rev: mirrorRev } : null,
+        loadHost: typeof server?.ssrLoadModule === 'function'
+          ? () => loadSsrHost((id) => server.ssrLoadModule(id), { apiBase: `http://127.0.0.1:${editorPortOf()}` })
+          : null,
+      });
+    }
+    if (!mirror) return undefined;
     const required = toolDef?.inputSchema?.required ?? [];
     const missing = required.filter((k) => args?.[k] === undefined || args?.[k] === null);
     if (missing.length) throw new Error(`Missing required parameters: ${missing.join(', ')}. Add them and try again.`);
@@ -371,6 +404,7 @@ export function createAgentInstance(env) {
       // unresolvable address, failing immediately without hitting other services on same machine
       loadHost: () => loadSsrHost((id) => server.ssrLoadModule(id), { apiBase: HOSTED ? "http://agent-service.invalid" : `http://127.0.0.1:${editorPortOf()}` }),
       prerenderPost,
+      exportService: HOSTED ? null : exportService,
       // Hosted tier has no "server-remembered page playhead": playhead comes only from snapshot when
       // sending message, looked up by chat (hostedCallPage below)
       playhead: () => (HOSTED ? 0 : (latestPlayhead()?.t ?? 0)),
@@ -608,14 +642,23 @@ export function createAgentInstance(env) {
     projectCreativity: () => currentProjectCreativity(),
   });
 
-  function callToolInternal(toolIn, args, agent, callId) {
+  /**
+   * `schemaOnly`: the card / part manifest fetched to build tool schemas (`list_cards` / `list_parts`
+   * with `detail: "full"` on MCP `tools/list` in `server/mcp-server.mjs`, and the schema decorators in
+   * `server/agent/build-promptcut-tools.mjs` at the start of each direct API round). That is not an
+   * operation of any session, so when bound to a project replica it emits no tool call events: an MCP
+   * client lists tools often, each listing used to add two events of a few KB to the project, and the
+   * kept events (`events.list`) filled up with them. Only honoured for `SCHEMA_TOOLS`.
+   */
+  function callToolInternal(toolIn, args, agent, callId, { schemaOnly = false } = {}) {
     // Tools that modify the user interface have been renamed (`user_interface_` prefix,
     // server/tools/ui-names.mjs): old chat history still contains old names; when the model calls an
     // old name, execute as usual.
     // From here down (tool table, allowlist, gates, events), always use new names; convert back to the
     // old internal operation names when sending to the page
     const tool = modelToolName(toolIn);
-    return toolCallScope.run({ callId: typeof callId === 'string' ? callId : undefined }, () => callToolScoped(tool, args, agent, callId));
+    const quiet = schemaOnly === true && SCHEMA_TOOLS.has(tool);
+    return toolCallScope.run({ callId: typeof callId === 'string' ? callId : undefined, quiet }, () => callToolScoped(tool, args, agent, callId));
   }
 
   async function callToolScoped(tool, args, agent, callId) {
@@ -710,7 +753,7 @@ export function createAgentInstance(env) {
      */
     return multiAgent.wrap(agent || '', tool, async () => {
       const binding = agentBinding;
-      if (binding) return binding.side.callTool(tool, args, { agent: agent || '', callId });
+      if (binding) return binding.side.callTool(tool, args, { agent: agent || '', callId, quiet: toolCallScope.getStore()?.quiet === true });
       // Replica not bound: writes execute via the page, and which clips were written is unknown here;
       // notify based on clips named in parameters (when bound, computed in agent-side from actual writes)
       try {
@@ -1067,7 +1110,7 @@ export function createAgentInstance(env) {
           callPairing,
           // meta.callId: the tool_use id from the direct API path (passed in from
           // promptcut-harness/tools/index.mjs); events include it, and the AI panel matches against it
-          callTool: async (name, args, meta) => await callToolInternal(name, args, agentId || undefined, typeof meta?.callId === 'string' ? meta.callId : undefined),
+          callTool: async (name, args, meta) => await callToolInternal(name, args, agentId || undefined, typeof meta?.callId === 'string' ? meta.callId : undefined, { schemaOnly: meta?.schemaOnly === true }),
           onEvent: (ev) => {
             if (ev.type === 'done' || ev.type === 'error') hasDone = true;
             if (ev.type === 'text' && typeof ev.delta === 'string') pendingText += ev.delta;
@@ -1211,7 +1254,7 @@ export function createAgentInstance(env) {
     req.on('end', async () => {
       if (over) return;
       try {
-        const { tool, args, agent, callId, pair, caller } = JSON.parse(body);
+        const { tool, args, agent, callId, pair, caller, schemaOnly } = JSON.parse(body);
         // callId: Claude Code brings it via MCP's _meta["claudecode/toolUseId"] (forwarded from
         // server/mcp-server.mjs); events include it
         let call = typeof callId === 'string' && callId.length <= 128 ? callId : undefined;
@@ -1237,7 +1280,7 @@ export function createAgentInstance(env) {
         const handle = desk ? desktopActivity.begin(desk.key, desk, String(tool), args) : null;
         let result;
         try {
-          result = await callToolInternal(tool, args, agentKey, call);
+          result = await callToolInternal(tool, args, agentKey, call, { schemaOnly: schemaOnly === true });
         } catch (e) {
           if (handle) desktopActivity.end(handle, null, e);
           throw e;

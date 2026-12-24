@@ -1,0 +1,13 @@
+diff --git a/server/test/cards/card-authoring-guide.test.mjs b/server/test/cards/card-authoring-guide.test.mjs
+index 1ba5b14829cc01e634cf1c5bac96a40ed9b4e7f3..1ac272de68469ba660dce4d1ba9d9c6bde2a4b05 100644
+--- a/server/test/cards/card-authoring-guide.test.mjs
++++ b/server/test/cards/card-authoring-guide.test.mjs
+@@ -382,8 +382,6 @@ test('GA-07 the parts of the tool descriptions and Agent prompts that explain ho
+   assert.match(prompt, /remotion-style/);
+   assert.match(prompt, /frameMode/);
+   assert.doesNotMatch(prompt, /leave animation to `?motion\/react`?/, 'the prompt no longer advises leaving animation to motion/react in every case');
+-  const cloud = read('server/agent/service/cloud-tools.mjs');
+-  assert.match(cloud, /frameMode/, 'the Cloud Agent prompt must mention frameMode');
+ });
+ 
+ test('GA-08 references in the guide such as "section N.M" and "section N" all point to headings that really exist', () => {

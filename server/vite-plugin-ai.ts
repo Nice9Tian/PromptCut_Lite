@@ -14,7 +14,7 @@ import { createAgentInstance } from './agent/instance.mjs';
  * what is obtained is another module instance from disk with perpetually empty state: in testing,
  * server-side see_frames waited in vain for 60 s in whenPrerenderReady.
  */
-import { prerenderPost } from './prerender-client.mjs';
+import { prerenderPost, prerenderState, whenPrerenderReady } from './prerender-client.mjs';
 // The mirror storage itself lives in the mirror plugin (mounted in both processes); here it only
 // reads the latest version of the current editor page session
 import { latestMirror, latestPlayhead } from './vite-plugin-mirror';
@@ -102,6 +102,8 @@ export default function vitePluginAi(): Plugin {
           middlewares: { use: (route: string, handler: any) => { server.middlewares.use(route, handler); } },
         },
         prerenderPost,
+        prerenderState,
+        whenPrerenderReady,
         latestMirror,
         latestPlayhead,
       });

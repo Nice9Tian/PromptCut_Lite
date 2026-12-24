@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { getState, useStore } from "../store/project";
-import { previewMode } from "./previewMode";
+import { dualStage, previewMode } from "./previewMode";
 import { setPlanProject } from "./planDispatch";
-import { onProbeProgress, probeProgress, requeueProbeRun, syncProbeRun, type ProbeProgress } from "./probeRunner";
+import { loadPlanCostsOnce, onProbeProgress, probeProgress, requeueProbeRun, syncProbeRun, type ProbeProgress } from "./probeRunner";
 import { whenStageReady } from "./stageBridge";
 import { cardsStamp, onCardRunStatesChanged, onCardsUpdated } from "../kernel/registry";
 import { whenStagesHaveCards } from "./stageCards";
@@ -38,7 +38,8 @@ export function ProbeGate() {
   // An online page with two stages open measures as usual (C10 contract, section 3: opening a project finishes measuring under the loading overlay; if the background stage can't handshake and falls back to a single stage, the probe never gets the background stage and the overlay does not appear);
   // if the stage gate stops at the first tier (lean mode, low-spec mode), only one stage is opened and ProbeGate does not run; light vs. heavy is judged by the bound search (`costSearch.ts`)
   const staged = previewMode() === "stage";
-  const enabled = staged;
+  // Resident probing requires a background stage `B`: desktop/embed checks `dualStage()`.
+  const enabled = staged && dualStage();
   const [p, setP] = useState<ProbeProgress>(probeProgress);
 
   useEffect(() => {
@@ -58,6 +59,14 @@ export function ProbeGate() {
     setPlanProject(project);
     if (enabled) syncProbeRun(project);
   }, [staged, enabled, project]);
+
+  // Local single-stage mode (e.g. embed mode without background stage B) cannot run the resident
+  // probe loop, so load `/api/data/costs` once into `planDispatch` so previously measured light
+  // cards are still dispatched as light instead of falling back to suppressed placeholders.
+  useEffect(() => {
+    if (!staged || enabled) return;
+    void loadPlanCostsOnce();
+  }, [staged, enabled, project.id]);
 
   /*
    * Card code changed (C6.6 section 5 "changed card code must be explicitly re-measured by the page": syncing in

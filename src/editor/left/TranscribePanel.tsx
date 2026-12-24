@@ -76,6 +76,11 @@ export function TranscribePanel({ mediaId, onClose }: TranscribePanelProps) {
     setStatusError(null);
     try {
       const s = await sttStatus();
+      if (!s.python) {
+        setStatusData(null);
+        setStatusError(s.reason || tr("Built-in Python not found"));
+        return;
+      }
       setStatusData(s);
     } catch (e: unknown) {
       setStatusError(String(e));

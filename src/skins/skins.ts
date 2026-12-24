@@ -118,10 +118,10 @@ function sideToVars(side: PaletteSide, mode: SkinMode): Record<string, string> {
     // as applying gradients everywhere makes the UI overly purple.
     // Written as a var() expression rather than a computed color: when the user changes the accent
     // color in skin editing, the gradient updates accordingly.
-    "ui-accent-2": "color-mix(in srgb, var(--ui-accent) 10%, #7b5cff)",
-    "ui-accent-grad": "linear-gradient(100deg, var(--ui-accent) 30%, var(--ui-accent-2))",
-    "ui-accent-grad-hover": "linear-gradient(100deg, var(--ui-accent-hover) 30%, color-mix(in srgb, var(--ui-accent-hover) 10%, #7b5cff))",
-    "ui-accent-grad-press": "linear-gradient(100deg, var(--ui-accent-press) 30%, color-mix(in srgb, var(--ui-accent-press) 10%, #7b5cff))",
+    "ui-accent-2": side.solidAccent ? "var(--ui-accent)" : "color-mix(in srgb, var(--ui-accent) 10%, #7b5cff)",
+    "ui-accent-grad": side.solidAccent ? "var(--ui-accent)" : "linear-gradient(100deg, var(--ui-accent) 30%, var(--ui-accent-2))",
+    "ui-accent-grad-hover": side.solidAccent ? "var(--ui-accent-hover)" : "linear-gradient(100deg, var(--ui-accent-hover) 30%, color-mix(in srgb, var(--ui-accent-hover) 10%, #7b5cff))",
+    "ui-accent-grad-press": side.solidAccent ? "var(--ui-accent-press)" : "linear-gradient(100deg, var(--ui-accent-press) 30%, color-mix(in srgb, var(--ui-accent-press) 10%, #7b5cff))",
     "ui-accent-fg": dark ? l0 : "#ffffff",
     "ui-accent-soft": dark ? mix(side.accent, l1, 24) : mix(side.accent, "#ffffff", 14),
     "ui-danger": sem.danger,
@@ -156,7 +156,7 @@ function sideToVars(side: PaletteSide, mode: SkinMode): Record<string, string> {
     "pc-cube-gap": "8px",
     "ui-focus-ring": "0 0 0 2px var(--ui-accent)",
     "ui-shadow": dark ? "0 6px 18px rgba(0, 0, 0, 0.45)" : "0 8px 24px rgba(20, 22, 24, 0.14)",
-    "ui-glow": `0 0 10px ${mix(side.accent, "transparent", 45)}`,
+    "ui-glow": side.solidAccent ? "none" : `0 0 10px ${mix(side.accent, "transparent", 45)}`,
     "ui-font": '"Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif',
     "ui-font-mono": "ui-monospace, SFMono-Regular, monospace",
     "ui-backdrop": dark ? mix(l0, "transparent", 72) : "rgba(20, 22, 24, 0.35)",

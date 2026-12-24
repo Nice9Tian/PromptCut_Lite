@@ -1,5 +1,5 @@
 diff --git a/src/StartPage.tsx b/src/StartPage.tsx
-index b9698aed96c90120180ed8dd8e35db27bb186e26..7095927c462491c10476705eb1dc7e1df20e50b9 100644
+index 57519ec9117eac8d43724f73601c93eb77710127..90960be642722b4726705f75c25a6d8d48300524 100644
 --- a/src/StartPage.tsx
 +++ b/src/StartPage.tsx
 @@ -1,9 +1,9 @@

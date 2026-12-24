@@ -916,6 +916,10 @@ class StreamTrack {
   private manifestLoading: Promise<void> | null = null;
   private decoder: VideoDecoder | null = null;
   private configuredInit: string | null = null;
+  /** Whether a `"prefer-hardware"` config failed on this track, forcing `"no-preference"` fallback */
+  private preferNoHw = false;
+  /** Whether the active decoder was configured with `"prefer-hardware"` */
+  private configuredPreferHw = false;
   private inits = new Map<string, { config: VideoDecoderConfig; bytesPerFrame: number }>();
   private initLoading = new Map<string, Promise<void>>();
   readonly frames = new Map<number, HeldFrame>();
@@ -1105,11 +1109,29 @@ class StreamTrack {
   private loadInit(id: string): void {
     if (this.inits.has(id) || this.initLoading.has(id) || !this.key) return;
     const work = this.bytes.init(this.key, id)
-      .then((buf) => {
+      .then(async (buf) => {
+        if (this.disposed) return;
         const info = parseInit(buf);
+        let config: VideoDecoderConfig = {
+          codec: info.codec,
+          description: info.description,
+          codedWidth: info.width,
+          codedHeight: info.height,
+          hardwareAcceleration: "prefer-hardware",
+          optimizeForLatency: true,
+        };
+        // Pre-check hardware decode support: WebCodecs reports unsupported resolutions/levels (such
+        // as 1920×2176 RGB+Alpha stacked streams) asynchronously via the error callback rather than
+        // throwing synchronously in `configure()`, so probing up front prevents an error loop.
+        if (typeof VideoDecoder !== "undefined" && typeof VideoDecoder.isConfigSupported === "function") {
+          const support = await VideoDecoder.isConfigSupported(config).catch(() => ({ supported: false }));
+          if (this.disposed) return;
+          if (support && support.supported === false) {
+            config = { ...config, hardwareAcceleration: "no-preference" };
+          }
+        }
         this.inits.set(id, {
-          config: { codec: info.codec, description: info.description, codedWidth: info.width, codedHeight: info.height,
-            hardwareAcceleration: "prefer-hardware", optimizeForLatency: true },
+          config,
           bytesPerFrame: info.width * info.height * 1.5,
         });
         this.wake();
@@ -1148,10 +1170,18 @@ class StreamTrack {
         this.stats.errors++;
         this.stats.lastError = String(e?.message || e);
         if (this.decoder === decoder) {
-          this.decoder = null; this.configuredInit = null; this.nextFeed = null; this.pending = 0; this.seekTarget = null; this.standIn = null;
+          const wasPreferHw = this.configuredPreferHw;
+          this.decoder = null; this.configuredInit = null; this.configuredPreferHw = false;
+          this.nextFeed = null; this.pending = 0; this.seekTarget = null; this.standIn = null;
           // Lowest tier: sent chunk is gone, record one failure; if below limit, resend for frame
           // currently needed (when paused, there is no next tick to trigger it)
           if (this.firstOnly) { this.firstFed = null; this.firstFailures++; this.wake(); }
+          else if (wasPreferHw && !this.preferNoHw) {
+            // Asynchronous hardware-decode failure (e.g. GPU rejects config only at configure/decode):
+            // fall back to `"no-preference"` and retry immediately without looping on prefer-hardware.
+            this.preferNoHw = true;
+            this.wake();
+          }
         }
       },
     });
@@ -1209,6 +1239,7 @@ class StreamTrack {
     }
     this.pending = 0;
     this.configuredInit = null;
+    this.configuredPreferHw = false;
     this.seekTarget = null;
     this.standIn = null;
     this.fedSinceSeek = 0;
@@ -1548,6 +1579,7 @@ class StreamTrack {
       if (this.configuredInit !== data.init) {
         // Do not specify hardware decoding on mobile: let browser fall back to software decoding when
         // hardware decoder cannot be created
+        this.configuredPreferHw = false;
         decoder.configure({ ...init.config, hardwareAcceleration: "no-preference" });
         this.configuredInit = data.init;
         this.bytesPerFrame = init.bytesPerFrame;
@@ -1675,13 +1707,24 @@ class StreamTrack {
         if (!this.decoder) break;
       }
       if (this.configuredInit !== data.init) {
-        try { this.decoder.configure(init.config); }
+        const cfg = this.preferNoHw && init.config.hardwareAcceleration === "prefer-hardware"
+          ? { ...init.config, hardwareAcceleration: "no-preference" as const }
+          : init.config;
+        let usedHw = cfg.hardwareAcceleration === "prefer-hardware";
+        const dec = this.decoder;
+        this.configuredPreferHw = usedHw;
+        try { dec.configure(cfg); }
         catch (e) {
           this.stats.errors++;
           this.stats.lastError = String((e as Error)?.message || e);
-          try { this.decoder.configure({ ...init.config, hardwareAcceleration: "no-preference" }); }
+          if (!usedHw) break;
+          this.preferNoHw = true;
+          usedHw = false;
+          this.configuredPreferHw = false;
+          try { dec.configure({ ...init.config, hardwareAcceleration: "no-preference" }); }
           catch { break; }
         }
+        if (this.decoder !== dec || dec.state === "closed") break;
         this.configuredInit = data.init;
         this.bytesPerFrame = init.bytesPerFrame;
         // Variant changes must start from this segment's IDR

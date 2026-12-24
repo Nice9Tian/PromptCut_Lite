@@ -35,6 +35,7 @@ import type { StageRole } from "../render/stageRpc";
 import { wirePlan } from "../render/wirePlan";
 import { clipIdentityOf } from "./costIdentity";
 import { frontStage, backStage } from "./stageBridge";
+import { setPrerenderPlan } from "./timeline/prerenderViewStore";
 import { onCardRunStatesChanged, onCardsUpdated, onSyncedUserCardsChanged, unknownCardClipIds } from "../kernel/registry";
 
 let project: Project | null = null;
@@ -115,6 +116,7 @@ function recompute(): void {
   if (!project) {
     plan = null;
     judged = null;
+    setPrerenderPlan(null);
     return;
   }
   const { identityKeys, frameModes } = clipIdentityOf(project);
@@ -139,6 +141,7 @@ function recompute(): void {
   const planCosts = forcedHeavy.size ? withForcedHeavy(costs, forcedHeavy) : costs;
   judged = planPipelines(planned, planCosts, fps, { tuning, identityKeys, frameModes, ...judge, ...opts3D, ...dead });
   plan = lowest ? planPipelines(planned, planCosts, fps, { tuning, identityKeys, frameModes, allHeavy: true, ...opts3D, ...dead }) : judged;
+  setPrerenderPlan(plan);
 }
 
 /** Pin cards whose measurement crashed as heavy (`pinnedHeavy`, which `clipWeight` in `pipelinePlan.mjs` honors); for those with no record, add one that carries only the identity */
@@ -346,6 +349,7 @@ export function resetPlanDispatch(): void {
   costs = [];
   tuning = resolveTuning(null);
   plan = null;
+  setPrerenderPlan(null);
   sentWire = "";
   lastNotifiedWire = "";
   scheduled = false;

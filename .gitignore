@@ -58,10 +58,16 @@ reply_to_users_goal.md
 
 # Local notes: environment information that only concerns this machine (the "Local information stays out of the repository" section of docs/semantics/guide_files/constraints.md)
 docs/local.md
-# Local state log left in the main checkout after the multi-machine workflow was invalidated (the handover log was excerpted into docs/archive/handover-log-2026-09.md)
+# Local state log left in the main checkout after the multi-machine workflow was invalidated
 docs/auto_long_work/local.md
 
 # AGENTS.md is committed and kept minimal (see README "For coding agents"). CLAUDE.md is the agent entry point people build locally: every tool injects it unconditionally, so it is not committed
 /CLAUDE.md
 # Short-form requirements for tools that cannot read the local rules (codex, agy, etc.), generated locally, not committed
 /my_agent/
+
+# Historical archives, one-off verification reports, and root-level ad-hoc test screenshots stay out of HEAD
+/archive/
+/docs/archive/
+/docs/reports/
+/*_test.png

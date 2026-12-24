@@ -8,12 +8,11 @@
 
 <!-- Which directory. If it falls in an area marked "deferred" in CONTRIBUTING, please open an issue first. -->
 
-## Verification
+## Coverage
 
-- [ ] `npx tsc -b` clean
-- [ ] `npm test` green
+<!-- Which behaviours changed, and which tests or probes cover them. No need to paste test or probe output. -->
+
 - [ ] visual change: before/after images attached
-- [ ] relevant probe (`scripts/probes/`) run, output pasted below
 
 ## Semantics
 

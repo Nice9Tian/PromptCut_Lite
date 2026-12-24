@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { sttStatus } from "./io/stt";
+import { isEmbedMode } from "./embedQuery";
 import { runSttInstall } from "./io/runSttInstall";
 import { useInstallJobs } from "../ai/sttInstallStore";
 import { SttInstallProgress } from "./right/SttInstallProgress";
@@ -32,11 +33,15 @@ export function DependencyPrompt() {
   const job = jobs.at(-1);
 
   useEffect(() => {
-    if (dismissed) return;
+    if (dismissed || isEmbedMode()) return;
     let alive = true;
     sttStatus()
       .then((s) => {
         if (!alive) return;
+        if (!s.python) {
+          setMissing([]);
+          return;
+        }
         const absent = Object.entries(s.engines)
           .filter(([, v]) => !v.installed)
           .map(([name]) => name);

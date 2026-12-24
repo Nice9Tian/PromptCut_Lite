@@ -1,8 +1,8 @@
 diff --git a/src/editor/ProbeGate.tsx b/src/editor/ProbeGate.tsx
-index 49266f37874a5dff1771a239c4dded967e49d26a..19d823881341a2fc8ec95a1e7c32d40609d91cfd 100644
+index 7bf69d6f449752d3bf7703174d6f78c09b34f29e..8b138b3639b48e505e4ae111feb2b3fe918bb65c 100644
 --- a/src/editor/ProbeGate.tsx
 +++ b/src/editor/ProbeGate.tsx
-@@ -6,8 +6,6 @@ import { onProbeProgress, probeProgress, requeueProbeRun, syncProbeRun, type Pro
+@@ -6,8 +6,6 @@ import { loadPlanCostsOnce, onProbeProgress, probeProgress, requeueProbeRun, syn
  import { whenStageReady } from "./stageBridge";
  import { cardsStamp, onCardRunStatesChanged, onCardsUpdated } from "../kernel/registry";
  import { whenStagesHaveCards } from "./stageCards";
@@ -11,12 +11,23 @@ index 49266f37874a5dff1771a239c4dded967e49d26a..19d823881341a2fc8ec95a1e7c32d406
  import "./ProbeGate.css";
  import { tr } from "../i18n/index.ts";
  
-@@ -40,7 +38,7 @@ export function ProbeGate() {
+@@ -40,8 +38,8 @@ export function ProbeGate() {
    // An online page with two stages open measures as usual (C10 contract, section 3: opening a project finishes measuring under the loading overlay; if the background stage can't handshake and falls back to a single stage, the probe never gets the background stage and the overlay does not appear);
    // if the stage gate stops at the first tier (lean mode, low-spec mode), only one stage is opened and ProbeGate does not run; light vs. heavy is judged by the bound search (`costSearch.ts`)
    const staged = previewMode() === "stage";
--  const enabled = staged && !(ONLINE && singleStageTier());
-+  const enabled = staged;
+-  // Resident probing requires a background stage `B`: online uses `singleStageTier()` to decide, while desktop/embed checks `dualStage()`.
+-  const enabled = staged && (ONLINE ? !singleStageTier() : dualStage());
++  // Resident probing requires a background stage `B`: desktop/embed checks `dualStage()`.
++  const enabled = staged && dualStage();
    const [p, setP] = useState<ProbeProgress>(probeProgress);
  
    useEffect(() => {
+@@ -66,7 +64,7 @@ export function ProbeGate() {
+   // probe loop, so load `/api/data/costs` once into `planDispatch` so previously measured light
+   // cards are still dispatched as light instead of falling back to suppressed placeholders.
+   useEffect(() => {
+-    if (!staged || enabled || ONLINE) return;
++    if (!staged || enabled) return;
+     void loadPlanCostsOnce();
+   }, [staged, enabled, project.id]);
+ 

@@ -1,0 +1,13 @@
+diff --git a/server/test/asset/asset-namespaces.test.mjs b/server/test/asset/asset-namespaces.test.mjs
+index 3cd3c5b9a92be677ec92f854292176ba188f630e..4449812181c3036eab2b8b68ce43dd638ffe38fe 100644
+--- a/server/test/asset/asset-namespaces.test.mjs
++++ b/server/test/asset/asset-namespaces.test.mjs
+@@ -27,7 +27,7 @@ const CHUNK = 1024;
+ // M6a: non-local origins require asset tickets for reads and writes (auth-contract section 8).
+ // Previously this was a cluster token, covering only writes; now TOKEN is an rw asset ticket,
+ // reads in the script also include it, plus an added step: "read without ticket returns 401"
+-const { assetTicketKit } = await import('../_helpers/fake-shared-env.mjs');
++const { assetTicketKit } = await import('../_helpers/fake-asset-service.mjs');
+ const KIT = await assetTicketKit();
+ const TOKEN = KIT.issue('rw');
+ const AUTH = { Authorization: `Bearer ${TOKEN}` };

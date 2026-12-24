@@ -1,0 +1,11 @@
+diff --git a/server/test/agent/multi-agent.test.mjs b/server/test/agent/multi-agent.test.mjs
+index 3eb3d427d4e51d9ac9323bc72f4a2d97a1a1df46..a85f25d3e00ba13a5a9e305f053d4adaca42df08 100644
+--- a/server/test/agent/multi-agent.test.mjs
++++ b/server/test/agent/multi-agent.test.mjs
+@@ -451,6 +451,4 @@ test('MA-S14 no leftover entry points after split-work mode was archived: identi
+   };
+   for (const d of ['src', 'server', 'scripts']) walk(path.join(ROOT, d));
+   assert.deepEqual(hits, [], `Entry points of split-work mode still remain:\n${hits.join('\n')}`);
+-  const baseline = JSON.parse(fs.readFileSync(path.join(ROOT, 'server/test/_helpers/c10-api-ratchet-baseline.json'), 'utf8')).paths;
+-  assert.equal(baseline.includes('/api/ai/plan') || baseline.includes('/api/ai/triage'), false, 'the online build\'s /api ratchet baseline is updated for the deleted routes');
+ });

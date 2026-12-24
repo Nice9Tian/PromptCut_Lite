@@ -313,6 +313,205 @@ async function getGif(args: { clipId: string }) {
   };
 }
 
+const pageExportMeta = new Map<string, {
+  projectId: string;
+  cutId: string;
+  cut: { id: string; name: string };
+  rev: number;
+  fps: number;
+  width: number;
+  height: number;
+  duration: number;
+  expectedFrames: number;
+  outDir: string;
+}>();
+
+/**
+ * Page-side fallback for `export_video` when neither a docservice replica nor a server mirror is
+ * active. Builds an isolated cut view without switching `activeCutId` and submits to `/api/export`.
+ */
+async function exportVideoTool(args: { projectId?: string; cutId?: string; fps?: number; frames?: string; workers?: number }) {
+  const projectId = typeof args?.projectId === "string" ? args.projectId.trim() : "";
+  if (!projectId) throw new Error("projectId is required and must be a non-empty string (get it from get_project).");
+  const cutId = typeof args?.cutId === "string" ? args.cutId.trim() : "";
+  if (!cutId) throw new Error("cutId is required and must be a non-empty string (get it from list_cuts or get_project).");
+
+  const project = getState().project;
+  if (project.id !== projectId) {
+    throw new Error(`Project "${projectId}" does not match the currently open project "${project.id}". Pass projectId: "${project.id}" from get_project.`);
+  }
+
+  let fps: number | undefined;
+  if (args?.fps !== undefined && args?.fps !== null) {
+    if (typeof args.fps !== "number" || !Number.isFinite(args.fps) || args.fps <= 0) {
+      throw new Error(`fps must be a positive number, received ${JSON.stringify(args.fps)}.`);
+    }
+    fps = args.fps;
+  }
+
+  let frames: string | undefined;
+  let frameRange: { start: number; end: number } | null = null;
+  if (args?.frames !== undefined && args?.frames !== null) {
+    const m = typeof args.frames === "string" ? /^\s*(\d+)\s*-\s*(\d+)\s*$/.exec(args.frames) : null;
+    if (!m) throw new Error(`Invalid frames range ${JSON.stringify(args.frames)}: expected "start-end" (e.g. "0-89").`);
+    const start = Number(m[1]);
+    const end = Number(m[2]);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start) {
+      throw new Error(`Invalid frames range ${JSON.stringify(args.frames)}: start must be >= 0 and <= end.`);
+    }
+    frames = `${start}-${end}`;
+    frameRange = { start, end };
+  }
+
+  let workers: number | undefined;
+  if (args?.workers !== undefined && args?.workers !== null) {
+    if (typeof args.workers !== "number" || !Number.isInteger(args.workers) || args.workers < 1) {
+      throw new Error(`workers must be a positive integer (>= 1), received ${JSON.stringify(args.workers)}.`);
+    }
+    workers = args.workers;
+  }
+
+  const [{ cutLookView }, { contentEndOf, effectiveDuration, manualDurationFor }, { assertProjectCardAudio }] = await Promise.all([
+    import("../kernel/agentScopes.mjs"),
+    import("../kernel/duration"),
+    import("../audio/cardAudio"),
+  ]);
+  const look = cutLookView(project, cutId);
+  const exportProject = cloneProject(look.project);
+  const contentEnd = contentEndOf(exportProject.tracks ?? []);
+  const current = Number.isFinite(Number(exportProject.duration)) && Number(exportProject.duration) > 0 ? Number(exportProject.duration) : 30;
+  const settledDuration = look.active
+    ? effectiveDuration(contentEnd, current, manualDurationFor(current, contentEnd))
+    : (contentEnd > 0 ? contentEnd : current);
+  exportProject.duration = settledDuration;
+
+  try {
+    assertProjectCardAudio(exportProject);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(/render_card_audio/i.test(msg) ? msg : `${msg} Run render_card_audio first before calling export_video.`);
+  }
+
+  const effectiveFps = fps ?? (Number(exportProject.fps) > 0 ? Number(exportProject.fps) : 30);
+  const width = Number(exportProject.width) > 0 ? Number(exportProject.width) : 1920;
+  const height = Number(exportProject.height) > 0 ? Number(exportProject.height) : 1080;
+  const expectedFrames = frameRange ? Math.max(1, frameRange.end - frameRange.start + 1) : Math.max(1, Math.floor(settledDuration * effectiveFps));
+
+  const res = await fetch(await prerenderUrl("/api/export"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      project: exportProject,
+      ...(fps !== undefined ? { fps: effectiveFps } : {}),
+      ...(frames !== undefined ? { frames } : {}),
+      ...(workers !== undefined ? { workers } : {}),
+      meta: { projectId, projectName: exportProject.name, cutId: look.cut.id, cutName: look.cut.name, rev: 0 },
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
+  const text = await res.text();
+  let data: any = null;
+  try { data = JSON.parse(text); } catch {}
+  if (!res.ok || !data?.id) {
+    throw new Error(data?.message || data?.error || text || `Export failed (HTTP ${res.status})`);
+  }
+
+  const jobId = String(data.id);
+  const record = {
+    projectId,
+    cutId: look.cut.id,
+    cut: { id: look.cut.id, name: look.cut.name },
+    rev: 0,
+    fps: effectiveFps,
+    width,
+    height,
+    duration: settledDuration,
+    expectedFrames,
+    outDir: typeof data.outDir === "string" ? data.outDir : `out/export-${jobId}`,
+  };
+  pageExportMeta.set(jobId, record);
+  return {
+    ok: true,
+    jobId,
+    status: typeof data.status === "string" ? data.status : "running",
+    ...record,
+    skippedMedia: Array.isArray(data.skippedMedia) ? data.skippedMedia : [],
+  };
+}
+
+/** Page-side fallback for `get_export_status`. */
+async function getExportStatusTool(args: { jobId?: string }) {
+  const raw = typeof args?.jobId === "string" ? args.jobId.trim() : "";
+  const id = raw.startsWith("export-") ? raw.slice("export-".length) : raw;
+  if (!id || !/^[A-Za-z0-9_-]{1,80}$/.test(id) || raw.includes("/") || raw.includes("\\") || raw.includes("..")) {
+    throw new Error(`Invalid export jobId ${JSON.stringify(args?.jobId)}: expected a jobId returned by export_video.`);
+  }
+  const res = await fetch(await prerenderUrl(`/api/export/${encodeURIComponent(id)}`), {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (res.status === 404) {
+    throw new Error(`Export job "${args?.jobId}" was not found. Call export_video first and pass the returned jobId.`);
+  }
+  const text = await res.text();
+  let job: any = null;
+  try { job = JSON.parse(text); } catch {}
+  if (!res.ok || !job || typeof job !== "object") {
+    throw new Error(job?.message || job?.error || text || `Failed to query export status (HTTP ${res.status})`);
+  }
+
+  const remembered = pageExportMeta.get(id);
+  const meta = job.meta && typeof job.meta === "object" ? job.meta : null;
+  const projectId = meta?.projectId ?? remembered?.projectId ?? null;
+  const cutId = meta?.cutId ?? remembered?.cutId ?? null;
+  const cutName = meta?.cutName ?? remembered?.cut?.name ?? cutId;
+  const cut = cutId ? { id: cutId, name: cutName || cutId } : (remembered?.cut ?? null);
+  const rev = meta && Object.hasOwn(meta, "rev") ? meta.rev : (remembered?.rev ?? null);
+  const fps = Number(job.fps) > 0 ? Number(job.fps) : (remembered?.fps ?? 30);
+  const width = Number(job.width) > 0 ? Number(job.width) : (remembered?.width ?? 1920);
+  const height = Number(job.height) > 0 ? Number(job.height) : (remembered?.height ?? 1080);
+  const duration = Number.isFinite(Number(job.duration)) ? Number(job.duration) : (remembered?.duration ?? 0);
+  const expectedFrames = Number(job.expectedFrames) > 0 ? Number(job.expectedFrames) : (remembered?.expectedFrames ?? Math.max(1, Number(job.total) || 1));
+  const done = Number.isFinite(Number(job.done)) ? Number(job.done) : 0;
+  const total = Number(job.total) > 0 ? Number(job.total) : expectedFrames;
+  const status = typeof job.status === "string" ? job.status : "running";
+  const progress = status === "done" ? 1 : Math.max(0, Math.min(1, total > 0 ? done / total : 0));
+  const outDir = typeof job.outDir === "string" ? job.outDir : (remembered?.outDir ?? `out/export-${id}`);
+
+  const baseResult = {
+    ok: true,
+    jobId: id,
+    status,
+    stage: job.stage || "render",
+    done,
+    total,
+    progress,
+    expectedFrames,
+    projectId,
+    cutId,
+    cut,
+    rev,
+    fps,
+    width,
+    height,
+    duration,
+    outDir,
+  };
+  if (status === "running") return baseResult;
+  if (status === "error" || status === "cancelled") {
+    const message = typeof job.message === "string" && job.message.trim() ? job.message.trim() : (status === "cancelled" ? "Export was cancelled." : "Export failed.");
+    return { ...baseResult, error: message, message };
+  }
+  const deliverables = Array.isArray(job.deliverables) ? job.deliverables : [];
+  const preview = deliverables.find((d: any) => d?.name === "preview.mp4") ?? null;
+  if (!preview || !(preview.bytes > 0)) {
+    const message = "Export finished with exit code 0, but preview.mp4 is missing or empty.";
+    return { ...baseResult, status: "error", progress: 0, error: message, message };
+  }
+  return { ...baseResult, progress: 1, deliverable: preview, deliverables };
+}
+
 /**
  * Render only one at a time: when the agent edits ten cards in a row, rendering the preview ten
  * times is pointless, so only the last one is kept
@@ -559,6 +758,8 @@ export function connectMcpExecutor(getApi: () => EditorApi, onStatus?: (s: { con
             }
           }
           else if (tool === "get_gif") result = await getGif(args);
+          else if (tool === "export_video") result = await exportVideoTool(args);
+          else if (tool === "get_export_status") result = await getExportStatusTool(args);
           // Web operations do not go through EditorApi: the browser lives entirely on the server, and these
           // tools touch no state of the editor. Hooking them into EditorApi would only force the editor side
           // to implement 8 pure-forwarding methods.

@@ -60,6 +60,7 @@ export function createAgentSide({
   callServer = async (tool) => ({ ok: false, error: `Server tool ${tool} is not implemented` }),
   pageResult = 'plain',
   prerenderPost = null,
+  exportService = null,
   playhead = () => 0,
   toolGroups = {},
   log = () => {},
@@ -90,6 +91,7 @@ export function createAgentSide({
     link,
     loadHost,
     prerenderPost,
+    exportService,
     playhead,
     toolGroups,
     log,
@@ -134,8 +136,10 @@ export function createAgentSide({
     /**
      * Executes a tool (with events). `agent` is the Agent chat id (string, '' if none), `callId` is the
      * call id of this invocation on the model side. Unknown tools throw `code: 'UNKNOWN_TOOL'`.
+     * `quiet`: run without tool call events (manifests fetched only to build tool schemas, see
+     * `callToolInternal` in `service/instance.mjs`).
      */
-    async callTool(toolIn, args = {}, { agent = '', callId } = {}) {
+    async callTool(toolIn, args = {}, { agent = '', callId, quiet = false } = {}) {
       // Tools touching UI were renamed (user_interface_ prefix): old names are recognized, downstream strictly uses new names
       const tool = modelToolName(toolIn);
       const toolDef = byName.get(tool);
@@ -147,7 +151,8 @@ export function createAgentSide({
         try { return userEditing() ?? []; } catch { return []; }
       };
       try {
-        const result = await executor.track(tool, args, key, (ctx) => { seen = ctx; return dispatch(tool, args, key, toolDef, ctx); }, { callId });
+        const run = (ctx) => { seen = ctx; return dispatch(tool, args, key, toolDef, ctx); };
+        const result = quiet === true ? await run({ write: null }) : await executor.track(tool, args, key, run, { callId });
         // A clip currently being edited by the user was read or written by this call: result includes
         // userEditing and a notice (A2; notice only, no blocking)
         // This call landed a write: tells the host which clips were written to (hosted tier uses this

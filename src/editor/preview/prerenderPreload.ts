@@ -39,6 +39,8 @@ export interface PreloadDeps {
   request(signal: AbortSignal): Promise<PreloadStatus>;
   /** Notified after every response (the legacy preview uses it to archive sampled frames) */
   onStatus?(status: PreloadStatus): void;
+  /** Notified whenever a preload request starts or settles */
+  onInFlightChange?(inFlight: boolean): void;
   setTimer(fn: () => void, ms: number): unknown;
   clearTimer(timer: unknown): void;
 }
@@ -72,9 +74,15 @@ export function createPreloadScheduler(deps: PreloadDeps): PreloadScheduler {
     timer = deps.setTimer(() => { timer = null; void run(); }, ms);
   };
 
+  const setInFlight = (next: boolean) => {
+    if (inFlight === next) return;
+    inFlight = next;
+    try { deps.onInFlightChange?.(inFlight); } catch { /* Listener errors do not affect scheduling */ }
+  };
+
   const run = async (): Promise<void> => {
     if (disposed || !idle || inFlight) return;
-    inFlight = true;
+    setInFlight(true);
     dirty = false;
     const generation = ++requestGeneration;
     const controller = new AbortController();
@@ -85,7 +93,7 @@ export function createPreloadScheduler(deps: PreloadDeps): PreloadScheduler {
       requestGeneration++;
       controller.abort();
       activeAbort = null;
-      inFlight = false;
+      setInFlight(false);
       if (idle) arm(PRELOAD_RETRY_MS);
     }, PRELOAD_REQUEST_TIMEOUT_MS);
     activeWatchdog = watchdog;
@@ -96,7 +104,7 @@ export function createPreloadScheduler(deps: PreloadDeps): PreloadScheduler {
       deps.clearTimer(watchdog);
       if (activeWatchdog === watchdog) activeWatchdog = null;
       if (generation !== requestGeneration) return;
-      inFlight = false;
+      setInFlight(false);
       activeAbort = null;
       if (!disposed && idle) arm(PRELOAD_RETRY_MS);
       return;
@@ -104,7 +112,7 @@ export function createPreloadScheduler(deps: PreloadDeps): PreloadScheduler {
     deps.clearTimer(watchdog);
     if (activeWatchdog === watchdog) activeWatchdog = null;
     if (generation !== requestGeneration) return;
-    inFlight = false;
+    setInFlight(false);
     activeAbort = null;
     if (disposed) return;
     try { deps.onStatus?.(status); } catch { /* An error in the notifier doesn't affect scheduling */ }
@@ -137,6 +145,7 @@ export function createPreloadScheduler(deps: PreloadDeps): PreloadScheduler {
       activeAbort = null;
       if (activeWatchdog !== null) deps.clearTimer(activeWatchdog);
       activeWatchdog = null;
+      setInFlight(false);
       clear();
     },
   };

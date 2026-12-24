@@ -67,5 +67,51 @@ export const projectTools = [
     description: "View all effects of a media connection on the current timeline and their order: regular filters, pixel maps, audio effects, and the project effects library definitions. mediaId can be omitted to list all clips. Call this before creating a map, to confirm whether the stage of source/to is origin or after_filters.",
     inputSchema: { type: "object", properties: { mediaId: { type: "string" } } },
     side: "agent"
+  },
+  {
+    name: "export_video",
+    description: "Submit an asynchronous background video export job for an explicit project and cut using PromptCut's built-in export pipeline (/api/export). Uses the editor's defaults (project resolution, fps, full cut duration, auto workers) unless overridden. Exports the exact specified cut without switching activeCutId or disrupting the editor UI, captures the project revision (rev) at submission time, and returns a jobId promptly while rendering continues in the background. Poll progress and retrieve the finished deliverable path (preview.mp4) with get_export_status.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        projectId: {
+          type: "string",
+          description: "Explicit project ID to export (matches id from get_project, the active/bound project ID, or a local draft in .pc-projects/<projectId>.proc)."
+        },
+        cutId: {
+          type: "string",
+          description: "Explicit cut ID to export (from list_cuts or get_project). Exports that exact cut without switching activeCutId."
+        },
+        fps: {
+          type: "number",
+          description: "Optional frame rate override (> 0). Omit to use the project's editor default fps."
+        },
+        frames: {
+          type: "string",
+          description: "Optional inclusive frame range \"start-end\" (e.g. \"0-89\"). Omit to export the full cut duration."
+        },
+        workers: {
+          type: "number",
+          description: "Optional parallel shard worker count (>= 1). Omit to use the editor default (\"auto\")."
+        }
+      },
+      required: ["projectId", "cutId"]
+    },
+    side: "agent"
+  },
+  {
+    name: "get_export_status",
+    description: "Check the status, progress, or failure message of a video export job started by export_video, and return the finished deliverable metadata and disk paths (preview.mp4 / overlay.mov) when status is \"done\".",
+    inputSchema: {
+      type: "object",
+      properties: {
+        jobId: {
+          type: "string",
+          description: "Export job ID returned by export_video."
+        }
+      },
+      required: ["jobId"]
+    },
+    side: "agent"
   }
 ];

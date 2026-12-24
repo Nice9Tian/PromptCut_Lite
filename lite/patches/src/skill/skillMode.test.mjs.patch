@@ -1,0 +1,97 @@
+diff --git a/src/skill/skillMode.test.mjs b/src/skill/skillMode.test.mjs
+index 66461cbdfa9eb8b29d4b9a8dd3891b07f21ec5c7..42c2104b3b17e8ebf603a257d6fe01346b4e1478 100644
+--- a/src/skill/skillMode.test.mjs
++++ b/src/skill/skillMode.test.mjs
+@@ -5,8 +5,6 @@
+  * Verifies:
+  *   - Embed mode (`?embed=1`, `?hideAi=1`): `subscribeSkill` does not fetch `/api/skill-mode`
+  *     and does not schedule a `setInterval`.
+- *   - Online mode (`onlinePage() === true`): `subscribeSkill` does not fetch `/api/skill-mode`
+- *     and does not schedule a `setInterval`.
+  *   - Normal desktop/browser mode (and `?embed=0`): `subscribeSkill` fetches `/api/skill-mode`,
+  *     notifies subscribers, polls on the 1s interval, and clears the interval when the last
+  *     subscriber unsubscribes.
+@@ -19,17 +17,15 @@ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+ 
+ const { subscribeSkill, getSkillSnapshot } = await import(srcUrl("skill/skillMode.ts"));
+-const { markOnlinePage, onlinePage } = await import(srcUrl("online/pageFlag.ts"));
+ 
+ const ROOT = path.resolve(fileURLToPath(import.meta.url), "..", "..", "..");
+ const flushMicrotasks = () => new Promise((resolve) => setTimeout(resolve, 0));
+ 
+-function withMockEnv({ search = "", online = false, responses = [] } = {}, fn) {
++function withMockEnv({ search = "", responses = [] } = {}, fn) {
+   const saved = {
+     window: Object.getOwnPropertyDescriptor(globalThis, "window"),
+     location: Object.getOwnPropertyDescriptor(globalThis, "location"),
+     fetch: Object.getOwnPropertyDescriptor(globalThis, "fetch"),
+-    onlineFlag: Object.getOwnPropertyDescriptor(globalThis, "__pcOnlinePage"),
+   };
+ 
+   let nextTimerId = 100;
+@@ -67,15 +63,12 @@ function withMockEnv({ search = "", online = false, responses = [] } = {}, fn) {
+   Object.defineProperty(globalThis, "window", { value: fakeWindow, configurable: true, writable: true });
+   Object.defineProperty(globalThis, "location", { value: { search }, configurable: true, writable: true });
+   Object.defineProperty(globalThis, "fetch", { value: fakeFetch, configurable: true, writable: true });
+-  delete globalThis.__pcOnlinePage;
+-  if (online) markOnlinePage();
+ 
+   const restore = () => {
+     for (const [key, prop] of [
+       ["window", "window"],
+       ["location", "location"],
+       ["fetch", "fetch"],
+-      ["onlineFlag", "__pcOnlinePage"],
+     ]) {
+       if (saved[key]) Object.defineProperty(globalThis, prop, saved[key]);
+       else delete globalThis[prop];
+@@ -121,29 +114,10 @@ test("embed mode (?hideAi=1) does not fetch /api/skill-mode or schedule a pollin
+   });
+ });
+ 
+-test("online mode (onlinePage() === true) does not fetch /api/skill-mode or schedule a polling interval", async () => {
+-  await withMockEnv({ search: "", online: true }, async ({ fetches, scheduled, cleared }) => {
+-    assert.equal(onlinePage(), true);
+-    const received = [];
+-    const unsub = subscribeSkill((s) => received.push(s));
+-    try {
+-      await flushMicrotasks();
+-      assert.equal(received.length, 1);
+-      assert.equal(received[0].state.active, false);
+-      assert.equal(fetches.length, 0, "must not fetch /api/skill-mode in online mode");
+-      assert.equal(scheduled.length, 0, "must not schedule setInterval in online mode");
+-    } finally {
+-      unsub();
+-    }
+-    assert.equal(cleared.length, 0);
+-  });
+-});
+-
+ test("normal mode fetches /api/skill-mode, notifies subscribers, and clears the interval when the last subscriber unsubscribes", async () => {
+   await withMockEnv(
+     {
+       search: "",
+-      online: false,
+       responses: [
+         { ok: true, state: { active: true, since: "2026-12-14T15:00:00Z", closedAt: null, closedBy: null } },
+         { ok: true, state: { active: false, since: null, closedAt: "2026-12-14T15:01:00Z", closedBy: "user" } },
+@@ -199,7 +173,6 @@ test("explicit ?embed=0 stays in normal mode and polls /api/skill-mode", async (
+   await withMockEnv(
+     {
+       search: "?embed=0",
+-      online: false,
+       responses: [{ ok: true, state: { active: false, since: null, closedAt: null, closedBy: null } }],
+     },
+     async ({ fetches, scheduled, cleared }) => {
+@@ -221,8 +194,8 @@ test("TopBar and SkillDialog guard SkillDialog mounting in embed mode and subscr
+   const skillDialog = fs.readFileSync(path.join(ROOT, "src/editor/SkillDialog.tsx"), "utf8");
+   assert.match(
+     topBar,
+-    /ONLINE_BUILD\s*\|\|\s*isEmbedMode\(\)[\s\S]*?\?\s*null\s*:\s*<SkillDialog/,
+-    "TopBar must not mount SkillDialog in online or embed mode",
++    /isEmbedMode\(\)[\s\S]*?\?\s*null\s*:\s*<SkillDialog/,
++    "TopBar must not mount SkillDialog in embed mode",
+   );
+   assert.match(
+     skillDialog,

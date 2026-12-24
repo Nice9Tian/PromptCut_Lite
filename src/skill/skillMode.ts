@@ -15,6 +15,7 @@
  * stream machinery), and adding a separate push mechanism in the frontend would only cause desynced
  * timestamps between both sides. A JSON request once per second is dirt cheap.
  */
+import { isEmbedMode } from "../editor/embedQuery";
 import { tr } from "../i18n/index.ts";
 
 export interface SkillState {
@@ -57,7 +58,13 @@ function notifyShell(active: boolean) {
   void tauri?.event?.emit?.("pc-skill-mode", { active, at: new Date().toISOString() })?.catch?.(() => {});
 }
 
+function skillModeDisabled(): boolean {
+  return isEmbedMode();
+}
+
 async function poll() {
+  // Embed mode has no SKILL mode: do not query
+  if (skillModeDisabled()) return;
   try {
     const res = await fetch("/api/skill-mode");
     const data = await res.json();
@@ -75,7 +82,7 @@ async function poll() {
 export function subscribeSkill(fn: (s: SkillSnapshot) => void): () => void {
   listeners.add(fn);
   fn(snapshot);
-  if (timer === null) {
+  if (!skillModeDisabled() && timer === null) {
     void poll();
     timer = window.setInterval(() => void poll(), 1000);
   }

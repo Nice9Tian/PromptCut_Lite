@@ -1,0 +1,13 @@
+diff --git a/server/test/asset/asset-client.test.mjs b/server/test/asset/asset-client.test.mjs
+index cebd20d475d998eb8ef0c5f948ea0ba3d16bcb5f..751c8e30d3e3971328b8fbef7d71b6e87ff8b429 100644
+--- a/server/test/asset/asset-client.test.mjs
++++ b/server/test/asset/asset-client.test.mjs
+@@ -33,7 +33,7 @@ function bytesOf(size, seed) {
+   return out;
+ }
+ const randomToken = () => crypto.randomBytes(24).toString('base64url');
+-const { assetTicketKit } = await import('../_helpers/fake-shared-env.mjs');
++const { assetTicketKit } = await import('../_helpers/fake-asset-service.mjs');
+ 
+ /**
+  * A fetch that logs each request. `hook(info)` can return a Response (or throw an error)

@@ -1,3 +1,5 @@
+// Ensure crypto.randomUUID works over non-localhost HTTP (e.g. Tailscale / LAN)
+import "./polyfillRandomUUID";
 // The render surface's clock must be installed before motion, so this line must come first (see render/stageClockEntry.ts)
 import "./render/stageClockEntry";
 import { createRoot } from "react-dom/client";

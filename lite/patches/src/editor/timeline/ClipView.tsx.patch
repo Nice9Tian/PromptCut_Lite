@@ -1,8 +1,8 @@
 diff --git a/src/editor/timeline/ClipView.tsx b/src/editor/timeline/ClipView.tsx
-index 83468f948a3fb89064fb5b3c06bf1c9ca5dc362d..23b3c357c7a90ee10a2af880f95754c6b1de831d 100644
+index cb2fe247b3a99fc9f875f06babc7df8e2a822110..e3aef5b5f85f3d3d84b851893b68c3dc902236a8 100644
 --- a/src/editor/timeline/ClipView.tsx
 +++ b/src/editor/timeline/ClipView.tsx
-@@ -8,8 +8,6 @@ import { actions, useStore, getState } from "../../store/project";
+@@ -14,8 +14,6 @@ import { actions, useStore, getState } from "../../store/project";
  import { cardRunStatesGen, getCard, knownCardName, onCardRunStatesChanged, onSyncedUserCardsChanged, syncedCardView, syncedUserCardsGen } from "../../kernel/registry";
  import { clipSubtitleOf, paramsCardView } from "../left/paramsView";
  import { clipCardLabel } from "./localPcBadge";
@@ -11,7 +11,7 @@ index 83468f948a3fb89064fb5b3c06bf1c9ca5dc362d..23b3c357c7a90ee10a2af880f95754c6
  import { snapTime, isOccupied, getGap, xOfTime, formatTime, ROW_SIZE_H } from "./utils";
  import { BAND_H, OVERLAY_KIND_NAME, overlayGlyph, overlaysOfClip, planClipLayout, type OverlayItem } from "./overlays";
  import { OverlayBand, OverlayPill } from "./OverlayBand";
-@@ -32,7 +30,7 @@ import { clipSpeed, isSpeedChanged, speedLabel } from "../../kernel/clipTime.mjs
+@@ -38,7 +36,7 @@ import { clipSpeed, isSpeedChanged, speedLabel } from "../../kernel/clipTime.mjs
  import { openCutInTimeline } from "./CutTabs";
  import { useReadOnly } from "../readOnly";
  import { tr as trText } from "../../i18n/index.ts";
@@ -20,7 +20,7 @@ index 83468f948a3fb89064fb5b3c06bf1c9ca5dc362d..23b3c357c7a90ee10a2af880f95754c6
  import { shownName, shownNameOf } from "../../i18n/names.ts";
  
  export function ClipView({ clip, track }: { clip: TrackClip; track: Track }) {
-@@ -533,8 +531,6 @@ export function ClipView({ clip, track }: { clip: TrackClip; track: Track }) {
+@@ -643,8 +641,6 @@ export function ClipView({ clip, track }: { clip: TrackClip; track: Track }) {
                return [{
                  label: media.transcript ? trText("View captions ({0} segments)", media.transcript.segments.length) : trText("Transcribe captions"),
                  action: () => requestCaptions(media.id),

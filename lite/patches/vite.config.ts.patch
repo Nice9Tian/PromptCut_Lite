@@ -1,5 +1,5 @@
 diff --git a/vite.config.ts b/vite.config.ts
-index accfa0b7c9d3f8a1cf7e94457540f5dd9613d223..777544ebe186cc7dff907a2571c4de95f1f2bf5e 100644
+index 27c7a00462bdd7e7352639d3415d2be05b813a91..8fc7acb9bd57f8f3b354dcc484ae9c77effa0ca1 100644
 --- a/vite.config.ts
 +++ b/vite.config.ts
 @@ -1,14 +1,11 @@
@@ -7,7 +7,7 @@ index accfa0b7c9d3f8a1cf7e94457540f5dd9613d223..777544ebe186cc7dff907a2571c4de95
  import { mirrorPlugin } from "./server/vite-plugin-mirror";
  import { costsPlugin } from "./server/vite-plugin-costs";
 -import { defineConfig, type Plugin, type Rollup, type UserConfig } from "vite";
-+import { defineConfig, type UserConfig } from "vite";
++import { defineConfig, type Plugin, type UserConfig } from "vite";
  import react from "@vitejs/plugin-react";
  import tailwindcss from "@tailwindcss/vite";
  import { localePlugin } from "./server/vite-plugin-locale";
@@ -18,7 +18,7 @@ index accfa0b7c9d3f8a1cf7e94457540f5dd9613d223..777544ebe186cc7dff907a2571c4de95
  import { exportPlugin } from "./server/vite-plugin-export";
  import { exportsListPlugin } from "./server/vite-plugin-exports-list";
  import vitePluginAi from "./server/vite-plugin-ai";
-@@ -31,37 +28,13 @@ import { audioPlugin } from "./server/vite-plugin-audio";
+@@ -31,39 +28,15 @@ import { audioPlugin } from "./server/vite-plugin-audio";
  import { stagePortsPlugin } from "./server/vite-plugin-stage-ports";
  import { docservicePlugin } from "./server/vite-plugin-docservice";
  import { rawEolPlugin } from "./server/raw-eol.mjs";
@@ -26,6 +26,8 @@ index accfa0b7c9d3f8a1cf7e94457540f5dd9613d223..777544ebe186cc7dff907a2571c4de95
 -import { onlineCatalogPlugin } from "./server/online-catalog.mjs";
  import { watchIgnored, DEP_SCAN_ENTRIES } from "./server/vite-scan-ignore.mjs";
 -import { stageEntryHtml, STAGE_ENTRY_FILE } from "./server/stage-entry.mjs";
+ import { createFrameAncestorsMiddleware } from "./server/embed-csp.mjs";
+ import { buildFrameAncestorsCsp, parseEmbedOrigins } from "./src/editor/embedOrigin";
  import path from "node:path";
 -import fs from "node:fs";
 -import { createRequire } from "node:module";
@@ -56,7 +58,7 @@ index accfa0b7c9d3f8a1cf7e94457540f5dd9613d223..777544ebe186cc7dff907a2571c4de95
  /**
   * vite's static middleware serves **any file under the project root** by path: in testing,
   * `GET /out/cookies/bilibili.txt` returns 200 with raw content. In development, dataDir is `<root>/out`,
-@@ -80,7 +53,7 @@ const lanHostPlugin = (): Plugin => ({
+@@ -82,7 +55,7 @@ const lanHostPlugin = (): Plugin => ({
   * store, including card source code): read and written only via the document service WebSocket, not
   * exposed via static serving.
   */
@@ -65,29 +67,30 @@ index accfa0b7c9d3f8a1cf7e94457540f5dd9613d223..777544ebe186cc7dff907a2571c4de95
  
  /*
   * Card and part files do not use Fast Refresh (C6.6 integration 3b). They export card definitions
-@@ -94,20 +67,13 @@ const fsDeny = [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/out/cookies/*
- const REACT_REFRESH_EXCLUDE = [/\/node_modules\//, /\/src\/cards\//, /\/src\/parts\//];
+@@ -117,11 +90,6 @@ const embedFrameAncestorsPlugin = (): Plugin => {
  
  const desktopConfig: UserConfig = {
+   ...(process.env.PROMPTCUT_BASE ? { base: process.env.PROMPTCUT_BASE } : {}),
 -  // Dependency pre-bundling cache defaults to node_modules/.vite in the checkout directory; when the
 -  // checkout directory is read-only (the host's render service runs as non-root, while the release
 -  // directory belongs to root), PROMPTCUT_VITE_CACHE_DIR points to a writable location
 -  // (`server/hosted-render/main.mjs` sets it to vite-cache under the render data directory). When
 -  // unset, behaves the same as before
    ...(process.env.PROMPTCUT_VITE_CACHE_DIR ? { cacheDir: `${process.env.PROMPTCUT_VITE_CACHE_DIR}/editor` } : {}),
-   // Gates must come **before** all API plugins: middleware registers in configureServer call order;
-   // placing them after is equivalent to not having them.
+   define: {
+     __PC_EMBED_ORIGINS__: JSON.stringify(embedOrigins),
+@@ -131,9 +99,7 @@ const desktopConfig: UserConfig = {
    //   apiGuardPlugin: same-origin check for /api/**, active on any dev server.
    // stagePortsPlugin comes after apiGuard: its own /api/stage/ports should be governed by the same gate.
    // docservicePlugin (local document service) is always registered.
 -  // hostedGatePlugin is only active in host render service worker processes (page request gate,
 -  // `server/hosted-render/vite-gate.mjs`), empty elsewhere; it must precede all APIs
--  plugins: [localePlugin(), cloudSeamsPlugin(), hostedGatePlugin(), lanHostPlugin(), apiGuardPlugin(), stagePortsPlugin(), react({ exclude: REACT_REFRESH_EXCLUDE }), tailwindcss(), exportPlugin(), exportsListPlugin(), mirrorPlugin(), costsPlugin(), framesPlugin(), vitePluginAi(), sttPlugin(), shotsPlugin(), trackPlugin(), subjectPlugin(), mediaPlugin(), chatsPlugin(), vitePluginCards(), rawEolPlugin(), projectsPlugin(), visionPlugin(), skillPlugin(), skillStatePlugin(), collectPlugin(), webPlugin(), prerenderPlugin(), voicePlugin(), audioPlugin(), docservicePlugin(), lanOpenPlugin()],
-+  plugins: [localePlugin(), apiGuardPlugin(), stagePortsPlugin(), react({ exclude: REACT_REFRESH_EXCLUDE }), tailwindcss(), exportPlugin(), exportsListPlugin(), mirrorPlugin(), costsPlugin(), framesPlugin(), vitePluginAi(), sttPlugin(), shotsPlugin(), trackPlugin(), subjectPlugin(), mediaPlugin(), chatsPlugin(), vitePluginCards(), rawEolPlugin(), projectsPlugin(), visionPlugin(), skillPlugin(), skillStatePlugin(), collectPlugin(), webPlugin(), prerenderPlugin(), voicePlugin(), audioPlugin(), docservicePlugin()],
+-  plugins: [localePlugin(), cloudSeamsPlugin(), embedFrameAncestorsPlugin(), hostedGatePlugin(), lanHostPlugin(), apiGuardPlugin(), ...(process.env.PROMPTCUT_NO_STAGE_PORTS === "1" ? [] : [stagePortsPlugin()]), react({ exclude: REACT_REFRESH_EXCLUDE }), tailwindcss(), exportPlugin(), exportsListPlugin(), mirrorPlugin(), costsPlugin(), framesPlugin(), vitePluginAi(), sttPlugin(), shotsPlugin(), trackPlugin(), subjectPlugin(), mediaPlugin(), chatsPlugin(), vitePluginCards(), rawEolPlugin(), projectsPlugin(), visionPlugin(), skillPlugin(), skillStatePlugin(), collectPlugin(), webPlugin(), prerenderPlugin(), voicePlugin(), audioPlugin(), docservicePlugin(), lanOpenPlugin()],
++  plugins: [localePlugin(), embedFrameAncestorsPlugin(), apiGuardPlugin(), ...(process.env.PROMPTCUT_NO_STAGE_PORTS === "1" ? [] : [stagePortsPlugin()]), react({ exclude: REACT_REFRESH_EXCLUDE }), tailwindcss(), exportPlugin(), exportsListPlugin(), mirrorPlugin(), costsPlugin(), framesPlugin(), vitePluginAi(), sttPlugin(), shotsPlugin(), trackPlugin(), subjectPlugin(), mediaPlugin(), chatsPlugin(), vitePluginCards(), rawEolPlugin(), projectsPlugin(), visionPlugin(), skillPlugin(), skillStatePlugin(), collectPlugin(), webPlugin(), prerenderPlugin(), voicePlugin(), audioPlugin(), docservicePlugin()],
    // Dependency scanning entry points only look for real pages: default `**/*.html` reads thousands
    // of snapshot .html files under out/frame-library as entries (`server/vite-scan-ignore.mjs`)
    optimizeDeps: { entries: DEP_SCAN_ENTRIES },
-@@ -139,137 +105,4 @@ const desktopConfig: UserConfig = {
+@@ -166,138 +132,4 @@ const desktopConfig: UserConfig = {
        },
  };
  
@@ -212,6 +215,7 @@ index accfa0b7c9d3f8a1cf7e94457540f5dd9613d223..777544ebe186cc7dff907a2571c4de95
 -    define: {
 -      "import.meta.env.VITE_PC_ONLINE": JSON.stringify("1"), __PC_CODE_VERSION__: JSON.stringify(codeVersion),
 -      __PC_STREAM_CODES__: JSON.stringify(streamCodes),
+-      __PC_EMBED_ORIGINS__: JSON.stringify([]),
 -      // Transpiler and Tailwind versions in the online card runtime version
 -      // (`src/online/cardRuntime/version.ts`): use the versions actually installed
 -      __PC_CARD_RUNTIME_DEPS__: JSON.stringify(cardRuntimeDeps()),

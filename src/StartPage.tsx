@@ -684,9 +684,16 @@ function toView<T>(r: PromiseSettledResult<T>, map: (v: T) => ExtStatusView): Ex
 }
 
 function viewStt(s: SttStatus): ExtStatusView {
-  // The status is in engines.<engine>.installed; the top level has no ready / installed / available fields;
-  // it used to read the top level and always got undefined, so even after installation it kept showing
-  // "Not installed".
+  if (!s.python) {
+    return {
+      headline: tr("Unavailable"),
+      note: s.reason || tr("Built-in Python not found"),
+      tone: "danger",
+      offerInstall: false,
+    };
+  }
+  // Engine installation state lives in engines.<engine>.installed (matching viewCollect when Python
+  // is present: show which engine is active, or offer install when neither engine is installed).
   const engines: Record<string, SttEngineStatus> = s.engines;
   const hit = Object.entries(engines).find(([, e]) => e.installed);
   if (hit) {

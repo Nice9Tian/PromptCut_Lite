@@ -28,10 +28,30 @@ import { isStreamOrigin, streamSegmentOf } from "./streamSegments.mjs";
 
 export type { ReadyKind, ReadyLayer, ReadyRange, PickedSnapshot };
 
-/** Three message types of C3; shapes are fixed */
+export type ActivePrerenderPhase = "reset" | "capture" | "encode";
+
+export interface ActivePrerenderItem {
+  clipId: string;
+  aliases?: string[];
+  groupClipIds?: string[];
+  originFrame: number;
+  lastFrame?: number;
+  segment: number;
+  stride: number;
+  phase: ActivePrerenderPhase;
+}
+
+export interface PrerenderRuntimeStats {
+  encoder: string | null;
+  msPerFrame: number | null;
+  pool: number;
+  aliveEncoders: number;
+}
+
+/** Message types of C3 ready index */
 export type ReadyMessage =
   | { type: "reset"; localRev: number }
-  | { type: "layer"; clipId: string; kind: ReadyKind; key: string; ranges: ReadyRange[]; groupClipIds?: string[];
+  | { type: "layer"; clipId: string; kind: ReadyKind; key: string; ranges: ReadyRange[]; denseRanges?: ReadyRange[]; lastSegment?: number; groupClipIds?: string[];
       /**
        * Only present on `stream` layers: the stream's own first frame (project frame number); segments
        * start from it every 15 frames (`streamSegments.mjs`)
@@ -48,6 +68,7 @@ export type ReadyMessage =
        * current project, it will not be pasted
        */
       inputSig?: string }
+  | { type: "active"; items: ActivePrerenderItem[]; stats?: PrerenderRuntimeStats | null }
   | { type: "done"; localRev: number };
 
 export interface SnapshotSource {
@@ -83,7 +104,7 @@ export function snapshotPath(kind: ReadyKind, key: string, localFrame: number): 
  * Page-side shape of the ready index (C3): the `stream` table and `html` table for the same heavy
  * card coexist without overwriting each other
  */
-export type ReadyIndex = Map<string, Map<ReadyKind, { key: string; ranges: ReadyRange[]; groupClipIds?: string[]; originFrame?: number; streamKind?: "below"; inputSig?: string }>>;
+export type ReadyIndex = Map<string, Map<ReadyKind, { key: string; ranges: ReadyRange[]; denseRanges?: ReadyRange[]; lastSegment?: number; groupClipIds?: string[]; originFrame?: number; streamKind?: "below"; inputSig?: string }>>;
 
 /**
  * Apply a message to the page's `readyIndex`. `reset` clears the table, `layer` replaces the whole
@@ -99,7 +120,10 @@ export function applyReadyMessage(index: ReadyIndex, message: ReadyMessage): Rea
   // `{ clipIds: groupClipIds }` stream plane from it
   // `stream` layers also carry the stream's first frame (`originFrame`): the parent page and stage
   // convert frame numbers to segment numbers using it
-  byKind.set(message.kind, { key: message.key, ranges: message.ranges, ...(message.groupClipIds?.length ? { groupClipIds: [...message.groupClipIds] } : {}),
+  byKind.set(message.kind, { key: message.key, ranges: message.ranges,
+    ...(Array.isArray(message.denseRanges) ? { denseRanges: message.denseRanges } : {}),
+    ...(Number.isInteger(message.lastSegment) && (message.lastSegment as number) >= 0 ? { lastSegment: message.lastSegment } : {}),
+    ...(message.groupClipIds?.length ? { groupClipIds: [...message.groupClipIds] } : {}),
     ...(isStreamOrigin(message.originFrame) ? { originFrame: message.originFrame } : {}),
     // Two items for below-dependent streams (recognized only by `stream` layers): paste in stage
     // coordinates, input signature

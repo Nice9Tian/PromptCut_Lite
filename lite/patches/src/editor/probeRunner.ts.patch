@@ -1,5 +1,5 @@
 diff --git a/src/editor/probeRunner.ts b/src/editor/probeRunner.ts
-index 06cc650e6bab81041c43169cf902ab60ebffc357..3df3d707c4b8a19910c34dc7aa643e6d3df7c82a 100644
+index 2b56e4f46f5398f70b1be4cafa6efa7f48d86952..101b8cceb59db473d43be575dcd5d7fefe942f3e 100644
 --- a/src/editor/probeRunner.ts
 +++ b/src/editor/probeRunner.ts
 @@ -93,7 +93,6 @@ import { mergePlanCosts, setPlanCosts } from "./planDispatch";
@@ -10,7 +10,7 @@ index 06cc650e6bab81041c43169cf902ab60ebffc357..3df3d707c4b8a19910c34dc7aa643e6d
  
  /* ------------------------------------------------------------------ progress */
  
-@@ -594,7 +593,7 @@ function deviceInputs(project: Project | null): string {
+@@ -605,7 +604,7 @@ function deviceInputs(project: Project | null): string {
  
  /** Effective canvas render route: the online page follows the stage gate (`tierGlRoute`); desktop uses the project option, default route 1 */
  function effectiveGlRoute(project: Project | null): "perDocument" | "shared" {

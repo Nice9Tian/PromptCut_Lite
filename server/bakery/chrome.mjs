@@ -3,6 +3,14 @@ import path from 'path';
 import fsSync from 'node:fs';
 import { launchHealthyChrome } from './chrome-health.mjs';
 import { noSandboxReason, withSandboxHint } from '../chrome-sandbox.mjs';
+import {
+  DEFAULT_CLOSE_TIMEOUT_MS,
+  DEFAULT_SCREENSHOT_TIMEOUT_MS,
+  closeBrowserBounded,
+  resolveCloseTimeoutMs,
+  resolveScreenshotTimeoutMs,
+  withCdpTimeout,
+} from './cdp-timeout.mjs';
 
 /**
  * Frame-by-frame export: beginFrame backend.
@@ -89,7 +97,7 @@ const BASE_CHROME_ARGS = [
 // When Chrome may run without its sandbox is decided in one place for every launch site:
 // `server/chrome-sandbox.mjs`. `noSandboxReason` is re-exported here because callers and tests
 // have always imported it from this file.
-export { noSandboxReason };
+export { noSandboxReason, closeBrowserBounded, DEFAULT_SCREENSHOT_TIMEOUT_MS, DEFAULT_CLOSE_TIMEOUT_MS };
 
 /**
  * Arguments used to launch Chrome this time: the fixed set, plus `--no-sandbox` (Linux root /
@@ -276,7 +284,8 @@ export async function expectedHeadlessShellVersion() {
  * Pages must be opened with `Target.createTarget({ enableBeginFrameControl: true })`: pages opened
  * via `browser.newPage()` are not frame-controlled, and beginFrame has no effect on them.
  */
-async function newSession(browser, url) {
+async function newSession(browser, url, opts = {}) {
+  const screenshotTimeoutMs = resolveScreenshotTimeoutMs(opts);
   const page = await openFrameTarget(browser);
   page.on('console', (msg) => { if (msg.type() !== 'debug') console.log('PAGE LOG:', msg.text()); });
   const client = await page.createCDPSession();
@@ -328,16 +337,33 @@ async function newSession(browser, url) {
   }));
 
   let tick = 1000;
-  const beginFrame = (extra = {}) => client.send('HeadlessExperimental.beginFrame', {
-    frameTimeTicks: (tick += FRAME_INTERVAL), interval: FRAME_INTERVAL, ...extra,
-  });
+  const beginFrame = (extra = {}, callOpts = {}) => {
+    const timeoutMs = resolveScreenshotTimeoutMs(callOpts, { screenshotTimeoutMs });
+    return withCdpTimeout(
+      () => client.send('HeadlessExperimental.beginFrame', {
+        frameTimeTicks: (tick += FRAME_INTERVAL), interval: FRAME_INTERVAL, ...extra,
+      }),
+      timeoutMs,
+      {
+        signal: callOpts?.signal,
+        label: extra?.screenshot ? 'Chrome screenshot (HeadlessExperimental.beginFrame)' : 'Chrome compositor tick (HeadlessExperimental.beginFrame)',
+      },
+    );
+  };
 
   // In-page evaluate with timeout (used as caller fallback; with virtual time gone, the page's own
   // timers are reliable as well)
-  const evalWithTimeout = (fn, ms) => Promise.race([
-    page.evaluate(fn).catch(() => {}),
-    new Promise((r) => setTimeout(r, ms)),
-  ]);
+  const evalWithTimeout = async (fn, ms) => {
+    let timer;
+    try {
+      return await Promise.race([
+        page.evaluate(fn).catch(() => {}),
+        new Promise((r) => { timer = setTimeout(r, ms); timer.unref?.(); }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 
   /**
    * Waits for window.__pcReady. Frame-controlled pages do not emit frames on their own, so empty
@@ -437,6 +463,8 @@ const DEFAULT_URL = 'http://127.0.0.1:5190/?export=1';
  */
 export async function openBakery(opts = {}) {
   const url = opts.url || DEFAULT_URL;
+  const screenshotTimeoutMs = resolveScreenshotTimeoutMs(opts);
+  const closeTimeoutMs = resolveCloseTimeoutMs(opts);
 
   console.log('Launching Puppeteer (chrome-headless-shell)...');
   const sandboxOff = noSandboxReason();
@@ -469,14 +497,16 @@ export async function openBakery(opts = {}) {
 
   let session;
   try {
-    session = await newSession(browser, url);
+    session = await newSession(browser, url, { screenshotTimeoutMs });
   } catch (error) {
     // No caller owns this browser until the bakery object is returned.
-    await browser.close().catch(() => {});
+    await closeBrowserBounded(browser, { timeoutMs: closeTimeoutMs }).catch(() => {});
     throw error;
   }
   const bakery = {
     browser,
+    screenshotTimeoutMs,
+    closeTimeoutMs,
     ...session,
     /**
      * Switch to a new pass: open a brand-new page (optionally injecting the project into it), replace
@@ -491,7 +521,7 @@ export async function openBakery(opts = {}) {
       // discarded); errors do not block page switching
       if (typeof bakery.beforeReset === 'function') { try { await bakery.beforeReset(bakery); } catch { /* Small size failure does not block original size */ } }
       const old = bakery.page;
-      const s = await newSession(browser, nextUrl || url);
+      const s = await newSession(browser, nextUrl || url, { screenshotTimeoutMs });
       if (project) await s.loadProject(project, options);
       Object.assign(bakery, s);
       await old.close();
@@ -511,7 +541,7 @@ export async function openBakery(opts = {}) {
     spare: null,
     preload(emptyUrl) {
       if (!bakery.spare) {
-        bakery.spare = newSession(browser, emptyUrl);
+        bakery.spare = newSession(browser, emptyUrl, { screenshotTimeoutMs });
         bakery.spare.catch(() => {}); // Failure to open the standby page is not reported; resetWith will open one on the fly as a fallback
       }
       return bakery.spare;
@@ -539,7 +569,7 @@ export async function openBakery(opts = {}) {
         bakery.spare = null;
         s = await p.catch(() => null);
       }
-      if (!s) s = await newSession(browser, emptyUrl);
+      if (!s) s = await newSession(browser, emptyUrl, { screenshotTimeoutMs });
       await s.loadProject(project);
       Object.assign(bakery, s);
       await old.close();
@@ -549,7 +579,7 @@ export async function openBakery(opts = {}) {
      * no-op so legacy callers do not need changes.
      */
     releaseClock: async () => {},
-    close: () => browser.close(),
+    close: () => closeBrowserBounded(browser, { timeoutMs: closeTimeoutMs }),
   };
   return bakery;
 }

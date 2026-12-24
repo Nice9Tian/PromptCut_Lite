@@ -40,7 +40,7 @@ const goImport = () => activateRailItem("library", { expand: true });
  * Mount timing: the script page and AiPanel are mounted from the start (chats must keep running in the background); sections that have a position in the layout are mounted from the start (same as the five always-resident left rail sections before the redesign),
  * and are never unmounted once mounted.
  */
-export function DockPages({ mcpConnected }: { mcpConnected: boolean }) {
+export function DockPages({ mcpConnected, hideAi = false }: { mcpConnected: boolean; hideAi?: boolean }) {
   const layout = useRailLayout();
   const { tabs } = useAgentTabs();
   const collapsed = { left: useRailCollapsed("left"), right: useRailCollapsed("right") };
@@ -78,7 +78,9 @@ export function DockPages({ mcpConnected }: { mcpConnected: boolean }) {
   // (main.tsx does not wrap StrictMode, so there is no case of a fake unmount right after mounting deleting the nodes)
   useLayoutEffect(() => () => releasePageNodes(new Set()), []);
 
-  const keep = new Set<ItemId>([...sections, "script", ...tabs.map((t) => agentItem(t.id))]);
+  const keep = new Set<ItemId>(
+    hideAi ? [...sections] : [...sections, "script", ...tabs.map((t) => agentItem(t.id))],
+  );
   useLayoutEffect(() => {
     // Closed Agent: its portal was already unmounted in this commit, so discard the node too; newly mounted pages are left to placePages to put into the host
     releasePageNodes(keep);
@@ -108,7 +110,7 @@ export function DockPages({ mcpConnected }: { mcpConnected: boolean }) {
       {/* Parking slot: page nodes of a side whose host is not mounted park here, without leaving the document */}
       <div ref={parkRef} className="pc-dock-park" data-pc-dock-park="" aria-hidden="true" style={{ display: "none" }} />
       {/* The "finished / interrupted, waiting for you to look" marker on an Agent item in the rail */}
-      <AgentAttentionTracker />
+      {!hideAi && <AgentAttentionTracker />}
       {section("library", <LibraryPage />)}
       {section("animations", <AnimationsPage />)}
       {section("effects", <EffectsPage />)}
@@ -117,9 +119,9 @@ export function DockPages({ mcpConnected }: { mcpConnected: boolean }) {
         "captions",
         <CaptionsPage mediaId={captionMediaId} onPick={setCaptionMediaId} revealToken={revealToken} onGoImport={goImport} />,
       )}
-      {portal("script", <ScriptPageMemo active={shown("script")} />)}
+      {!hideAi && portal("script", <ScriptPageMemo active={shown("script")} />)}
       {/* Multi-Agent tabs: one AiPanel instance per tab stays mounted (chats keep running in the background); only the selected page of each side is shown */}
-      {tabs.map((t) => portal(agentItem(t.id), <AgentPage tabId={t.id} active={shown(agentItem(t.id))} mcpConnected={mcpConnected} />))}
+      {!hideAi && tabs.map((t) => portal(agentItem(t.id), <AgentPage tabId={t.id} active={shown(agentItem(t.id))} mcpConnected={mcpConnected} />))}
     </>
   );
 }

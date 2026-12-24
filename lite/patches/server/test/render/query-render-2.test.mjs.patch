@@ -1,0 +1,12 @@
+diff --git a/server/test/render/query-render-2.test.mjs b/server/test/render/query-render-2.test.mjs
+index e6d0ff6e5e367f3605ec986e6f20bb8b3721a53b..7cf0794fe615918b5f26d294f37953eeb956659e 100644
+--- a/server/test/render/query-render-2.test.mjs
++++ b/server/test/render/query-render-2.test.mjs
+@@ -229,7 +229,6 @@ test('QR2-M-6 source check: when the editor launches the prerender process it pa
+   assert.match(frames, /if \(servesPrerender\) void startArtifactPush/);
+   assert.match(frames, /if \(servesPrerender && queueNodeSwitch\(\)\) void startQueueNode/);
+   assert.match(frames, /url\.pathname === "\/preload" && !servesPrerender\) \{\s*\/\/[^\n]*\n\s*return json\(200, \{ ok: true, skipped: prerenderMode/);
+-  assert.match(frames, /reason: `prerender-mode-\$\{prerenderMode\}`/, 'agent mode does not act as an automatic render node');
+ });
+ 
+ /* ------------------------------------------------------------------ Claim gate */

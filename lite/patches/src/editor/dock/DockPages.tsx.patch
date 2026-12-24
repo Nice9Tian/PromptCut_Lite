@@ -1,5 +1,5 @@
 diff --git a/src/editor/dock/DockPages.tsx b/src/editor/dock/DockPages.tsx
-index ae53bed4af97e87922825446b2db4229de3d851b..d06deb68bece843ce0fc1691a4c6f9594e5215b6 100644
+index e9ef6102fdf4c4ca7bd48b60f9157beeb4ce1862..9fe36db4c6d59c2d649673f48251bd8bdddbb6e1 100644
 --- a/src/editor/dock/DockPages.tsx
 +++ b/src/editor/dock/DockPages.tsx
 @@ -9,7 +9,6 @@ import { EffectsSection } from "../left/EffectsSection";

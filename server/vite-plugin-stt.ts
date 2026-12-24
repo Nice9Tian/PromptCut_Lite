@@ -311,6 +311,22 @@ function killJob(jobId: string): boolean {
   return true;
 }
 
+/** Structured 200 payload returned by GET /api/stt/status when Python is absent or fails to spawn */
+function sttUnavailableStatus(reason: string) {
+  return {
+    ok: true,
+    ready: false,
+    python: null,
+    reason,
+    engines: {
+      "faster-whisper": { installed: false },
+      whisper: { installed: false },
+    },
+    cuda: false,
+    models: [],
+  };
+}
+
 export function sttPlugin(): Plugin {
   return {
     name: "vite-plugin-stt",
@@ -325,9 +341,9 @@ export function sttPlugin(): Plugin {
         if (req.method === "GET" && url === "/api/stt/status") {
           const python = findPython(root);
           if (!python) {
-            res.statusCode = 503;
+            res.statusCode = 200;
             res.setHeader("Content-Type", "application/json");
-            res.end(JSON.stringify({ error: pythonMissing() }));
+            res.end(JSON.stringify(sttUnavailableStatus(pythonMissing())));
             return;
           }
           try {
@@ -335,13 +351,27 @@ export function sttPlugin(): Plugin {
             const child = spawnPython(python, ["-I", "-m", "promptcut_stt", "status"], env);
             let out = "";
             let err = "";
+            let settled = false;
             child.stdout?.on("data", (c: Buffer) => (out += c.toString()));
             child.stderr?.on("data", (c: Buffer) => (err += c.toString()));
+            child.on("error", (spawnErr) => {
+              if (settled) return;
+              settled = true;
+              res.statusCode = 200;
+              res.setHeader("Content-Type", "application/json");
+              res.end(JSON.stringify(sttUnavailableStatus(String(spawnErr))));
+            });
             child.on("close", (_code) => {
+              if (settled) return;
+              settled = true;
               try {
                 const parsed = JSON.parse(out.trim());
+                const ready = Boolean(
+                  parsed?.engines?.["faster-whisper"]?.installed || parsed?.engines?.whisper?.installed,
+                );
+                res.statusCode = 200;
                 res.setHeader("Content-Type", "application/json");
-                res.end(JSON.stringify(parsed));
+                res.end(JSON.stringify({ ok: true, ready, ...parsed }));
               } catch {
                 res.statusCode = 500;
                 res.setHeader("Content-Type", "application/json");
