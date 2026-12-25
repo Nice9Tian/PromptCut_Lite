@@ -1,0 +1,19 @@
+diff --git a/server/vite-plugins/vite-plugin-media.ts b/server/vite-plugins/vite-plugin-media.ts
+index 89b900297562f6a60459e304b48b45075de1e923..c3cb57760dc1fb4bb5d05edcbd8a21646114ab38 100644
+--- a/server/vite-plugins/vite-plugin-media.ts
++++ b/server/vite-plugins/vite-plugin-media.ts
+@@ -1,5 +1,4 @@
+ import type { Plugin } from "vite";
+-import { buildExtensions } from "./vite-plugin-hosted-gate.ts";
+ import { registerMediaRoutes } from "../routes/media.ts";
+ import { viteServerToRouteContext } from "./vite-context.ts";
+ 
+@@ -9,7 +8,7 @@ export function mediaPlugin(): Plugin {
+   return {
+     name: "vite-plugin-media",
+     async configureServer(server) {
+-      await registerMediaRoutes(viteServerToRouteContext(server, { buildExtensions }));
++      await registerMediaRoutes(viteServerToRouteContext(server));
+     },
+   };
+ }

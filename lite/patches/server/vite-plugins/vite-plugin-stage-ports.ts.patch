@@ -1,0 +1,19 @@
+diff --git a/server/vite-plugins/vite-plugin-stage-ports.ts b/server/vite-plugins/vite-plugin-stage-ports.ts
+index 4582a7836080b127a29df2dcda5f85ebd0e870aa..8915ef80c628f3e27702719d0df34da5d837bb44 100644
+--- a/server/vite-plugins/vite-plugin-stage-ports.ts
++++ b/server/vite-plugins/vite-plugin-stage-ports.ts
+@@ -1,5 +1,4 @@
+ import type { Plugin } from "vite";
+-import { buildExtensions } from "./vite-plugin-hosted-gate.ts";
+ import {
+   registerStagePortsRoutes,
+   projectMediaHashes,
+@@ -17,7 +16,7 @@ export function stagePortsPlugin(): Plugin {
+     name: "promptcut-stage-ports",
+     apply: "serve",
+     configureServer(server) {
+-      handle = registerStagePortsRoutes(viteServerToRouteContext(server, { buildExtensions }));
++      handle = registerStagePortsRoutes(viteServerToRouteContext(server));
+     },
+     async transformIndexHtml() {
+       if (!handle) return;
