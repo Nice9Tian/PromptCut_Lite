@@ -16,9 +16,9 @@ import {
   setCardHasher, setCardIdentifier, emitCardSourceChange,
 } from './card-overrides.mjs';
 import { createCardSync, isSyncablePath, sourceHash } from './card-sync.mjs';
-import { cardCodePreimage, localImportsOf, CARD_CODE_ID_HEX } from '../src/render/cardCodeIdentity.mjs';
+import { cardCodePreimage, localImportsOf, CARD_CODE_ID_HEX } from '../shared/render/cardCodeIdentity.mjs';
 import { remotionStyleErrors } from './remotion-style-check.mjs';
-import { remotionLockSuffix } from '../src/render/remotionLock.mjs';
+import { remotionLockSuffix } from '../shared/remotionLock.mjs';
 import { tr } from './i18n.mjs';
 
 /* ────────────────────────────────────────────────────────────────────
@@ -1520,7 +1520,7 @@ function cardOverridesLoader(): Plugin {
      * barriers): for files under user card directory "declared as remotion-style and referencing the
      * framework", appends a call at the end of source code to freeze top-level objects when module loads
      * (runtime half lives in `src/kernel/remotionStyle/lock.ts`, call target is determined by
-     * `src/render/remotionLock.mjs`). Appended strictly at the end without altering a single character
+     * `shared/remotionLock.mjs`). Appended strictly at the end without altering a single character
      * before it, so no new source map is produced (`map: null` = reuse original), keeping `inspect_card_dom`
      * line numbers unaffected. Other files remain strictly as-is: cards created before the framework existed
      * cannot reference it, and built-in cards are not in the user card directory.

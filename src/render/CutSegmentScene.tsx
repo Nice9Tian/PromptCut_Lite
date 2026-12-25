@@ -1,10 +1,16 @@
-import { createContext, useContext } from "react";
+import { useContext } from "react";
 import type { CutSegmentRender } from "../kernel/cutSegments";
 import { projectCardGraph } from "../kernel/cardGraph.mjs";
 import { withMediaRates } from "../kernel/clipTime.mjs";
 import type { Timeline } from "../kernel/types";
-import { FrameScene } from "./FrameScene";
-import type { StagePlaneProps } from "./Stage";
+import {
+  SceneHostContext,
+  renderNestedFrameScene,
+  type SceneHost,
+  type StagePlaneProps,
+} from "./sceneContext";
+
+export { SceneHostContext, type SceneHost };
 
 /**
  * Cut segment visuals (`kernel/cutSegments.ts` file header, `mechanism/rendering.md` "Cut segment").
@@ -36,16 +42,7 @@ import type { StagePlaneProps } from "./Stage";
  * streams, displaying placeholders when there is no stream; light cards live render as usual.
  * The export and prerender pages do not pass planes, leaving the DOM completely unchanged.
  */
-export interface SceneHost {
-  live: boolean;
-  /** Timestamp tracked by the media layer (time in the host scene) */
-  mediaT: number;
-  playing: boolean;
-  scrubbing: boolean;
-  localHashes?: readonly string[];
-}
-
-export const SceneHostContext = createContext<SceneHost | null>(null);
+/** SceneHost and SceneHostContext live in src/render/sceneContext.ts and are re-exported above. */
 
 const graphMemo = new WeakMap<object, Timeline["graph"] | null>();
 function subGraph(project: CutSegmentRender["project"]): Timeline["graph"] | undefined {
@@ -94,10 +91,21 @@ export function CutSegmentScene({ seg, start, localT, localDirectT = localT, pla
       position: "absolute", left: 0, top: 0, width: W, height: H, overflow: "hidden",
       ...(sx !== 1 || sy !== 1 ? { transform: `scale(${sx}, ${sy})`, transformOrigin: "0 0" } : null),
     }}>
-      <FrameScene nested project={project} t={tau} directT={tauDirect} playToken={playToken} graph={subGraph(project)}
-        mediaMode={live ? "live" : "placeholder"} mediaT={mediaT}
-        playing={live && !!host?.playing} scrubbing={live && !!host?.scrubbing} localHashes={host?.localHashes}
-        flatPrefix={flatPrefix} {...planes} />
+      {renderNestedFrameScene({
+        nested: true,
+        project,
+        t: tau,
+        directT: tauDirect,
+        playToken,
+        graph: subGraph(project),
+        mediaMode: live ? "live" : "placeholder",
+        mediaT,
+        playing: live && !!host?.playing,
+        scrubbing: live && !!host?.scrubbing,
+        localHashes: host?.localHashes,
+        flatPrefix,
+        ...planes,
+      })}
     </div>
   );
 }

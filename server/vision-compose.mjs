@@ -16,8 +16,8 @@
  * Pure functions are placed in this .mjs so that node --test can test them without going through vite.
  */
 import { PNG } from "pngjs";
-import { clipFilterOpsAt, ffmpegStaticChain } from "../src/kernel/filters.mjs";
-import { mediaTimeAt } from "../src/kernel/clipTime.mjs";
+import { clipFilterOpsAt, ffmpegStaticChain } from "../shared/kernel/filters.mjs";
+import { mediaTimeAt } from "../shared/kernel/clipTime.mjs";
 
 /** Strips all media clips, leaving only cards: no <video> in page, every frame classified as static */
 export function cardsOnly(project) {

@@ -2,36 +2,15 @@ import type { Transcript, TranscriptSegment } from "../../kernel/project";
 import { getMediaFile } from "./index";
 import { actions } from "../../store/project";
 import { tr } from "../../i18n/index.ts";
+import { readSseStream, type SttEvent } from "../../../shared/sseStream";
+export { readSseStream, type SttEvent };
 
 export interface SttEngineStatus {
   installed: boolean;
   version?: string;
 }
 
-/** Shape of the events from the Python side, one JSON per line (fields appear depending on the event type) */
-export interface SttEvent {
-  event?: string;
-  /** log event */
-  line?: string;
-  data?: string;
-  stream?: string;
-  /** error event */
-  message?: string;
-  stderr?: string;
-  /** progress event */
-  done?: number;
-  total?: number;
-  /** segment event */
-  start?: number;
-  end?: number;
-  text?: string;
-  /** done event */
-  engine?: string;
-  model?: string;
-  language?: string;
-  segments?: TranscriptSegment[];
-  [key: string]: unknown;
-}
+/** SttEvent lives in shared/sseStream.ts and is re-exported above. */
 
 export interface SttStatus {
   ok?: boolean;
@@ -172,50 +151,4 @@ export async function transcribeMedia(
   return finalTranscript;
 }
 
-/** Parse the SSE stream and call callback for each event (may throw) */
-export async function readSseStream(
-  body: ReadableStream<Uint8Array>,
-  onEvent: (ev: SttEvent) => void
-): Promise<void> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder("utf-8");
-  let buf = "";
-
-  const emit = (block: string) => {
-    const dataLine = block
-      .split("\n")
-      .find((l) => l.startsWith("data:"));
-    if (!dataLine) return;
-    const jsonStr = dataLine.slice("data:".length).trim();
-    if (!jsonStr) return;
-    try {
-      const ev = JSON.parse(jsonStr) as SttEvent;
-      onEvent(ev);
-    } catch { /* Ignore non-JSON */ }
-  };
-
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-      // SSE events are separated by \n\n
-      const events = buf.split("\n\n");
-      buf = events.pop() ?? "";
-      for (const block of events) emit(block);
-    }
-    /*
-     * What is left in the buffer when the stream ends must be sent too.
-     *
-     * Above, we split on \n\n, and the last piece (the part that has not yet seen its separator) stays in
-     * buf waiting for the next read. But if the server closes the stream right after writing the last
-     * event, that \n\n never comes: a done event that was fully received just rots in buf and gets dropped,
-     * and the caller reports "transcription did not receive a done event", although the data had all
-     * arrived. decode() without stream makes the TextDecoder flush its own tail as well.
-     */
-    buf += decoder.decode();
-    if (buf.trim()) emit(buf);
-  } finally {
-    reader.releaseLock();
-  }
-}
+/** readSseStream lives in shared/sseStream.ts and is re-exported above. */

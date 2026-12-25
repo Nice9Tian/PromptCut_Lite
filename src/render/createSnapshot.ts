@@ -79,32 +79,8 @@ import { rasterizeCanvas } from "./snapshot/rasterizeCanvas";
 import { renameSceneIds } from "./snapshot/renameSceneIds.ts";
 import { PLACEHOLDER_SELECTOR } from "./placeholderHost.ts";
 
-export interface ControlSnapshot {
-  /** data-pc-clip */
-  id: string;
-  /** data-pc-local-frame */
-  frame: number;
-  /** Wrapper layer innerHTML, ids as is */
-  html: string;
-}
-
-/** Three durations of snapshot generation (milliseconds). None enter classification as heavy, see file header. */
-export interface SnapshotTiming {
-  /** Clone DOM + style inlining */
-  inlineMs: number;
-  /** Canvas rasterization (0 for cards without canvas) */
-  rasterMs: number;
-  /** Media layer placeholders + serialization + id renaming + slicing subtrees per control */
-  serializeMs: number;
-}
-
-export interface SceneSnapshot {
-  html: string;
-  /** Number of canvases whose pixels could not be read and can only be left blank */
-  lossy: number;
-  controls: ControlSnapshot[];
-  timing: SnapshotTiming;
-}
+import type { ControlSnapshot, SnapshotTiming, SceneSnapshot } from "../kernel/windowHooks";
+export type { ControlSnapshot, SnapshotTiming, SceneSnapshot };
 
 const nowMs = (): number => (window.__pcRealNow ?? Date.now)();
 

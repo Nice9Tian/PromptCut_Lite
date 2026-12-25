@@ -1,5 +1,4 @@
 import type { Clip, Timeline } from "./types";
-import type { SoundEffectRecipe } from "./soundEffects";
 import { cutOf, cutSegmentRender, CUT_SEGMENT_CARD, type CutRenderProject, type TimelineCutClip } from "./cutSegments.ts";
 import { envelopeAt, type CutEnvelope } from "./cutAudio.mjs";
 import { cardClockOffset, clipSpeed } from "./clipTime.mjs";
@@ -16,6 +15,29 @@ import {
   type ResolvedCamera2D,
   type ResolvedCamera3D,
 } from "./camera.mjs";
+import {
+  newId,
+  MAX_SUBJECT_TIMES,
+  type PreOverlayAttachment,
+  type SoundEffectLink,
+  type SoundEffectClipLink,
+  type TranscriptSegment,
+  type Transcript,
+  type ShotTransitionKind as TransitionKind,
+  type ShotTransition,
+  type Shots,
+  type SubjectBox,
+  type SubjectOccupancy,
+  type SafeSide,
+  type SubjectSample,
+  type Subjects,
+  type MediaTiers,
+  type MediaAsset,
+  type Track,
+  type TrackClip,
+  type Cut,
+  type Project,
+} from "../../shared/kernel/projectTypes.ts";
 
 export {
   activeCutEntry,
@@ -24,25 +46,35 @@ export {
   cutSpaceSize,
   defaultCutFovDeg,
   effectiveCamera3dFov,
+  newId,
+  MAX_SUBJECT_TIMES,
   type CameraClip,
   type CutKind,
   type FrameExprMap,
   type ResolvedCamera2D,
   type ResolvedCamera3D,
+  type PreOverlayAttachment,
+  type SoundEffectLink,
+  type SoundEffectClipLink,
+  type TranscriptSegment,
+  type Transcript,
+  type TransitionKind,
+  type ShotTransition,
+  type Shots,
+  type SubjectBox,
+  type SubjectOccupancy,
+  type SafeSide,
+  type SubjectSample,
+  type Subjects,
+  type MediaTiers,
+  type MediaAsset,
+  type Track,
+  type TrackClip,
+  type Cut,
+  type Project,
 };
 
-export interface PreOverlayAttachment {
-  id: string;
-  cardId: string;
-  params: Record<string, unknown>;
-  off?: boolean;
-}
-
 declare module "./types" {
-  interface Clip {
-    frameExpr?: FrameExprMap;
-    preOverlays?: PreOverlayAttachment[];
-  }
   interface Timeline {
     cutKind?: CutKind;
     cameras?: CameraClip[];
@@ -50,209 +82,6 @@ declare module "./types" {
     spaceHeight?: number;
     renderView?: "camera" | "space";
   }
-}
-
-/** Regenerable sound effect recipe. reuseKey is synthesis input identity, not WAV content hash. */
-export interface SoundEffectLink {
-  recipe: SoundEffectRecipe;
-  reuseKey: string;
-}
-
-export interface SoundEffectClipLink extends SoundEffectLink {
-  requestId: string;
-  /** Audio-visual shares time anchor; audio still only consumes regular WAV assets. */
-  sourceClipId?: string;
-}
-
-
-/**
- * Project document model (multi-track). This is the single source of truth shared by editor,
- * timeline, left and right rails, MCP tools, and import/export.
- * The .promptcut.json saved to disk is the JSON of Project.
- */
-
-/** A segment of speech-to-text */
-export interface TranscriptSegment {
-  start: number; // Seconds (time within asset)
-  end: number;
-  text: string;
-}
-
-export interface Transcript {
-  engine: string; // "faster-whisper" | "whisper"
-  model: string;
-  language?: string;
-  createdAt: string; // ISO
-  segments: TranscriptSegment[];
-}
-
-export type TransitionKind = "cut" | "dissolve";
-
-/** A transition. Hard cut start/end are nearly equal; dissolve is start/end of the gradient */
-export interface ShotTransition {
-  kind: TransitionKind;
-  start: number;
-  end: number;
-  /** Time of the frame with the highest confidence, aligned to when drawing markers */
-  time: number;
-  confidence: number;
-  /** Thumbnail filename. Dissolves have two (one before and after gradient), drawn stacked on timeline */
-  thumbs?: string[];
-}
-
-/** Shot division result, written by the shot detection tool */
-export interface Shots {
-  /** transnetv2 recognizes dissolves; scdet is fallback when extension is not installed, only hard cuts */
-  engine: "transnetv2" | "scdet";
-  createdAt: string;
-  transitions: ShotTransition[];
-  shots: { start: number; end: number; inTransition: TransitionKind | null; outTransition: TransitionKind | null }[];
-}
-
-/** A target box on screen. Coordinates are **raw asset pixels**, same system as width/height */
-export interface SubjectBox {
-  /** light tier has only person / face; full tier uses nouns from the prompt */
-  label: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  conf: number;
-}
-
-/**
- * Target box coverage across four directions (0~1). left/right are left/right half-screens,
- * top/bottom are upper/lower 1/3 bands.
- */
-export interface SubjectOccupancy {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
-
-export type SafeSide = "left" | "right" | "top" | "bottom";
-
-/** Detection result from sampling a frame at a specific point in time */
-export interface SubjectSample {
-  /** Seconds within the asset */
-  t: number;
-  boxes: SubjectBox[];
-  /** Side with the minimum occupancy: placing cards on this side is least likely to cover people */
-  safeSide: SafeSide;
-  occupancy: SubjectOccupancy;
-  /**
-   * true indicates this frame **failed to extract** (seek exceeded duration, file segment was
-   * corrupted); boxes above is empty, all four occupancy values are 0, and safeSide is a placeholder.
-   *
-   * This flag is indispensable: samples that failed extraction are field-by-field identical in JSON to
-   * "this frame truly has nobody"; without marking it, subjectForRange would average in a string of
-   * zeros, yielding the false conclusion "nobody in this range, right side is safe": precisely the
-   * kind of mistake this feature must avoid. The read side always filters out failed first.
-   */
-  failed?: boolean;
-  /** Reason when failed is true (the string from Python side), used to show which frame and why */
-  reason?: string;
-}
-
-/** Subject detection result, written by detect_subjects */
-export interface Subjects {
-  /** light = YuNet + RT-DETR (person/face only); full = plus Grounding DINO (recognizes prompts) */
-  engine: "light" | "full";
-  createdAt: string;
-  /** Prompt used during detection. light tier ignores it but stores as-is to trace result origins */
-  prompt: string;
-  /** Raw asset width and height, coordinate system for boxes */
-  width: number;
-  height: number;
-  samples: SubjectSample[];
-  /** Number of failed items in samples. 0 or omitted indicates every frame was extracted */
-  failedCount?: number;
-  /**
-   * Populated with "full" when full tier was intended but fell back to light mid-way (e.g. DINO
-   * directory lacks tokenizer files).
-   * The engine field records the tier **actually** run, so looking only at engine would suggest
-   * the user only installed light in the first place.
-   */
-  fellBackFrom?: "full";
-  /** Reason for fellBackFrom, passed to caller as-is: without the reason, the user cannot fix it */
-  fallbackReason?: string;
-}
-
-/**
- * Two tiers for the same asset (A1 step 5: smaller first, larger later); values are their content hashes.
- * `original` is MediaAsset.hash; `small` is an H.264 tier within 800×600.
- * Tier switch criteria is in playbackUrl of src/render/mediaTier.ts (inspects only hashes reported
- * complete by the asset service). Small-size asset is generated locally by the importer (C6.6,
- * server/media-tiers.mjs).
- * "Whether this device can play original-size assets" is not a project-level fact and is not recorded
- * here, see src/render/playability.ts.
- */
-export interface MediaTiers {
-  small?: string;
-  original: string;
-}
-
-export interface MediaAsset {
-  soundEffect?: SoundEffectLink;
-  /** Shot cut detection result (optional, written by detect_shots) */
-  shots?: Shots;
-  /** Subject detection result (optional, written by detect_subjects) */
-  subjects?: Subjects;
-  /** Speech-to-text result (optional, written by STT tool) */
-  transcript?: Transcript;
-  id: string;
-  kind: "video" | "audio" | "image";
-  name: string;
-  /** Playable URL in browser (blob: or /media/xxx); relative path stored when saving project */
-  url: string;
-  /** Server-readable absolute disk path, obtained from upload during import; may not exist */
-  path?: string;
-  /**
-   * Asset key = sha256 of file content (64-character lowercase hex), computed on the server while
-   * writing to disk during import (storeMediaStream in server/vite-plugin-media.ts). With it, everything
-   * routes through /@media/<hash>: renaming, changing mtime, or copying to another machine still yields
-   * the same key. Files without a hash are legacy .proc from the transition period: those continue to
-   * find files by path / filename.
-   */
-  hash?: string;
-  /**
-   * Original file extension (no dot, lowercase). Stored as <hash>.<ext> in content store; playback
-   * relies on it to determine Content-Type.
-   */
-  ext?: string;
-  /** Original file size in bytes */
-  size?: number;
-  /**
-   * Still being stored (uploading / computing hash): this layer renders an "Uploading" placeholder first,
-   * without attaching an empty src.
-   * Only meaningful within an editor session; cleared by restoreMediaUrls when saved to disk and reopened.
-   */
-  pending?: boolean;
-  /**
-   * A1: two tiers for the same asset (smaller first, larger later). Video only; small-size asset is
-   * generated locally by importer (C6.6), for tier switch see src/render/mediaTier.ts.
-   */
-  tiers?: MediaTiers;
-  duration?: number; // Seconds
-  width?: number;
-  height?: number;
-  /**
-   * Which video the "audio only" copy was derived from (soundAssetFrom).
-   * Both point to the same file, differing only in kind: no transcoding is done, so "create as sound"
-   * is instantaneous.
-   * Used to find the source file when exporting and uploading local files (see editor/io/index.ts).
-   */
-  soundOf?: string;
-  /** Only an explicit, serialized recovery result may activate a missing-material proxy. */
-  missingMaterial?: {
-    v: 1;
-    mediaId: string;
-    original: { kind: "video" | "audio" | "image"; name: string; url: string; hash?: string; path?: string };
-    reason: "confirmed-missing";
-    visual: boolean;
-    audio: boolean;
-  };
 }
 
 /**
@@ -294,226 +123,7 @@ export function findSoundAsset(p: Project, mediaId: string): MediaAsset | undefi
   return p.media.find((m) => m.kind === "audio" && m.soundOf === mediaId);
 }
 
-/**
- * Track (formerly split into two kinds, "motion graphics track / video track"; no longer):
- * a track can hold both card clips (cardId) and media clips (mediaId), non-overlapping and
- * sorted by start.
- * Stacking order follows what you see on the timeline: **higher tracks are drawn on top**
- * (tracks[0] is the top row, i.e. the topmost layer). Rendering walks the array in reverse, so
- * later DOM nodes still cover earlier ones, and everything downstream (Stage, MediaLayers,
- * videoClipAt, hit testing) uniformly reads it as "last in the list = topmost".
- * The kind field in old project files is ignored when read in.
- */
-export interface Track {
-  id: string;
-  name: string;
-  hidden?: boolean;
-  muted?: boolean;
-  locked?: boolean;
-  /** Clips within the same track do not overlap and are sorted by start */
-  clips: TrackClip[];
-}
-
-/**
- * A clip on a track. An overlay track uses cardId+params; a video track uses mediaId
- * (+ the offset within the asset).
- */
-export interface TrackClip extends Clip {
-  /**
-   * Persistent marker that a visual card carries sound, so that an export without the card runtime
-   * can also reject missing sound.
-   */
-  embeddedAudio?: boolean;
-  /**
-   * Persistent WAV sound output of the visual card on the same clip, maintained by the AV card
-   * generation flow.
-   */
-  cardAudio?: import("./cardAudioRendition.mjs").CardAudioRendition;
-  soundEffect?: SoundEffectClipLink;
-  mediaId?: string;
-  /** Second of the asset at which the video clip starts playing (default 0) */
-  mediaOffset?: number;
-  /**
-   * Playback speed of a video clip (default 1; 0.5 plays slower, 2 plays faster, range in
-   * kernel/clipTime.mjs). Asset time = mediaOffset + (t − start) × speed,
-   * and every place converts it through `clipTime.mjs`. When it equals 1, **do not write this field**
-   * (delete it when set back to 1), so that the identity key stays byte-for-byte unchanged.
-   * [ruling] In the first version a speed-changed video clip produces no original audio
-   * (`speedMutesSource`), and the UI says so; audio clips (including those split off by audio-visual
-   * separation) still sound as usual when their speed changes, with pitch following the rate.
-   */
-  speed?: number;
-  audioMuted?: boolean;
-  /** Independent sound volume, 0~1; the default is 1 (original audio). */
-  audioVolume?: number;
-  label?: string;
-  /**
-   * Attached filter: references one entry in project.filters + the parameter values for this clip.
-   * Only media clips have it. See kernel/filters.mjs
-   */
-  filter?: import("./filters.mjs").ClipFilter;
-  /** Generic pixel map: references one entry in project.pixelMaps. Only video / image clips have it. */
-  pixelMap?: import("./pixelMap.mjs").ClipPixelMap;
-  /**
-   * Attached audio effect: references one entry in project.audioFx + the parameter values for this
-   * clip. Only video / audio clips have it. See kernel/audioFx.mjs
-   */
-  audioFx?: import("./audioFx.mjs").ClipAudioFx;
-  // fadeIn / fadeOut / opacity moved to Clip in kernel/types.ts: card clips honor them now too,
-  // they are no longer exclusive to media clips.
-  /**
-   * Cut segment: the id of the referenced cut (see kernel/cutSegments.ts). A segment that has it has
-   * an empty-string cardId and no mediaId.
-   * Pages from 0.7.18 and earlier do not recognize it: they simply neither draw nor play it, and the
-   * field is kept as is.
-   */
-  cutId?: string;
-  /**
-   * Second of the referenced cut at which the cut segment starts (default 0). On a split, the
-   * second half accumulates the length of the first half
-   */
-  cutOffset?: number;
-  /**
-   * **Only present on clips derived during rendering, never persisted**: the layer-by-layer envelopes
-   * of the outer cut segments (parent cut time).
-   * `opacityAt` multiplies them in; the mixer (`audioPlan.mjs`) computes gain from the same set of
-   * envelopes. See audioProjectOf in kernel/cutSegments.ts.
-   */
-  cutEnv?: import("./cutAudio.mjs").CutEnvelope[];
-  /**
-   * **Only present on clips derived during rendering, never persisted**: the clip id before
-   * expansion and the cut segments it passed through
-   */
-  cutOrigin?: import("./cutAudio.mjs").CutAudioOrigin;
-}
-
-/**
- * A cut (one whole timeline). A project can have several, switched from the option bar at the top
- * of the timeline.
- *
- * Content is stored only once: the tracks / duration of **the currently active one** live in
- * Project.tracks / Project.duration (exactly as when there was only one cut, so the seventy-odd
- * places in the whole project that read project.tracks need no change at all), and its entry in
- * cuts has only id and name; **the parked ones** each carry their own tracks / duration / t.
- * Switching = save the current content back to its entry and swap the target entry's content in
- * (kernel/cuts.ts).
- *
- * Naming: in the code, Track is already what the UI calls a "track", so this layer is called Cut in
- * the code and "cut" in the UI. Keep the two names from clashing.
- */
-import type { Transition } from "./transitions.ts";
-
-export interface Cut {
-  id: string;
-  name: string;
-  /** Declared spatial compositor kind ("2d" default; never guessed from content) */
-  kind?: CutKind;
-  /** Cut-level 3D vertical field of view in degrees (falls back to legacy project.camera3dFov, then 40) */
-  camera3dFov?: number;
-  /** Optional 2D cut canvas space dimensions when larger than the output frame */
-  spaceWidth?: number;
-  spaceHeight?: number;
-  /** Dedicated camera lane clips (ignored by contentEndOf; higher row overrides lower row) */
-  cameras?: CameraClip[];
-  /** Only when parked; undefined for the active one, whose content is in Project.tracks */
-  tracks?: Track[];
-  duration?: number;
-  /** Only when parked: this cut's transition records */
-  transitions?: Transition[];
-  /** Playhead position when last left, so switching back resumes from there */
-  t?: number;
-}
-
-export interface Project {
-  version: 1;
-  /**
-   * Instance node of a media effect card. The definition is not in the project: it is the file
-   * `src/cards/user/<id>.tsx`, fetched from the registry.
-   */
-  cardNodes?: import('./cardGraph.mjs').CardNode[];
-  style?: Record<string, unknown>;
-  /**
-   * The project's own identity, which travels with the .proc. The ownership table of custom cards
-   * (src/cards/user/_scopes.json) recognizes exactly this.
-   *
-   * Ownership used to be keyed on the **draft id**, which is a storage location, not an identity:
-   * opening by double-click from the desktop, save as, or moving to another machine all change the
-   * draft id (it can even be null), so cards the Agent wrote for this project could no longer be seen
-   * even in its own card library.
-   * Old files have no such field: when opened from a draft, the draft id fills in (it matches the old
-   * entries in the ownership table), otherwise one is generated on the spot.
-   */
-  id?: string;
-  name: string;
-  width: number;
-  height: number;
-  fps: number;
-  duration: number; // Seconds
-  themeId: string;
-  /**
-   * 3D perspective strength (vertical field of view, in degrees). **A frame has only one camera**, so
-   * it lives on the project, not on the cards.
-   *
-   * Unset = 3D off: the stage adds no perspective, and every card renders exactly as before.
-   * It is only needed when a card actually uses rotateX/rotateY/translateZ: without perspective those
-   * transforms degrade into affine stretches (parallel lines stay parallel), which look "skewed"
-   * rather than "standing up".
-   *
-   * Why store fov and not the camera distance: distance is tied to the aspect ratio (for portrait, H
-   * goes from 1080 to 1920 and the same distance gives a different perspective strength), while fov
-   * is stable across aspect ratios. See src/kernel/space3d.ts for the conversion.
-   */
-  camera3dFov?: number;
-  /**
-   * Which route the shared WebGL renderer of canvas cards takes (R9 M2, project option).
-   *   - `perDocument`: one Worker and context per stage (desktop default);
-   *   - `shared`: the editor opens just one Worker and context, shared by both stages.
-   * Unset = `perDocument` (the effective value is `resolveGlRoute` in `render/costDevice.mjs`). It only
-   * governs the desktop app; the online page's route is decided by the stage gate and ignores this
-   * option (`tierGlRoute` in `online/onlineTier.ts`: one set each once the third tier is reached,
-   * shared otherwise).
-   * The export page has no parent page in the prerender process, so it always takes `perDocument` and
-   * ignores this option.
-   */
-  glRoute?: "perDocument" | "shared";
-  /**
-   * Project default for the creativity level (`user-workflow.md`, section "Creativity level"; defined
-   * in `kernel/creativity.mjs`).
-   * Chosen in the project settings; each chat in the AI panel takes it as its default and can override
-   * it individually, and the desktop app's sessions follow it.
-   * Unset = the factory default "High" (old projects have no such field). The Agent cannot write it:
-   * `set_project_meta` only accepts declared fields.
-   */
-  creativity?: import("./creativity.mjs").CreativityLevel;
-  media: MediaAsset[];
-  tracks: Track[];
-  /** All cuts, in option bar order. Old files have no such field; on load normalizeCuts fills in three */
-  cuts?: Cut[];
-  /**
-   * Transition records (of the currently active cut). A transition binds the segments it references:
-   * their relative timing is locked, so to change one on its own, delete the transition first.
-   * See kernel/transitions.ts.
-   */
-  transitions?: Transition[];
-  /** The active cut. tracks / duration are its content */
-  activeCutId?: string;
-  /**
-   * Filter library (the ones listed on the "Transitions/filters" tab of the media library).
-   * Project-level, shared by all cuts; a clip references one of them with clip.filter.
-   * See kernel/filters.mjs.
-   */
-  filters?: import("./filters.mjs").FilterDef[];
-  /** Generic pixel map library. A clip references one of them through pixelMap. */
-  pixelMaps?: import("./pixelMap.mjs").PixelMapDef[];
-  /**
-   * Audio effects library (the ones listed on the "Audio effects" tab of the media library).
-   * Project-level, shared by all cuts; a clip references one of them with clip.audioFx.
-   * See kernel/audioFx.mjs.
-   */
-  audioFx?: import("./audioFx.mjs").AudioFxDef[];
-  /** Ephemeral render viewpoint override ("camera" default | "space" whole-cut inspection for see_frames). */
-  _renderView?: "camera" | "space";
-}
+/** Track, TrackClip, Cut, Project live in shared/kernel/projectTypes.ts and are re-exported above. */
 
 /**
  * Default duration (seconds) of a card newly dragged onto the timeline; the drop target preview and
@@ -889,11 +499,7 @@ export function findClip(p: Project, clipId: string): { track: Track; clip: Trac
   return null;
 }
 
-let seq = 0;
-export function newId(prefix: string): string {
-  seq += 1;
-  return `${prefix}-${Date.now().toString(36)}-${seq.toString(36)}`;
-}
+// newId is defined in shared/kernel/projectTypes.ts and re-exported above.
 
 // ── Reading side of subject detection ────────────────────────────────────────────────
 // The detection result is "a series of samples taken at moments in time", while callers always ask
@@ -1095,7 +701,7 @@ export function suggestPosition(
  * Each frame costs one ffmpeg seek plus one forward pass; in the full tier it measured 2.7 s/frame,
  * and 200 frames is already 9 minutes.
  */
-export const MAX_SUBJECT_TIMES = 200;
+// MAX_SUBJECT_TIMES is defined in shared/kernel/projectTypes.ts and re-exported above.
 
 /**
  * Compute the sample times for subject detection of an asset (seconds within the asset).

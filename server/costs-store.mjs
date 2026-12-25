@@ -34,7 +34,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { resolveTuning } from '../src/render/pipelineTuning.mjs';
+import { resolveTuning } from '../shared/render/pipelineTuning.mjs';
 
 const FILE_NAME = 'card-costs.json';
 const TUNING_FILE_NAME = 'pipeline-tuning.json';

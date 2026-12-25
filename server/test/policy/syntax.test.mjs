@@ -31,7 +31,7 @@ import ts from "typescript";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 /** Directories to inspect. Recurses into subdirectories while skipping node_modules / build output directories */
-const DIRS = ["scripts", "server", "server/vision", "server/runners", "server/test", "desktop/scripts", "tools/report-worker"];
+const DIRS = ["shared", "scripts", "server", "server/vision", "server/runners", "server/test", "desktop/scripts", "tools/report-worker"];
 const SKIP_DIR = new Set(["node_modules", "target", "catalog", ".cache", "runtime", "release", "out", "dist"]);
 
 function collect(ext) {

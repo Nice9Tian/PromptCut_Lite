@@ -1,7 +1,19 @@
 /** Pure, bounded, random-access sound synthesis. No AudioContext, filesystem, timer or RNG state. */
 import { createTypingSchedule, normalizeTypingScheduleOptions, TYPING_SCHEDULE_VERSION, typingRandom } from "./typingEvents.ts";
 import type { TypingKeyType, TypingSchedule, TypingScheduleOptions } from "./typingEvents.ts";
-export type { TypingScheduleOptions } from "./typingEvents.ts";
+import type {
+  NotificationSoundParams,
+  KeyboardSoundParams,
+  SoundEffectEvent,
+  SoundEffectRecipe,
+} from "../../shared/kernel/projectTypes.ts";
+export type {
+  TypingScheduleOptions,
+  NotificationSoundParams,
+  KeyboardSoundParams,
+  SoundEffectEvent,
+  SoundEffectRecipe,
+};
 
 /** Increment whenever sampling, envelope, noise, event mapping or headroom math changes. */
 export const SOUND_SYNTH_VERSION = "promptcut-sound-v1";
@@ -10,55 +22,12 @@ export const SOUND_EFFECT_LIMITS = Object.freeze({
   maxVoiceFrames: 32_000_000, maxSimultaneousEvents: 64,
   sampleRates: [8000, 16000, 22050, 24000, 32000, 44100, 48000, 96000] as readonly number[],
 });
-export interface NotificationSoundParams {
-  frequency: number;
-  waveform: "sine" | "triangle" | "bell";
-  /** Seconds per note, including attack and release. */
-  duration: number;
-  attack: number;
-  release: number;
-  gain: number;
-  /** Semitone offsets from frequency. */
-  notes: number[];
-  /** Seconds between note onsets. */
-  interval: number;
-}
-export interface KeyboardSoundParams {
-  tone: "soft" | "mechanical";
-  duration: number;
-  frequency: number;
-  brightness: number;
-  variation: number;
-  gain: number;
-}
 export const NOTIFICATION_SOUND_DEFAULTS: Readonly<NotificationSoundParams> = Object.freeze({
   frequency: 880, waveform: "bell", duration: 0.4, attack: 0.005, release: 0.08, gain: 0.35, notes: [0], interval: 0.12,
 });
 export const KEYBOARD_SOUND_DEFAULTS: Readonly<KeyboardSoundParams> = Object.freeze({
   tone: "soft", duration: 0.075, frequency: 1800, brightness: 0.45, variation: 0.15, gain: 0.3,
 });
-export interface SoundEffectEvent {
-  /** Stable event identity, independent of the order requests are rendered. */
-  id: number;
-  frame: number;
-  velocity: number;
-  keyType: TypingKeyType | "note";
-  /** Semitone offset, only for notification notes. */
-  note?: number;
-}
-interface SoundEffectRecipeBase {
-  schemaVersion: 1;
-  synthVersion: string;
-  seed: number;
-  sampleRate: number;
-  channels: 1 | 2;
-  /** Full asset duration. Explicit cropping does not alter the source samples; clip fades belong to the existing mixer. */
-  frames: number;
-  events: SoundEffectEvent[];
-}
-export type SoundEffectRecipe =
-  | (SoundEffectRecipeBase & { preset: "notification"; params: NotificationSoundParams; typingSource?: never })
-  | (SoundEffectRecipeBase & { preset: "keyboard"; params: KeyboardSoundParams; typingSource?: TypingSchedule });
 export interface SoundEffectRecipeOptions { seed?: number; sampleRate?: number; channels?: 1 | 2; frames?: number }
 
 const fail = (message: string): never => { throw new Error(`Sound effect: ${message}`); };

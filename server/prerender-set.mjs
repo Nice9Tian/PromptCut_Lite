@@ -33,8 +33,8 @@
  * not specify how this side selects device); see report.
  */
 import { loadCosts, loadTuning } from './costs-store.mjs';
-import { planPipelines } from '../src/render/pipelinePlan.mjs';
-import { activeCutKind } from '../src/kernel/camera.mjs';
+import { planPipelines } from '../shared/render/pipelinePlan.mjs';
+import { activeCutKind } from '../shared/kernel/camera.mjs';
 
 /** Whether a card (control / review table capabilities) enters the prerender set when there is **no dispatch table** */
 export function declaredHeavy(capabilities) {

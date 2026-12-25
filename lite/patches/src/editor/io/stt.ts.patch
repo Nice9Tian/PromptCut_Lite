@@ -1,13 +1,15 @@
 diff --git a/src/editor/io/stt.ts b/src/editor/io/stt.ts
-index 9c9600aca624c34b72ce067f4d6cbadd4cdf948e..462bfbd5f8840d59ac4e251beb852c6df5a794cb 100644
+index b112b143f3909f4e10d572f2c69dd69a1751269e..5dd1bae0d0883235bd7385944a794d6b8f62dd54 100644
 --- a/src/editor/io/stt.ts
 +++ b/src/editor/io/stt.ts
-@@ -1,18 +1,8 @@
+@@ -1,20 +1,10 @@
  import type { Transcript, TranscriptSegment } from "../../kernel/project";
  import { getMediaFile } from "./index";
  import { actions } from "../../store/project";
 -import { onlineUnsupported } from "../../online/onlineUnsupported";
  import { tr } from "../../i18n/index.ts";
+ import { readSseStream, type SttEvent } from "../../../shared/sseStream";
+ export { readSseStream, type SttEvent };
  
 -/**
 - * Compile-time constant of the online build (for how it is written and why, see "online build pruning" in
@@ -21,7 +23,7 @@ index 9c9600aca624c34b72ce067f4d6cbadd4cdf948e..462bfbd5f8840d59ac4e251beb852c6d
  export interface SttEngineStatus {
    installed: boolean;
    version?: string;
-@@ -59,8 +49,6 @@ export interface SttStatus {
+@@ -38,8 +28,6 @@ export interface SttStatus {
  
  /** Query the STT service status (Python version, whether the engine is installed, available models, etc.) */
  export async function sttStatus(): Promise<SttStatus> {
@@ -30,7 +32,7 @@ index 9c9600aca624c34b72ce067f4d6cbadd4cdf948e..462bfbd5f8840d59ac4e251beb852c6d
    const res = await fetch("/api/stt/status");
    if (res.status === 503) {
      const data = await res.json().catch(() => ({}));
-@@ -77,7 +65,6 @@ export async function sttInstall(
+@@ -56,7 +44,6 @@ export async function sttInstall(
    engine: string,
    onLog?: (line: string) => void
  ): Promise<{ ok: boolean; log: string[] }> {
@@ -38,7 +40,7 @@ index 9c9600aca624c34b72ce067f4d6cbadd4cdf948e..462bfbd5f8840d59ac4e251beb852c6d
    const res = await fetch("/api/stt/install", {
      method: "POST",
      headers: { "Content-Type": "application/json" },
-@@ -117,7 +104,6 @@ export async function transcribeMedia(
+@@ -96,7 +83,6 @@ export async function transcribeMedia(
      p: { done: number; total: number } | { log: string } | { segment: TranscriptSegment }
    ) => void
  ): Promise<Transcript> {

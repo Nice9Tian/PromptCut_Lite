@@ -7,8 +7,8 @@
  * client only waits; once done, the caller uses importVideoFromServer to register it as an asset
  * using the returned identifier.
  */
-import { readSseStream } from "../editor/io/stt";
-import type { UploadedMedia } from "../editor/io/mediaUpload";
+import { readSseStream } from "../../shared/sseStream";
+import type { UploadedMedia } from "../../shared/uploadedMedia";
 import { tr } from "../i18n/index.ts";
 
 /** Saved login state for a site */

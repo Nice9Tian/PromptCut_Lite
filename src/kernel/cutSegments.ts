@@ -34,8 +34,7 @@
  *
  * Pure functions, does not touch store. Directly testable in node (`cutSegments.test.mjs`).
  */
-import type { Cut, Project, Track, TrackClip } from "./project.ts";
-import type { Transition } from "./transitions.ts";
+import type { Cut, Project, Track, TrackClip, Transition } from "../../shared/kernel/projectTypes.ts";
 
 /** Card id for cut segments in timeline (`Timeline`). Not in registry; Stage recognizes it by `clip.cut` */
 export const CUT_SEGMENT_CARD = "@cut";

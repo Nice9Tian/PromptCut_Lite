@@ -1,6 +1,25 @@
 import type { Project } from "../kernel/project";
-import { getState, subscribe } from "../store/project";
 import { changedClips, projectHash, type ProjectPatch } from "./changedClips.mjs";
+
+export interface DataMirrorStoreReader {
+  getState(): { project: Project; t: number; playing: boolean };
+  subscribe(listener: () => void): () => void;
+}
+
+let storeReader: DataMirrorStoreReader | null = null;
+
+/** Bind the project store reader from `src/store/project.ts` (keeps `render -> store` at 0). */
+export function bindDataMirrorStore(reader: DataMirrorStoreReader): void {
+  storeReader = reader;
+}
+
+function getState(): { project: Project | undefined; t: number; playing: boolean } {
+  return storeReader ? storeReader.getState() : { project: undefined, t: 0, playing: false };
+}
+
+function subscribe(listener: () => void): () => void {
+  return storeReader ? storeReader.subscribe(listener) : () => {};
+}
 
 /**
  * Read-only mirror for data management: editor page pushes a copy of the project (with version number)
@@ -320,9 +339,11 @@ export function resetWantedThrottle(): void {
  * viewing pages / stage pages / export pages. Repeated calls have no side effects (the returned
  * disposer is only effective for the first call).
  */
-export function startDataMirror(): () => void {
+export function startDataMirror(reader?: DataMirrorStoreReader): () => void {
+  if (reader) storeReader = reader;
   if (started) return () => {};
   if (!isMirrorPage()) return () => {};
+  if (!storeReader) return () => {};
   started = true;
   localRev = 1;
   let lastProject = getState().project;

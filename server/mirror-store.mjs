@@ -1,4 +1,4 @@
-import { applyProjectPatch, projectHash } from "../src/render/changedClips.mjs";
+import { applyProjectPatch, projectHash } from "../shared/render/changedClips.mjs";
 
 /**
  * Core mirror store (A7). Pure logic, no vite / http dependencies: `server/vite-plugin-mirror.ts`

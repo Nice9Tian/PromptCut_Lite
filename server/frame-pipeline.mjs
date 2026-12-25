@@ -20,9 +20,9 @@ import { prerenderSetOfPlan } from './prerender-set.mjs';
 import { createMediaStamper } from './media-stamp.mjs';
 import { createHash } from 'node:crypto';
 import { isFullyTransparentPng } from './frame-validity.mjs';
-import { resolveFrameSize } from '../src/kernel/frameSize.mjs';
-import { isolatedCardProject } from '../src/kernel/isolatedCard.mjs';
-import { anchorFrames } from '../src/render/snapshotPick.mjs';
+import { resolveFrameSize } from '../shared/kernel/frameSize.mjs';
+import { isolatedCardProject } from '../shared/kernel/isolatedCard.mjs';
+import { anchorFrames } from '../shared/render/snapshotPick.mjs';
 import { StreamProducer, STREAM_POOL_DEFAULT, STREAM_POOL_MAX, STREAM_CODE_VERSION, planStreams, planListStreams, queueStreamOf, streamDecoderBudget } from './frame-stream.mjs';
 import { dirtyStreamLease } from './bakery/bake.mjs';
 import { createCardLockStore, cardLockDecision, CARD_LOCK_IDLE_MS } from './card-lock.mjs';
@@ -38,7 +38,7 @@ import { createSmallRenderer, SMALL_SUFFIX } from './bakery/small-bitmap.mjs';
 import { layerMapOf, streamCandidateKey, STREAM_CANDIDATE_PREFIX, layerMapKeyOf } from './artifact-transfer.mjs';
 import { PRERENDER_MODE, parsePrerenderMode, lanesOfMode, modeRefusal, modeServesAgent, modeServesPrerender } from './prerender-mode.mjs';
 import { exportSpecOf, exportStreamOf, shotToPng, storeExportFrame } from './export-frames.mjs';
-import { streamInputSig } from '../src/render/streamInputSig.mjs';
+import { streamInputSig } from '../shared/render/streamInputSig.mjs';
 
 /**
  * C6.4 Segment length used to split segments for push and cross-machine fetch: exactly matches

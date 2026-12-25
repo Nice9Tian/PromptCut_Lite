@@ -1,13 +1,13 @@
 diff --git a/src/ai/mcpExecutor.ts b/src/ai/mcpExecutor.ts
-index 2095cd8a5db2e2cb670195b51efe08ecc40fadc3..8a5fdacc19e27acb21bb17f73ebadf164e1c7265 100644
+index 7e0bfde701c8280e4a026e0cf48585d80c9e9cab..e8391ccf5da4a06531211b1df582aac5b6735d5d 100644
 --- a/src/ai/mcpExecutor.ts
 +++ b/src/ai/mcpExecutor.ts
 @@ -12,7 +12,7 @@ import { getState } from "../store/project";
  import { prerenderUrl } from "../render/prerender";
  import { flushDataMirror, startDataMirror } from "../render/dataMirror";
- import { beginAgentTool, endAgentTool } from "../editor/userEditing";
--import { issueAgentTicket, pageOpIdsSince, pageOpMark } from "../editor/sync/syncManager";
-+import { pageOpIdsSince, pageOpMark } from "../editor/sync/syncManager";
+ import { beginAgentTool, endAgentTool } from "../store/agentToolState";
+-import { issueAgentTicket, pageOpIdsSince, pageOpMark } from "../store/agentSyncBridge";
++import { pageOpIdsSince, pageOpMark } from "../store/agentSyncBridge";
  import { trackJobs, trackResults } from "../mcp/common";
  import { tr as trText } from "../i18n/index.ts";
  

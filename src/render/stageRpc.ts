@@ -26,10 +26,60 @@ import { SETTLE_MAX_MS, SETTLE_RPC_CAP_MS } from "./settleFrame.ts";
 import type { SettleResult } from "./settleFrame";
 import type { CardRunState } from "../kernel/registry.ts";
 
-export type { StreamPlaneRequest };
+import type {
+  StageRole,
+  BackJob,
+  SnapshotCost,
+  ProbeMode,
+  ProbeBooleans,
+  RenderResult,
+  RenderAborted,
+  RenderReply,
+  SetTimeOptions,
+  SetTimeResult,
+  SetTimeAborted,
+  SetTimeReply,
+  RenderOptions,
+  SetProjectOptions,
+  SetRoleOptions,
+  BakePixelRect,
+  BakeFrameRequest,
+  BakeFrameReply,
+  SetRoleReply,
+  PlayReply,
+  StageRpcApi,
+  LoadUserCardsReply,
+  StageSoundRpcRequest,
+  StageMediaPolicy,
+} from "../kernel/windowHooks";
 
-export type StageRole = "front" | "back";
-export type BackJob = "probe" | "catchup" | "bake";
+export type {
+  StreamPlaneRequest,
+  StageRole,
+  BackJob,
+  SnapshotCost,
+  ProbeMode,
+  ProbeBooleans,
+  RenderResult,
+  RenderAborted,
+  RenderReply,
+  SetTimeOptions,
+  SetTimeResult,
+  SetTimeAborted,
+  SetTimeReply,
+  RenderOptions,
+  SetProjectOptions,
+  SetRoleOptions,
+  BakePixelRect,
+  BakeFrameRequest,
+  BakeFrameReply,
+  SetRoleReply,
+  PlayReply,
+  StageRpcApi,
+  LoadUserCardsReply,
+  StageSoundRpcRequest,
+  StageMediaPolicy,
+};
 
 export interface HostCapabilities {
   /** Prerender process exists in local mode (notified by parent page via iframe src query string; stage does not detect on its own) */
@@ -78,394 +128,7 @@ export interface StageReadyMessage {
   hostCapabilities: HostCapabilities;
 }
 
-/**
- * Three durations of snapshot generation (task brief 3.8): **accumulated** across each frame
- * pushed in a single `render` / `setTime`. None of the three enter heavy classification: heavy
- * classification only looks at live render `stepMs`.
- */
-export interface SnapshotCost {
-  /** Style inlining (including DOM cloning) */
-  inlineMs: number;
-  /** Canvas rasterization (0 for cards without canvas) */
-  rasterMs: number;
-  /** Asset layer placeholder + serialization */
-  serializeMs: number;
-}
-
-/**
- * K1 probes are split into two passes (task brief K1, confirmed by user, 2026-09-22).
- * - `'time'` **timing pass**: advances only, does not generate snapshots, does not post
- *   `probe-frame`; capped by `PROBE_MAX_FRAMES` / `PROBE_MAX_MS` (**not truncated by single-tick
- *   budget**: the old approach caused all 61 frame-push cards to push only 1-10 frames);
- *   response carries `steps` (live render duration of each frame), `stepMs` takes its robust value,
- *   and `catchUpMs` takes its sum.
- * - `'snapshot'` **snapshot pass**: advances first for each frame, then generates snapshots and
- *   posts `probe-frame`, measuring the three snapshot durations; still constrained by single-tick
- *   budget, its truncation does not affect any classification.
- *
- * - `'booleans'` **two-pass boolean probe** (added in R4b): `vtOk` / `seekOk` / `seekMs`. The whole
- *   pass runs inside the stage (it requires `pinner.syncIn` to pin subtree virtual time, which
- *   parent page cannot reach), and response carries `booleans`. Each of the three passes first
- *   resets according to K3's "remount positioning recipe", capped at `PROBE_BOOL_FRAMES` frames
- *   or `PROBE_BOOL_MS` each; **generated snapshots never post `probe-frame`** (by definition they
- *   may differ from correct frames, and saving them would overwrite correct dead assets).
- *
- * `true` is equivalent to `'snapshot'` (for compatibility with legacy callers).
- */
-export type ProbeMode = "time" | "snapshot" | "booleans";
-
-/**
- * Results of two-pass boolean probe in K1 (pinned division axis 1 "how to distinguish SeekOK").
- *
- * - `vtOk`: whether it can be pushed using only **subtree virtual time** (`pinner.syncIn` +
- *   component-local `t`, global clock stationary). Determines which frame catch-up path
- *   K3(b) / K5 takes. Motion JS animations reading global frame loop timestamps cannot be
- *   advanced, yielding `false`.
- * - `seekOk`: whether it can be **pinned in one step** to target frame (without passing
- *   intermediate frames), yielding results identical to pushing to that frame frame by frame.
- *   **Looks only at result consistency, not cost**: cost is K2's concern.
- * - `seekMs`: wall-clock time (`__pcRealNow`) to pin directly from frame 0 to the last frame
- *   of the clip. Recorded as `null` (unknown) if exceeding `PROBE_BOOL_MS`: recording cap value
- *   followed by linear scaling yields an optimistic lower bound; K2 treats `null` according to
- *   frame-push card rules uniformly, conservative just like extrapolation criteria when
- *   `catchUpMs` is truncated.
- */
-export interface ProbeBooleans {
-  vtOk: boolean;
-  seekOk: boolean;
-  seekMs: number | null;
-}
-
-export interface RenderResult {
-  remounted: boolean;
-  caughtUpAtSec: number;
-  elapsedMs: number;
-  /**
-   * **Live render duration**: `elapsedMs` minus time spent generating snapshots on this run (task
-   * brief 3.3 / 3.8). Only this enters heavy classification (`capped = stepMs > B`). When `probe`
-   * is omitted, = `elapsedMs`.
-   */
-  stepMs: number;
-  /** First pass of probe: how many frames pushed, and whether truncated by the ceiling */
-  frames?: number;
-  truncated?: boolean;
-  /** Present only during probe */
-  snapshot?: SnapshotCost;
-  /**
-   * Present only when `probe: 'time'`: live render duration of **each frame** (measured by
-   * `__pcRealNow`, excluding time yielded between frames and excluding snapshot generation).
-   * `stepMs` takes its percentile (`robustStep`) rather than a single maximum: under a 2-core
-   * limit, the worst single frame between two measurements of the same card can differ by more
-   * than 10x; what crosses the line is sporadic stutter, not a stable cost.
-   */
-  steps?: number[];
-  /**
-   * Present only when `probe: 'snapshot'`: duration of those three stages of snapshot generation
-   * for **each frame**.
-   *
-   * The `snapshot` for the same pass is the **accumulation** of these (used for "how long this pass
-   * took"), whereas the cost record requires the **robust single-frame value** (`robustStep`, task
-   * brief K1), and accumulated values cannot be converted back. Offline probes had to send `render`
-   * once per frame (40 roundtrips) to get frame-by-frame numbers; resident probes run under the
-   * loading overlay, where 40 × N roundtrips is too slow, so frame-by-frame samples are returned
-   * here symmetrically with `steps`, needing only a single roundtrip.
-   */
-  snapshotSteps?: SnapshotCost[];
-  /** Present only when `probe: 'booleans'` */
-  booleans?: ProbeBooleans;
-}
-/**
- * Response when `render` is aborted / rejected. Parent page rules differ for each reason (E0):
- *   - `superseded`: aborted by parent page's own new `render`, **discard directly**, resending
- *     will only abort the new one again;
- *   - `project`: aborted by `setProject`, resend according to current target (up to 3 times);
- *     the **exception** is when `back` is currently in `job: 'catchup'` (catch-up run / project
- *     fed by page-side measurement itself), in which case discard unconditionally: the gate
- *     decides by work item, not by the `settling` flag (`renderAbortAction` in stageJobs.ts);
- *   - `timeout`: K1 probe cap, neither resend nor treat as error (truncated ≠ `capped`);
- *   - `role`: E1 role gate, received stage is not `back`. **Treat as error, do not resend**:
- *     resending will still have the same role;
- *   - `detached`: created by RPC client itself when iframe is replaced / unmounted. Discard the
- *     response and resend current target with new client.
- */
-export interface RenderAborted {
-  aborted: true;
-  reason: "superseded" | "project" | "timeout" | "role" | "detached";
-  elapsedMs?: number;
-  stepMs?: number;
-  frames?: number;
-  truncated?: boolean;
-  snapshot?: SnapshotCost;
-  steps?: number[];
-  snapshotSteps?: SnapshotCost[];
-}
-export type RenderReply = RenderResult | RenderAborted;
-
-export interface SetTimeOptions {
-  /** C4 snapshot delta, takes effect in the same commit as t (step 4) */
-  snapshots?: Record<string, string | null>;
-  /** Clips to add `.pc-awaiting` to this time (step 4) */
-  awaiting?: string[];
-  /** Start K5 paused live render (step 4) */
-  settle?: true;
-  /** K1 probe: takes seek path, waits for real rAF, generates snapshot for this control; response carries 4 numbers */
-  probe?: true;
-}
-export interface SetTimeResult {
-  /** Only present during probe: wall clock measured by `__pcRealNow` (includes wait for that real rAF) */
-  elapsedMs?: number;
-  /**
-   * Only present during probe: **live render duration**, the only number used to classify as heavy
-   * (task brief 3.3 / 3.8). Measures the span `clock.set` → `flushSync` → pin animations → `settle`,
-   * **excluding** the wait for that one real rAF (which is at least one VSync, ~17 ms; see last item
-   * of 3.8), and excluding generating snapshots.
-   */
-  stepMs?: number;
-  /** Only present during probe: durations of the three stages of generating snapshots */
-  snapshot?: SnapshotCost;
-  /**
-   * Only present during probe when canvas cards exist (R9 M4): per-card GPU time reported by GL
-   * Worker (milliseconds, wall clock before and after `gl.finish()`). For diagnostics, not used to
-   * classify as heavy: `stepMs` for classifying as heavy already includes `beat → done` round trip.
-   */
-  glGpuMs?: Record<string, number>;
-  /** Path taken by this setTime, for acceptance check and debugging */
-  path: "continuous" | "set";
-}
-/**
- * `setTime` with `probe: true` hits role gate (E1): received stage is not `back`. Same rule
- * as `render` `role`: parent page treats as error and does not resend. `setTime` without `probe`
- * is accepted by both roles (scrub sent to `front`, D4 page-side measurement sent to `back`), so
- * it will not reach here.
- */
-export interface SetTimeAborted {
-  aborted: true;
-  reason: "role";
-}
-export type SetTimeReply = SetTimeResult | SetTimeAborted;
-
-export interface RenderOptions {
-  /** true = remount and advance from mountFrameOf to tSec; default = resume advance (no remount, advance from clock.now() to tSec) */
-  jump?: boolean;
-  maxCatchUp?: number;
-  /** K1 probe pass type (see `ProbeMode`). `true` equals `'snapshot'`. */
-  probe?: true | ProbeMode;
-  /** Frame cap. If omitted for timing pass, `PROBE_MAX_FRAMES` is used. */
-  maxFrames?: number;
-}
-
-export interface SetProjectOptions {
-  /** Entire replacement of full project */
-  reset?: boolean;
-}
-export interface SetRoleOptions {
-  job?: BackJob;
-}
-
-/**
- * M7 snapshot generation for a single frame (contract `docs/plan/m7-contract.md` sections 4.3, 4.4;
- * runs in D3 background stage): parent page first feeds isolated single-card project into
- * background stage via `pushProject('back', isolated single-card project, { reset })`, then sends
- * this frame by frame. Stage advances to this frame, generates a snapshot, extracts HTML of this
- * control, computes sha256, compresses with gzip, and rasterizes to WebP via `foreignObject` when
- * small size is requested; bytes are transferred with message via `bake-frame` events, response
- * carries only digest.
- *
- * Frame-advancing criteria: `mode: 'seq'` (default): advances sequentially from previous frame,
- * advancing from the beginning only when continuity is lost (probe P2: equivalent to desktop 4
- * frames per batch for DOM standalone cards, 4-7x cheaper); `mode: 'batch4'`: consistent with
- * desktop prerender, aligning batch starts to 4 frames, advancing each batch from the beginning
- * (remount, advance from mount frame to this frame). Each frame passes readiness gate before
- * generating a snapshot (async control work, fonts, images, same as prerender `waitFrameReady`);
- * returns `not-ready` if not ready within 20 seconds (this segment fails, producing no blank
- * frame). Checks background work stop flag (`setBackWork`) between frames; duration blocked by gate
- * is recorded separately (`pausedMs`), not counted in duration.
- *
- * When pixels are requested (`pixels`, `docs/plan/browser-stream-task.md` third occurrence; used by
- * browser nodes producing track streams): after generating a snapshot, follows prerender small-size
- * path (`bakeSmall.ts`: wrap snapshot in SVG `foreignObject`, embed page stylesheet, draw onto
- * canvas) to render this `rect` block at **original size**, and transfers bitmap (`ImageBitmap`,
- * with transparency) to parent page via `bake-frame` event. `rect` is in wrapper layer's own
- * coordinates (origin at top-left of box, can be negative: outside box reserved for shadows and
- * strokes), which is the track stream's `bound`.
- */
-export interface BakeFrameRequest {
-  /** Session id of this segment (task id + token), returned as-is by `bake-frame` event */
-  session: string;
-  clipId: string;
-  /** Local frame number (global frame number in an isolated single-card project) */
-  localFrame: number;
-  mode?: "batch4" | "seq";
-  /** Whether to output prerender small size */
-  small?: boolean;
-  /** Request pixels: draw this rectangle (wrapper layer coordinates, integer, even width/height) at original size as bitmap, sent to parent page with event */
-  pixels?: { rect: BakePixelRect };
-  /** When `false`, event omits HTML bytes (saves compression and transfer for pixel-only callers); `hash` and `bytes` still sent. Default includes */
-  html?: boolean;
-  /**
-   * Cards in cut segments (`clipId` is a flattened virtual clip, [ruling R02]): time in isolated
-   * project is not translated, local frame n is project frame `frameBase + n` (`bakeFrameBase`
-   * in `online/bakeTask.ts`). Omitted for top-level cards (local frame is global frame).
-   */
-  frameBase?: number;
-}
-/** Rectangle when `bakeFrame` requests pixels: wrapper layer coordinates (origin at box top-left), in project pixels */
-export interface BakePixelRect { x: number; y: number; w: number; h: number }
-export type BakeFrameReply =
-  | { ok: true; localFrame: number; hash: string; bytes: number; small: { hash: string; bytes: number } | null; ms: number; pausedMs: number; remounted: boolean; smallMs: number; readyMs: number;
-    /** When pixels are requested: time spent rendering this bitmap (milliseconds) */
-    pixelsMs?: number }
-  | { ok: false; reason: "unsupported" | "role" | "no-project" | "no-clip" | "cancelled" | "lossy" | "no-control" | "frame-mismatch" | "small-failed" | "not-ready" | "pixels-failed"; detail?: string };
-export interface SetRoleReply {
-  ok: boolean;
-  reason?: "unsupported";
-}
-/**
- * Response shared by `play` / `pause` (K4). In step 3, inline response of `play` and `PauseReply`
- * were two shapes; R2 unified them into this one, with **`ok` required**: caller checks `ok`
- * before accessing other fields, without guessing default values.
- *
- * Three cases:
- *   - `{ ok: true, stoppedAt }`: stopped at this second (= `sec` of last tick). Returned for
- *     immediate stop without `atSec`, arrival of armed stop with `atSec`, and when loop was
- *     already stopped (after `ended` / repeated `pause()`);
- *   - `{ ok: true, passed: true }`: that tick of armed stop **has already posted** (current tick
- *     sequence number ≥ tick sequence number of `atSec`), does not stop: otherwise that tick
- *     would never be awaited and RPC would never respond;
- *   - `{ ok: false, reason }`: cannot perform. R2 stage does not yet have a tick loop (K4 is
- *     R5 work), so `play` / `pause` always returns `{ ok: false, reason: 'unsupported' }`.
- */
-export type PlayReply =
-  | { ok: true; stoppedAt: number; passed?: undefined }
-  | { ok: true; stoppedAt?: undefined; passed: true }
-  | { ok: false; reason: string };
-
-/** Methods exposed by stage to parent page (all async, with request id) */
-export interface StageRpcApi {
-  setProject(project: Project | ProjectPatch, opts?: SetProjectOptions): Promise<{ ok: true }>;
-  setTime(tSec: number, opts?: SetTimeOptions): Promise<SetTimeReply>;
-  render(tSec: number, opts?: RenderOptions): Promise<RenderReply>;
-  hitTest(x: number, y: number): Promise<StageHit | null>;
-  rectsWithBounds(opts?: RectsWithBoundsOptions): Promise<RectWithBounds[]>;
-  size(): Promise<{ width: number; height: number }>;
-  setProxy(on: boolean): Promise<{ ok: true }>;
-  setRole(role: StageRole, opts?: SetRoleOptions): Promise<SetRoleReply>;
-  /** K2 dispatch table + K1 per-card records (used in step 4; stage only stores them in step 3) */
-  setPlan(plan: { plan: unknown; costs: CardCostRecord[] }): Promise<{ ok: true }>;
-  /** K4 (R5): R2 stage does not yet have a tick loop, both return { ok: false, reason: 'unsupported' } */
-  play(fromSec: number): Promise<PlayReply>;
-  pause(opts?: { atSec?: number }): Promise<PlayReply>;
-  setSuppressed(clipIds: string[]): Promise<{ ok: true }>;
-  /**
-   * G1 / C3 stream planes (synthesized by parent page from layers with `kind: 'stream'` in ready
-   * index). Element shape remains `{ clipIds }`; R8 added two optional fields: `key` (stream key)
-   * and `ranges` (closed interval of ready segment numbers): `streamPlayer` in stage uses them
-   * to pull segments; planes without `key` only act as placeholders and do not decode (callers
-   * prior to R8 still send only `clipIds`).
-   * Also carries `originFrame`: first frame of this stream itself (project frame number); segments
-   * start from it at 15 frames per segment (`streamSegments.mjs`); stage uses it to convert frame
-   * number of this tick into a segment number, and planes without it likewise only act as
-   * placeholders and do not decode.
-   * Below-dependent streams also carry `plane: "stage"`: only one target card, but produced in
-   * stage coordinates; stage mounts its canvas under stage root (same as group stream), not inside
-   * wrapper layer.
-   */
-  setStreamPlanes(planes: StreamPlaneRequest[]): Promise<{ ok: true }>;
-  setScrubbing(on: boolean): Promise<{ ok: true }>;
-  setPlaying(on: boolean): Promise<{ ok: true }>;
-  setMediaT(tSec: number): Promise<{ ok: true }>;
-  setLocalHashes(hashes: string[]): Promise<{ ok: true }>;
-  /**
-   * c10a section 8: stage-side tier selection policy (`setMediaTierPolicy` in `mediaTier.ts`). Sent
-   * once by parent page after handshake, and sent again when ticket renewal or asset gate results
-   * change (network speed fast/slow switch, decode ceiling lowered). Default (omitted) = desktop
-   * runtime environment.
-   */
-  setMediaPolicy(policy: StageMediaPolicy): Promise<{ ok: true }>;
-  /**
-   * Online page: switch WebGL rendering route for canvas cards (parent page sends `perDocument`
-   * when stage gate tests level three "one renderer set per stage for both stages"). Stage switches
-   * in place (`glHost.setRoute`) without recreating stage. When responding, new route is already
-   * effective. Not sent in desktop runtime environment (route follows project options).
-   */
-  setGlRoute(route: "perDocument" | "shared"): Promise<{ ok: true; route: "perDocument" | "shared"; mode: string }>;
-  /**
-   * C10 contract section 9 "Recognition": user cards recognized by online page from content store
-   * card source code (this machine does not have their code, "known but cannot run locally").
-   * Sent once by parent page after handshake, and sent again when table changes; stage writes into
-   * its own registry (`registry.setSyncedUserCards`). Sent only by online page, not sent in desktop
-   * runtime environment.
-   */
-  setSyncedUserCards(entries: { id: string; name: string; source?: string }[]): Promise<{ ok: true; changed: boolean }>;
-  /**
-   * Parent page's preview zoom factor at this moment (the number by which stage iframe is scaled to
-   * preview box via CSS `scale`). Stage placeholders compensate using it (`placeholderFit.ts`):
-   * hourglass maintains original size on screen (only cancels out preview zoom).
-   * Sent once by parent page after handshake, and sent again when factor changes; sent by both
-   * desktop and online.
-   */
-  setViewScale(scale: number): Promise<{ ok: true }>;
-  /** A3c: patch is delta relative to previous delivery, null = detach; reset = clear all before applying */
-  setSnapshots(patch: Record<string, string | null>, opts?: { reset?: boolean }): Promise<{ ok: true; bytes: number }>;
-  /**
-   * Single stage "stop and catch up to the current frame" (`settleFrame.ts`): when there is only one
-   * stage, the parent page sends it after a pause, click, scrub release, or reaching the end of playback
-   * (after `setTime`). The stage live-renders all cards for the current frame once (heavy cards are also
-   * drawn); as each layer finishes rendering, it removes the fallback and swaps in the live render layer;
-   * no timeout is set (`timeoutMs` is only for testing and diagnostics). The response is returned only
-   * after everything has finished rendering. A new `setTime` / `play` / `setProject` / `setRole`
-   * interrupts it (returning `ok: false, reason: 'superseded'`).
-   */
-  settleLayers(tSec: number, opts?: { timeoutMs?: number | null }): Promise<SettleResult>;
-  /**
-   * Start / stop of background work (C10 contract section 2 "Background Stage Placement and
-   * Ticks"): background stage is stacked in place with `opacity: 0`; `requestIdleCallback` inside
-   * stage is unreliable, so editor page determines idle state (page visible, parent page rAF
-   * interval not continuously exceeding 500 ms, parent page's own rIC calling back) and sends
-   * start / stop via this RPC. Stage advances frame by frame using `setTimeout(0)`, checking stop
-   * flag between frames; waits while stopped, without dropping work.
-   * Default (omitted) = on (desktop runtime environment).
-   */
-  setBackWork(on: boolean): Promise<{ ok: true }>;
-  /** M7: snapshot generation frame (see `BakeFrameRequest`); only runs on online-build background stage, elsewhere returns `unsupported` */
-  bakeFrame(req: BakeFrameRequest): Promise<BakeFrameReply>;
-  /** M7: stop frame being advanced (stops at frame boundary; in-flight `bakeFrame` returns `cancelled`), clears sequential advance resume point */
-  bakeCancel(): Promise<{ ok: true }>;
-  /**
-   * Online execution of synced user cards and media effect cards (`docs/plan/online-card-exec-contract.md`
-   * sections 2 and 8): editor page sends transpiled bundle (full) to stage. Bundle contains only
-   * transpiled output (`CardBundle` in `src/online/cardRuntime/protocol.ts`), **without any
-   * credentials or tickets**. Stage records it first and executes only when its own execution gate
-   * is open (`online/isolation/execGate.ts`; visual output does not require separate egress
-   * interception); if gate opens late, it executes then; load results are reported back via
-   * `card-states` event. `opts.sound`: this instance starts sound thread simultaneously (stage
-   * instance B; threads follow instances, not roles), results reported back via `sound-state`
-   * event. Desktop runtime environment and same-origin single stage return `{ ok: false }`.
-   */
-  loadUserCards(bundles: unknown[], opts?: { sound?: boolean }): Promise<LoadUserCardsReply>;
-  /**
-   * Audio for synced user cards and media effect cards (contract 3.5): request a sample chunk in
-   * sound thread started on this stage. Request shape see `StageSoundRequest` in
-   * `src/online/cardRuntime/stageSound.ts`. Throws error if there is no sound thread (not started,
-   * gate closed).
-   */
-  synthCardAudio(request: StageSoundRpcRequest): Promise<Float32Array>;
-}
-
-export interface LoadUserCardsReply {
-  ok: boolean;
-  /** When `ok` is false: `unsupported` = document does not execute (desktop, same-origin single stage); `gate` = gate closed (bundle saved, auto-executes when open) */
-  reason?: "unsupported" | "gate";
-}
-
-export interface StageSoundRpcRequest {
-  projectKey: string;
-  project?: unknown;
-  nodeId: string;
-  start: number;
-  count: number;
-  sampleRate: number;
-}
+/** SnapshotCost .. StageSoundRpcRequest live in src/kernel/windowHooks.ts and are re-exported above. */
 
 /** Graphics capability of this stage (contract 4.3): `ok` can run media effect cards; others are insufficiency reasons; `unknown` = not evaluated yet (no media effect cards mounted yet) */
 export type StageGraphCapability = "unknown" | "ok" | "no-webgl2" | "software" | "texture" | "context-lost";
@@ -835,16 +498,7 @@ export interface StageCardsMessage {
  * "this document has seen no ticket", `online/isolation/execGate.ts`). The old approach
  * (non-isolated stage) carries the ticket as before, without `cardExec`.
  */
-export interface StageMediaPolicy {
-  /** Lowest tier: video assets use small size only */
-  smallOnly: boolean;
-  /** Asset gate decoding cap (pixel count of width × height); video assets exceeding it use small size only. Omitted / null = unlimited */
-  decodeMaxPixels?: number | null;
-  /** Asset gate network speed: slow: pull small size first for display, then pull original size to replace */
-  smallFirst?: boolean;
-  remote: { base: string; ticket: string | null } | null;
-  cardExec?: boolean;
-}
+/** StageMediaPolicy lives in src/kernel/windowHooks.ts and is re-exported above. */
 
 export function postStageCards(stamp: number, parentOrigin = "*"): void {
   const msg: StageCardsMessage = { type: "pc-stage-cards", stamp };

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { LOCALES, addRows, getLocale, matchLocale, tr, translate } from "./index.ts";
 
-const table = JSON.parse(fs.readFileSync(new URL("./table.json", import.meta.url), "utf8"));
+const table = JSON.parse(fs.readFileSync(new URL("../../shared/i18n/table.json", import.meta.url), "utf8"));
 const holes = (s) => [...s.matchAll(/\{(\d+)\}/g)].map((m) => m[1]).sort().join(",");
 
 test("matchLocale: Chinese variants, Japanese and English, nothing else", () => {

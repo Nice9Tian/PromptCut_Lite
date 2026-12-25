@@ -11,7 +11,7 @@
  * get_track to fetch it once.
  */
 
-import { readSseStream } from "../editor/io/stt";
+import { readSseStream } from "../../shared/sseStream";
 import type { PerceptionMediaRef } from "./perceptionMedia";
 import { tr } from "../i18n/index.ts";
 

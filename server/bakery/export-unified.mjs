@@ -7,7 +7,7 @@ import { openBakery } from './chrome.mjs';
 import { findFfmpeg, streamPngVideo } from './ffmpeg.mjs';
 import { resolveWorkers } from './shards.mjs';
 import { resumableSink, retryOnBrowserLoss, useBakery } from './browser-loss.mjs';
-import { planShardRanges } from '../../src/render/shardPlan.mjs';
+import { planShardRanges } from '../../shared/render/shardPlan.mjs';
 
 function concatPath(file) {
   return String(file).replace(/\\/g, '/').replace(/'/g, "'\\''");

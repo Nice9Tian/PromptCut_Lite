@@ -389,7 +389,7 @@ try {
 
   // ---------- 5. Verify built-in cards registered as canvas cards card by card
   if (ALL_CARDS) {
-    const table = JSON.parse(await fs.readFile(path.join(ROOT, 'src', 'cards', 'capabilities.json'), 'utf8'));
+    const table = JSON.parse(await fs.readFile(path.join(ROOT, 'shared', 'cards', 'capabilities.json'), 'utf8'));
     const registered = Object.entries(table).filter(([, v]) => v && ['canvas2d', 'webgl'].includes(v.surface)).map(([k]) => k).sort();
     out.registered = registered;
     check(JSON.stringify(registered) === JSON.stringify(['particles', 'particles-*', 'r6-canvas', 'scene-3d']), 'the cards registered as canvas cards in the review table are exactly particles, particles-*, r6-canvas, scene-3d', registered);

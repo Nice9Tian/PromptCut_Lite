@@ -6,7 +6,16 @@ import { useDragPayload } from "../dnd";
 import { HEADER_W_DEFAULT, HEADER_W_MIN, HEADER_W_MAX, type RowSize, DEFAULT_ROW_SIZE, ROW_SIZE_H, timeOfX, xOfTime } from "./utils";
 import type { OverlayItem } from "./overlays";
 import type { DropPlan } from "./dropPlan";
-import type { ReorderState } from "./useReorder";
+
+export interface ReorderState {
+  id: string;
+  from: number;
+  to: number;
+  /** Displacement (px) of the dragged row relative to its original position */
+  dy: number;
+  /** Settling phase after release: the dragged row gets a transition too at this point */
+  settling?: boolean;
+}
 
 interface TimelineContextState {
   pxPerSec: number;

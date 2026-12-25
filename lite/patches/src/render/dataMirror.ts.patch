@@ -1,15 +1,14 @@
 diff --git a/src/render/dataMirror.ts b/src/render/dataMirror.ts
-index f14a997721b7f06cfbee19621c8d3872c5bcd66c..b69484cba78ee474f36ecb4489c89ce31c8e1d1e 100644
+index cfbb3b6fd17dfcd09ca2a676642235447f52df21..c35c4f362e475b9a71b4e07175a88b7ef409a355 100644
 --- a/src/render/dataMirror.ts
 +++ b/src/render/dataMirror.ts
-@@ -1,6 +1,5 @@
+@@ -1,5 +1,4 @@
  import type { Project } from "../kernel/project";
- import { getState, subscribe } from "../store/project";
 -import { onlinePage } from "../online/pageFlag";
  import { changedClips, projectHash, type ProjectPatch } from "./changedClips.mjs";
  
- /**
-@@ -82,8 +81,6 @@ let started = false;
+ export interface DataMirrorStoreReader {
+@@ -101,8 +100,6 @@ let started = false;
   * never push: they view someone else's project, and pushing would overwrite the editor page's copy.
   */
  function isMirrorPage(): boolean {

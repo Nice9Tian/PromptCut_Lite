@@ -1,5 +1,5 @@
 import type { Plugin } from "vite";
-import { LOCALES, translate } from "../src/i18n/index.ts";
+import { LOCALES, translate } from "../shared/i18n/index.ts";
 import { localeMiddleware, useTranslator } from "./i18n.mjs";
 
 /** Runs first, so every later middleware sees the request's language (server/i18n.mjs). */

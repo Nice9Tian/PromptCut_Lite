@@ -152,78 +152,8 @@ const cloneFrame = (frame: VideoFrame): VideoFrame | null => {
   try { return typeof frame.clone === "function" ? frame.clone() : null; } catch { return null; }
 };
 
-export interface StreamRect { x: number; y: number; w: number; h: number }
-
-/** An entry sent from parent page via `setStreamPlanes` (C3: composited from layers with `kind: 'stream'` in ready index) */
-export interface StreamPlaneRequest {
-  /** Length 1 = single-card stream or below-dependent stream (see `plane`); > 1 = group stream (painter's order, last is on top) */
-  clipIds: string[];
-  /**
-   * `"stage"`: this stream with only one card is produced in **stage coordinates** (below-dependent
-   * stream, manifest `kind` is `below`; contract `prerender-products-contract.md` section 5.4).
-   * Its canvas hangs under stage root (same plane type as group streams) instead of wrapper layer:
-   * wrapper layer position, opacity, and emphasis are already rendered into the stream. The stream
-   * contains only the layer modified by the target card (premultiplied color plus opacity), overlaying
-   * the live lower layer on stage like a normal overlay.
-   * Group streams do not need this (more than one member implies stage coordinates).
-   */
-  plane?: "stage";
-  /** Stream key (`key` of that layer in ready index) */
-  key?: string;
-  /** Closed interval of ready **segment numbers** (unit in C3 `stream` table is segment number) */
-  ranges?: Array<[number, number]>;
-  /**
-   * First frame of this stream itself (project frame number): segments run 15 frames each starting
-   * from it. Comes from that layer in ready index (desktop) / that row in layer table (online), both
-   * provided by the planning side per current project. Planes lacking it do not create decoders or
-   * draw (`planesWithinBudget`).
-   */
-  originFrame?: number;
-  /**
-   * Lowest tier: this stream decodes only the first frame of each segment, pasted for every frame in
-   * that segment (see "Lowest tier" in file header).
-   * Attached by parent page based on tier (`src/editor/snapshotFeed.ts`); absent means decoding frame
-   * by frame as usual.
-   */
-  first?: true;
-  /**
-   * Over budget for this tick (determined by parent page using `planesWithinBudget`, stage follows it):
-   * stage does not create decoders or draw for it, fetching only its manifest and positioning a
-   * placeholder using the position rectangle of the segment containing this frame. On online pages,
-   * such planes carry only manifests, not bytes.
-   */
-  over?: true;
-  /**
-   * Online pages (`docs/plan/browser-stream-task.md` item 7): manifest for this stream is brought along
-   * with stream plane by parent page; stage does not fetch it itself.
-   * When attached, bytes for this stream are only retrieved from chunks pushed by parent page
-   * (`PushedStreamSource`), without touching prerender process URLs. Desktop does not attach it and
-   * behaves as before.
-   */
-  manifest?: StreamManifest;
-  /** Chunks pushed with this update (hash → bytes): head files and segments used by manifest not yet held by this stage (calculated by `StreamPlaneSender`) */
-  blocks?: Record<string, ArrayBuffer>;
-}
-
-export interface StreamManifest {
-  streamKey: string;
-  kind: "card" | "group" | "below";
-  plane: "local" | "stage";
-  clipIds: string[];
-  fps: number;
-  segmentFrames: number;
-  /** First frame recorded in manifest (project frame number when stream was produced). For record only: playback conversion uses `originFrame` from stream plane */
-  originFrame?: number | null;
-  bound: StreamRect;
-  tight: StreamRect | null;
-  /** Single-card stream: where wrapper layer box is placed in isolated project (plane coords plus this equal project stage coords); zero for streams produced in stage coordinates */
-  offset?: { x: number; y: number } | null;
-  /** `hash`: present only in manifests pushed by online pages, content hash of head file (bytes looked up in pushed chunks by it) */
-  inits: Record<string, { codec: string; width: number; height: number; rect: StreamRect; hash?: string }>;
-  /** `file`: segment file name on desktop; segment content hash in manifests pushed by online pages (both follow "rename on content change") */
-  /** `box`: position rectangle measured for this segment when producing sparse version (tight box, plane coordinates); omitted if unmeasured. Placeholders follow it */
-  segments: Record<string, { init: string; file: string; stride: number; samples: number; box?: StreamRect | null }>;
-}
+import type { StreamRect, StreamPlaneRequest, StreamManifest } from "../kernel/windowHooks";
+export type { StreamRect, StreamPlaneRequest, StreamManifest };
 
 /* ======================================================================== *
  * fMP4 demuxing

@@ -32,7 +32,7 @@ let REVIEW;
 function reviewTable() {
   if (REVIEW) return REVIEW;
   try {
-    REVIEW = createRequire(import.meta.url)('../src/cards/capabilities.json');
+    REVIEW = createRequire(import.meta.url)('../shared/cards/capabilities.json');
   } catch {
     REVIEW = {};
   }

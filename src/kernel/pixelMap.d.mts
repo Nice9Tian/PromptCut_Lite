@@ -1,33 +1,6 @@
 import type { FilterOp } from "./filters.d.mts";
-
-export type PixelMapStage = "origin" | "after_filters";
-export type PixelMapMode = "continuous" | "discrete";
-export type PixelMapTarget =
-  | { kind: "media"; mediaId: string; stage: PixelMapStage; filterId?: string }
-  | { kind: "color"; value: string }
-  | { kind: "transparent" }
-  | { kind: "expr"; r: string | number; g: string | number; b: string | number; a?: string | number };
-export interface PixelMapDef {
-  id: string;
-  name: string;
-  description?: string;
-  source: { mediaId?: string; stage: PixelMapStage; filterId?: string };
-  where: string;
-  to: PixelMapTarget;
-  mode: PixelMapMode;
-  colorSequence?: { from: string[]; to: string[]; mode: PixelMapMode };
-  createdBy?: "agent" | "user";
-  createdAt?: number;
-}
-export interface ClipPixelMap {
-  id: string;
-  params?: Record<string, number>;
-  /**
-   * Disabled: attachment and per-clip params are retained, but inactive on this clip. Gate is in
-   * `pixelMapOfClip`.
-   */
-  off?: boolean;
-}
+import type { PixelMapStage, PixelMapMode, PixelMapTarget, PixelMapDef, ClipPixelMap } from "../../shared/kernel/projectTypes.ts";
+export type { PixelMapStage, PixelMapMode, PixelMapTarget, PixelMapDef, ClipPixelMap };
 /** Pixel map definition attached to clip; returns null if not attached, deleted, or disabled on this clip */
 export function pixelMapOfClip(
   project: { pixelMaps?: PixelMapDef[] },

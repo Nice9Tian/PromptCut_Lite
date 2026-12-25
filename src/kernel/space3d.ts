@@ -43,6 +43,8 @@
  */
 
 import { resolveFrameSize } from "./frameSize.mjs";
+import type { StageSize, WorldPoint } from "../../shared/kernel/geomTypes.ts";
+export type { StageSize, WorldPoint };
 
 /** Default perspective strength. 40° is steady; 50° is pronounced; 30° is close to orthographic */
 export const DEFAULT_FOV_DEG = 40;
@@ -54,10 +56,7 @@ export const DEFAULT_FOV_DEG = 40;
 export const MIN_FOV_DEG = 5;
 export const MAX_FOV_DEG = 120;
 
-export interface StageSize {
-  width: number;
-  height: number;
-}
+/** StageSize is defined in shared/kernel/geomTypes.ts and re-exported above. */
 
 export interface Camera3D {
   /** Field of view (degrees), vertical */
@@ -125,7 +124,7 @@ export interface StagePoint {
   z?: number;
 }
 
-export type WorldPoint = [number, number, number];
+/** WorldPoint is defined in shared/kernel/geomTypes.ts and re-exported above. */
 
 /**
  * Normalize `-0`.

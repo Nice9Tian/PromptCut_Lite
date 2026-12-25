@@ -1,8 +1,8 @@
 diff --git a/src/editor/io/mediaUpload.ts b/src/editor/io/mediaUpload.ts
-index 92b9aa3a6240bae4cb20a31ffe31fd662319d6f5..4f0d6b84e96d60cf86706a88631a5d334bf1d2f2 100644
+index 770376ce084400078cae42e6ed975b85bf761876..357943ccb67ea10a575809767999310979fc69ea 100644
 --- a/src/editor/io/mediaUpload.ts
 +++ b/src/editor/io/mediaUpload.ts
-@@ -3,23 +3,9 @@ import type { MediaAsset } from "../../kernel/project";
+@@ -3,25 +3,11 @@ import type { MediaAsset } from "../../kernel/project";
  import { isViewOnly } from "./viewOnly";
  import { confirmedMissing, MISSING_NAME_MARK, hasMissingMark, withoutMissingMark } from "../../audio/missingMaterialRecord";
  import { publishMissingMaterials, type MissingMaterialNotice } from "./missingMaterialBus";
@@ -12,6 +12,8 @@ index 92b9aa3a6240bae4cb20a31ffe31fd662319d6f5..4f0d6b84e96d60cf86706a88631a5d33
 -import { onlinePage } from "../../online/pageFlag";
  import { classifyFileDetailed } from "./mediaKinds";
  import { tr } from "../../i18n/index.ts";
+ import type { UploadedMedia } from "../../../shared/uploadedMedia";
+ export type { UploadedMedia };
  
 -/**
 - * Compile-time constant of the online build (usage and rationale in "online build pruning" of
@@ -26,7 +28,7 @@ index 92b9aa3a6240bae4cb20a31ffe31fd662319d6f5..4f0d6b84e96d60cf86706a88631a5d33
  /**
   * Import = ingest first, then reference (A1).
   *
-@@ -69,99 +55,10 @@ function tiersOf(data: { tiers?: { original?: unknown; small?: unknown }; small?
+@@ -51,99 +37,10 @@ function tiersOf(data: { tiers?: { original?: unknown; small?: unknown }; small?
    };
  }
  
@@ -126,7 +128,7 @@ index 92b9aa3a6240bae4cb20a31ffe31fd662319d6f5..4f0d6b84e96d60cf86706a88631a5d33
    try {
      // tiers=1: for video the server does the faststart check (remux in the same container if missing) and
      // generates the small variant in the background (C6.6)
-@@ -223,7 +120,6 @@ const HTML_TYPE = new RegExp("text/html", "i");
+@@ -205,7 +102,6 @@ const HTML_TYPE = new RegExp("text/html", "i");
  
  /** Same as adoptServerMedia, with an extra verdict: when nothing is obtained, it tells "does not exist" from "cannot tell" */
  export async function adoptServerMediaVerdict(filePath: string): Promise<{ up: UploadedMedia | null; verdict: MediaVerdict }> {
@@ -134,7 +136,7 @@ index 92b9aa3a6240bae4cb20a31ffe31fd662319d6f5..4f0d6b84e96d60cf86706a88631a5d33
    try {
      const res = await fetch(`/api/media/adopt?path=${encodeURIComponent(filePath)}&tiers=1`, { method: "POST" });
      if (!res.ok) {
-@@ -304,7 +200,6 @@ const watching = new Set<string>();
+@@ -286,7 +182,6 @@ const watching = new Set<string>();
   * there is no small variant yet").
   */
  export function watchSmallTier(mediaId: string, original: string): void {
@@ -142,7 +144,7 @@ index 92b9aa3a6240bae4cb20a31ffe31fd662319d6f5..4f0d6b84e96d60cf86706a88631a5d33
    const key = `${mediaId}:${original}`;
    if (watching.has(key)) return;
    watching.add(key);
-@@ -347,7 +242,7 @@ const backfillAsked = new Set<string>();
+@@ -329,7 +224,7 @@ const backfillAsked = new Set<string>();
   * Returns how many were asked this time.
   */
  export async function backfillSmallTiers(project = getState().project): Promise<number> {
@@ -151,7 +153,7 @@ index 92b9aa3a6240bae4cb20a31ffe31fd662319d6f5..4f0d6b84e96d60cf86706a88631a5d33
    const want: { mediaId: string; hash: string; name: string }[] = [];
    for (const m of project.media ?? []) {
      // Those already judged "confirmed missing" are not asked: the content store does not have them, so no small variant can be made
-@@ -395,7 +290,6 @@ function writeSmallTier(mediaId: string, original: string, small: string): void
+@@ -377,7 +272,6 @@ function writeSmallTier(mediaId: string, original: string, small: string): void
   * (those whose hash was filled in while hosted in the cloud enter the upload queue, see `sync/backfillUpload.ts`).
   */
  export function startTierBackfill(hooks: BackfillHooks = {}): () => void {
@@ -159,7 +161,7 @@ index 92b9aa3a6240bae4cb20a31ffe31fd662319d6f5..4f0d6b84e96d60cf86706a88631a5d33
    const myImportHook = hooks.afterImport ?? null;
    importHook = myImportHook;
    const background = async () => {
-@@ -425,15 +319,9 @@ export function startTierBackfill(hooks: BackfillHooks = {}): () => void {
+@@ -407,15 +301,9 @@ export function startTierBackfill(hooks: BackfillHooks = {}): () => void {
    };
    const unsub = subscribe(check);
    check();
@@ -176,7 +178,7 @@ index 92b9aa3a6240bae4cb20a31ffe31fd662319d6f5..4f0d6b84e96d60cf86706a88631a5d33
  /** Which project is loaded at this moment (`loadProject` adds one each time); the background check spans several requests, and uses this on return to see whether the project changed */
  const loadMark = () => ({ token: getState().projectLoadToken, id: getState().project.id });
  const sameLoad = (mark: ReturnType<typeof loadMark>) => getState().projectLoadToken === mark.token && getState().project.id === mark.id;
-@@ -597,7 +485,7 @@ const ingestBackgroundFailed = new Set<string>();
+@@ -579,7 +467,7 @@ const ingestBackgroundFailed = new Set<string>();
   */
  export async function ingestUnhashedMedia(opts: { background?: boolean; markMissing?: boolean; allowed?: () => boolean } = {}): Promise<IngestResult> {
    const out: IngestResult = { ingested: [], failed: [] };
@@ -185,7 +187,7 @@ index 92b9aa3a6240bae4cb20a31ffe31fd662319d6f5..4f0d6b84e96d60cf86706a88631a5d33
    // The project may have changed while waiting for requests: before judging missing again, check whether it is still allowed (`allowed`), and never write across projects
    const mark = loadMark();
    const mayMark = () => !!opts.markMissing && sameLoad(mark) && (opts.allowed?.() ?? true);
-@@ -678,7 +566,7 @@ const hashPresent = new Set<string>();
+@@ -660,7 +548,7 @@ const hashPresent = new Set<string>();
   */
  export async function checkHashedMedia(opts: { allowed?: () => boolean } = {}): Promise<{ missing: string[]; restored: string[] }> {
    const out = { missing: [] as string[], restored: [] as string[] };

@@ -1,7 +1,7 @@
 // Raw module text is used only for cache identity.  We follow each card's own
 // static relative imports, rather than hashing the whole card catalog.
 const EXTENSIONS = ['.ts', '.tsx', '.mjs', '.js', '.css'];
-const imports = text => [...text.matchAll(/(?:import\s*(?:[^'"()]*?\s+from\s*)?|import\s*)["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)].map(m => m[1] || m[2]);
+const imports = text => [...text.matchAll(/(?:(?:import|export)\s*(?:[^'"()]*?\s+from\s*)?|import\s*)["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)].map(m => m[1] || m[2]);
 const resolve = (from, specifier, files) => {
   if (!specifier.startsWith('.')) return null;
   const base = new URL(specifier, `file://${from}`).pathname;

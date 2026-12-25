@@ -7,6 +7,9 @@
 // not re-exported from here.
 export type { EditorState } from "./core";
 export { getState, subscribe, useStore, StoreHold, planPlacement, onLocalCommit, setProjectLoader, withMerge } from "./core";
+import { getState, subscribe } from "./core";
+import { bindDataMirrorStore } from "../render/dataMirror";
+bindDataMirrorStore({ getState, subscribe });
 
 import { coreActions } from "./actions/coreActions";
 import { projectMeta } from "./actions/projectMeta";

@@ -46,14 +46,14 @@ declare global {
      * Export page / prerender snapshot page: the export surface of entity geometry (see render/solid.ts), for
      * page.evaluate on the puppeteer side
      */
-    __pcSolid?: import('../render/solid').SolidApi;
+    __pcSolid?: import('./windowHooks').SolidApi;
     /** Export page: the entity box of the canvas (canvas pixel coordinates), same as __pcSolid.canvasPaintedBox */
-    __pcCanvasBox?: import('../render/solid').SolidApi['canvasPaintedBox'];
+    __pcCanvasBox?: import('./windowHooks').SolidApi['canvasPaintedBox'];
     /**
      * Stage page: RPC method table (the parent page goes through postMessage; this is attached only for test
      * pages / puppeteer to call directly)
      */
-    __pcStage?: import('../render/stageRpc').StageRpcApi;
+    __pcStage?: import('./windowHooks').StageRpcApi;
     /**
      * Stage page: the K2 dispatch table accepted by `setPlan` (sets backfilled) + per-card records
      * from K1, with the shape of `StagePlan` from `src/render/wirePlan.ts` (written as `unknown` here
@@ -85,7 +85,7 @@ declare global {
     __pcLoadProject?: (raw: unknown, options?: { deferCards?: boolean }) => Promise<void>;
     /** Restrict a sparse render to target-frame cards and seek before mounting. */
     __pcSetFrameWindow?: (clipIds: string[] | null, startTime: number, directTime?: number) => void;
-    __pcPlanFrameWindow?: (frames: number[], fps: number) => import('../render/frameWindow.mjs').FrameWindow;
+    __pcPlanFrameWindow?: (frames: number[], fps: number) => import('../../shared/render/frameWindow.mjs').FrameWindow;
     /** Parallel export: every card clip with its frame mode, for choosing safe shard cuts. */
     __pcClipFrameModes?: () => { id: string; start: number; end: number; mode: string | undefined }[];
     /** Export: remove media layer src (load no media while advancing animations) */
@@ -95,7 +95,7 @@ declare global {
     /** Export: drain pending macrotasks until the DOM stops changing (see render/snapshotSettle.ts) */
     __bfSettle?: () => Promise<void>;
     /** Export / stage: generate a self-contained HTML snapshot of [data-pc-scene] at this moment (see render/createSnapshot.ts) */
-    __pcCreateSnapshot?: () => import('../render/createSnapshot').SceneSnapshot;
+    __pcCreateSnapshot?: () => import('./windowHooks').SceneSnapshot;
   }
 }
 

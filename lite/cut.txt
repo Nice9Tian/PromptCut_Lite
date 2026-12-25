@@ -230,6 +230,12 @@ server/vite-plugin-hosted-gate.ts
 server/vite-plugin-lan-open.ts
 server/vite-plugin-online-prune.ts
 server/web/hosted/
+shared/auth/
+shared/lan-open.d.mts
+shared/lan-open.mjs
+shared/recovery/
+shared/stagePolicy.d.mts
+shared/stagePolicy.mjs
 src/ai/extensions.test.mjs
 src/ai/extensions.ts
 src/ai/extensionsBrowser.test.mjs
@@ -280,6 +286,7 @@ src/editor/sync/SharedDialogs.tsx
 src/editor/sync/UpdateNotice.tsx
 src/editor/sync/accountCardSync.test.mjs
 src/editor/sync/accountCardSync.ts
+src/editor/sync/accountCloudClient.ts
 src/editor/sync/accountExtensions.test.mjs
 src/editor/sync/accountExtensions.ts
 src/editor/sync/accountLinkLife.test.mjs
@@ -320,6 +327,7 @@ src/editor/sync/renderNodeHandoff.test.mjs
 src/editor/sync/renderNodeHandoff.ts
 src/editor/sync/sha256.ts
 src/editor/sync/sharedApi.ts
+src/editor/sync/syncTypes.ts
 src/editor/sync/updateNotice.css
 src/editor/sync/useImportOffline.ts
 src/export/

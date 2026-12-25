@@ -72,6 +72,8 @@ export function frameCode(root) {
       else if (/\.(tsx?|mjs|css|json)$/.test(item.name)) { hash.update(rel); hash.update(textOf(file)); }
     }
   }
+  const sharedDir = path.join(root, 'shared');
+  if (fs.existsSync(sharedDir)) walk(sharedDir);
   walk(path.join(root, 'src'));
   hashFiles(hash, root, [...CAPTURE_FILES, 'server/frame-pipeline.mjs', 'server/frame-identity.mjs']);
   const value = hash.digest('hex'); fingerprints.set(root, value); return value;

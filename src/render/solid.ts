@@ -16,27 +16,10 @@
 import { canvasBox, canvasPixels, type CanvasPixels } from "./contentBox";
 import { isPlaceholderNode } from "./placeholderHost.ts";
 import { PLACEHOLDER_ATTR } from "./placeholder/contract.ts";
+import type { StageRect, StageHit, PaintedBox, SceneRoot, RectWithBounds, RectsWithBoundsOptions, SolidApi } from "../kernel/windowHooks";
 
 export { canvasBox };
-
-export interface StageRect {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-export interface StageHit extends StageRect {
-  clipId: string;
-}
-export interface PaintedBox {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-/** Root: scene div with `data-pc-scene` */
-export type SceneRoot = Element;
+export type { StageRect, StageHit, PaintedBox, SceneRoot, RectWithBounds, RectsWithBoundsOptions, SolidApi };
 
 /** Position of stage top-left corner in document, converting element bounding box to stage coordinates */
 export function stageOrigin(root: SceneRoot): DOMRect | null {
@@ -288,24 +271,7 @@ export function rects(root: SceneRoot): { clipId: string; left: number; top: num
   return result;
 }
 
-export interface RectWithBounds {
-  clipId: string;
-  /** Wrapper layer bounding box */
-  rect: StageRect;
-  /** Entity bounds; null when unmeasurable */
-  bounds: StageRect | null;
-}
-
-export interface RectsWithBoundsOptions {
-  /**
-   * Which clips have their canvas read for pixels: 'none' reads none (uses `data-pc-painted-box` or
-   * element rectangles), 'selected' reads only those in `clipIds` (heartbeat: selection outline does
-   * not fall back to the full canvas), 'all' reads all (that single user click).
-   */
-  pixels: "none" | "selected" | "all";
-  /** Selected set when 'selected'; if provided for 'all' / 'none', returns only these clips */
-  clipIds?: string[];
-}
+/** RectWithBounds and RectsWithBoundsOptions live in src/kernel/windowHooks.ts and are re-exported above. */
 
 /**
  * Returns wrapper layer bounding boxes + entity bounds for all active clips in a single round-trip
@@ -328,5 +294,4 @@ export function rectsWithBounds(root: SceneRoot, opts: RectsWithBoundsOptions = 
  * Export surface for puppeteer-side `page.evaluate` on export and prerender snapshot pages
  * (not used internally by the page).
  */
-export const solidApi = { isSolid, bounds, rects, hitTest, stageOrigin, canvasBox, canvasPaintedBox, rectsWithBounds };
-export type SolidApi = typeof solidApi;
+export const solidApi = { isSolid, bounds, rects, hitTest, stageOrigin, canvasBox, canvasPaintedBox, rectsWithBounds } satisfies SolidApi;

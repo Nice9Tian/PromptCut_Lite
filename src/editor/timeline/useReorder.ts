@@ -1,23 +1,6 @@
 import { actions, getState } from "../../store/project";
-import { useTimelineContext } from "./TimelineContext";
-
-/**
- * Track reordering. While dragging a row header:
- * - the dragged row follows the pointer (no transition, so it feels "stuck to the hand")
- * - the rows making way shift by trackH, with a transition → this is the "early preview + sliding animation"
- * - on release, the dragged row first slides to the target slot and then commits, avoiding a flash when it lands
- *
- * The row header and the track row use the same offset (useRowOffset), so the whole track moves together.
- */
-export interface ReorderState {
-  id: string;
-  from: number;
-  to: number;
-  /** Displacement (px) of the dragged row relative to its original position */
-  dy: number;
-  /** Settling phase after release: the dragged row gets a transition too at this point */
-  settling?: boolean;
-}
+import { useTimelineContext, type ReorderState } from "./TimelineContext";
+export type { ReorderState };
 
 /** Duration (ms) of the settle animation after release */
 export const SETTLE_MS = 140;

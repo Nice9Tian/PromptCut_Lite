@@ -33,6 +33,35 @@ import { getState, subscribe } from "../../store/project";
 import {
   TIERS_KNOWN_LOCAL, TIERS_KNOWN_REMOTE, missingOriginals, originalHashOf, prefetchOrder, smallHashOf, type MissingOriginal,
 } from "../../render/mediaTier";
+import {
+  getDocLink,
+  setDocLink,
+  docRequest,
+  hasDocLink,
+  getRemoteAssets,
+  setRemoteAssetsState,
+  remoteAssetBase,
+  remoteAccountProjectId,
+  remoteAssetTicketInfo,
+  remoteAssetTicket,
+  subscribeRemoteAssets,
+  notifyRemoteAssets,
+  assetAuthHeaders,
+  clearRemoteAssetListenersForTest,
+  type LinkLike,
+  type RemoteAssets,
+} from "../../render/remoteAssetState";
+export {
+  docRequest,
+  hasDocLink,
+  remoteAssetBase,
+  remoteAccountProjectId,
+  remoteAssetTicketInfo,
+  remoteAssetTicket,
+  subscribeRemoteAssets,
+  assetAuthHeaders,
+  type RemoteAssets,
+};
 import { tr } from "../../i18n/index.ts";
 
 /** Polling interval (A1: every 2 seconds) */
@@ -45,14 +74,7 @@ const POLL_CONCURRENCY = 4;
 /** Validity period of an asset ticket (`TICKET_TTL.asset` in `server/auth/protocol.mjs`); renewed when 1/3 remains */
 const ASSET_TICKET_TTL_MS = 15 * 60_000;
 
-export interface RemoteAssets {
-  /** API base URL of the remote asset service, of the form `http://<ip>:<port>/api/asset` */
-  base: string;
-  /** Account cache identity is project scoped even when the public base is shared. */
-  accountProjectId?: string;
-  /** Get a read-only asset ticket; returns null if none is available (then it is omitted, and the asset service replies 401) */
-  ticket?: (() => Promise<string | null>) & { info?: (opts?: { force?: boolean }) => Promise<{ ticket: string; exp: number } | null> };
-}
+/** RemoteAssets lives in src/render/remoteAssetState.ts and is re-exported above. */
 
 const LOCAL_BASE = "/api/asset";
 
@@ -74,19 +96,10 @@ export function setNoEditorProcess(on: boolean): void {
  * content store's manifest, and needs `content.get` on this connection (the online implementation in
  * `src/render/snapshotSource.ts` uses it via `docRequest`).
  */
-let docLink: LinkLike | null = null;
 let sharedAssetContext: { link: LinkLike; docBase: string; online: boolean; fallback: string | null } | null = null;
 let discoveryTimer: ReturnType<typeof setTimeout> | null = null;
 let discoveryGeneration = 0;
-export function docRequest(msg: Record<string, unknown>, timeoutMs?: number): Promise<Record<string, unknown>> {
-  if (!docLink) return Promise.reject(new Error(tr("Not connected to the document service")));
-  return docLink.request(msg, timeoutMs);
-}
-export function hasDocLink(): boolean {
-  return !!docLink;
-}
 
-let remote: RemoteAssets | null = null;
 /** Hashes that have fully arrived on the current asset service (cleared when the asset service changes) */
 let complete = new Set<string>();
 let known = false;
@@ -95,7 +108,7 @@ let serviceGen = 0;
 const listeners = new Set<() => void>();
 
 function publish() {
-  const next = known ? [remote ? TIERS_KNOWN_REMOTE : TIERS_KNOWN_LOCAL, ...[...complete].sort()] : [];
+  const next = known ? [getRemoteAssets() ? TIERS_KNOWN_REMOTE : TIERS_KNOWN_LOCAL, ...[...complete].sort()] : [];
   if (next.length === snapshot.length && next.every((h, i) => h === snapshot[i])) return;
   snapshot = next;
   for (const l of [...listeners]) l();
@@ -115,67 +128,14 @@ export function useTierHashes(): readonly string[] {
   return useSyncExternalStore(subscribeTierHashes, tierHashes, tierHashes);
 }
 
-/** Whether the current connection is a remote asset service (base URL); null for local */
-export function remoteAssetBase(): string | null {
-  return remote?.base ?? null;
-}
-
-/**
- * Whether the current remote asset service belongs to an account cloud project (if so, returns that project
- * id; otherwise null). An account project's asset ticket is issued by the account session
- * (`enterAccountProject` in `syncManager.ts`); read and write use the same ticket, and permissions follow
- * the member; the old `auth.ticket` is rejected on an account connection, so places that need to write
- * assets use `remoteAssetTicketInfo` instead.
- */
-export function remoteAccountProjectId(): string | null {
-  return remote?.accountProjectId ?? null;
-}
-
-/**
- * The current remote asset service's read-only ticket together with its expiry time (C10 contract section 12:
- * `fetchTicket` for ticket renewal during frame-by-frame export, `src/export/ticketRenewal.ts`).
- * `force`: get a new one regardless of how long the current one has left. Null for the local asset service,
- * or if none is available.
- */
-export async function remoteAssetTicketInfo(force = false): Promise<{ ticket: string; exp: number } | null> {
-  const info = remote?.ticket?.info;
-  if (!info) return null;
-  try { return await info({ force }); } catch { return null; }
-}
-
-/** The current remote asset service's read-only ticket (for the online page's `<video>` query string and for fetching prerendered small-size output; c10a sections 8 and 9); null for local */
-export async function remoteAssetTicket(): Promise<string | null> {
-  if (!remote?.ticket) return null;
-  try { return (await remote.ticket()) || null; } catch { return null; }
-}
-
-const remoteListeners = new Set<() => void>();
-/** Notified when the remote asset service changes (entering / leaving a shared project); returns an unsubscribe function */
-export function subscribeRemoteAssets(cb: () => void): () => void {
-  remoteListeners.add(cb);
-  return () => { remoteListeners.delete(cb); };
-}
-
-/** Request headers carrying the current asset ticket (`Authorization: Bearer`); an empty object for the local asset service */
-export async function assetAuthHeaders(): Promise<Record<string, string>> {
-  return authHeaders();
-}
-
-async function authHeaders(): Promise<Record<string, string>> {
-  if (!remote?.ticket) return {};
-  try {
-    const t = await remote.ticket();
-    return t ? { Authorization: `Bearer ${t}` } : {};
-  } catch {
-    return {};
-  }
-}
+const authHeaders = assetAuthHeaders;
 
 let pushedTicket: string | null = null;
 /** Tell the local editor process (on-demand fetch and prefetch depend on it); online browser mode has no local editor, so failure is ignored */
 async function pushRemoteToEditor(): Promise<void> {
   if (noEditorProcess) return;
   try {
+    const remote = getRemoteAssets();
     if (!remote) {
       pushedTicket = null;
       await fetch("/api/media/remote", { method: "DELETE" });
@@ -194,18 +154,19 @@ async function pushRemoteToEditor(): Promise<void> {
  */
 export function setRemoteAssets(next: RemoteAssets | null): void {
   const base = next ? next.base.replace(/\/+$/, "") : null;
-  if ((remote?.base ?? null) === base && remote?.accountProjectId === next?.accountProjectId) {
-    if (next && remote) remote.ticket = next.ticket;
+  const cur = getRemoteAssets();
+  if ((cur?.base ?? null) === base && cur?.accountProjectId === next?.accountProjectId) {
+    if (next && cur) cur.ticket = next.ticket;
     return;
   }
-  remote = next ? { ...next, base: base! } : null;
+  setRemoteAssetsState(next ? { ...next, base: base! } : null);
   serviceGen++;
   setRemoteDown(false);
   complete = new Set();
   known = false;
   publish();
   lastPrefetchKey = "";
-  for (const l of [...remoteListeners]) { try { l(); } catch { /* A broken subscriber does not affect the others */ } }
+  notifyRemoteAssets();
   void pushRemoteToEditor().then(() => { kick(); });
 }
 
@@ -214,6 +175,7 @@ export function setRemoteAssets(next: RemoteAssets | null): void {
  * not fully arrived.
  */
 export async function askComplete(hashes: readonly string[]): Promise<Set<string>> {
+  const remote = getRemoteAssets();
   const base = remote?.base ?? LOCAL_BASE;
   const gen = serviceGen;
   const headers = await authHeaders();
@@ -253,7 +215,7 @@ function setRemoteDown(down: boolean): void {
 }
 /** The latest round of asking the remote asset service got no response at all (a network error, not 4xx/5xx). Gives false for the local asset service or if not asked yet */
 export function remoteAssetsDown(): boolean {
-  return !!remote && remoteDown;
+  return !!getRemoteAssets() && remoteDown;
 }
 export function subscribeRemoteAssetsHealth(cb: () => void): () => void {
   healthListeners.add(cb);
@@ -276,7 +238,7 @@ export function hashesToAsk(project: Pick<Project, "media">, done: ReadonlySet<s
 /** Run one polling round (also called directly before export and after switching asset services) */
 export async function pollOnce(project: Pick<Project, "media"> = getState().project): Promise<void> {
   // The online page has no local asset service: if the remote asset service is not connected yet, do not ask
-  if (noEditorProcess && !remote) return;
+  if (noEditorProcess && !getRemoteAssets()) return;
   const gen = serviceGen;
   const ask = hashesToAsk(project, complete);
   /*
@@ -285,7 +247,7 @@ export async function pollOnce(project: Pick<Project, "media"> = getState().proj
    * that has already fully arrived (a tiny reconciliation request), solely for the top bar's "Cannot reach
    * asset service".
    */
-  if (!ask.length && noEditorProcess && remote && ++idleRounds % HEALTH_EVERY === 0) {
+  if (!ask.length && noEditorProcess && getRemoteAssets() && ++idleRounds % HEALTH_EVERY === 0) {
     const probe = (project.media ?? []).map(originalHashOf).find(Boolean);
     if (probe) ask.push(probe);
   }
@@ -300,6 +262,7 @@ export async function pollOnce(project: Pick<Project, "media"> = getState().proj
 
 let lastPrefetchKey = "";
 async function maybePrefetch(project: Project): Promise<void> {
+  const remote = getRemoteAssets();
   if (!remote || noEditorProcess) return;
   const items = prefetchOrder(project);
   const key = `${remote.base}|${items.map((i) => i.hash).join(",")}`;
@@ -329,7 +292,7 @@ async function loop() {
   try {
     const project = getState().project;
     // The ticket was renewed: replace the editor process's copy too (it uses this ticket for on-demand fetch)
-    if (remote?.ticket) {
+    if (getRemoteAssets()?.ticket) {
       const auth = await authHeaders();
       const t = auth.Authorization ? auth.Authorization.slice("Bearer ".length) : null;
       if (t && t !== pushedTicket) await pushRemoteToEditor();
@@ -395,9 +358,7 @@ export function exportGateNow(project: Project): MissingOriginal[] | null {
 
 /* ---------------- Shared project ---------------- */
 
-interface LinkLike {
-  request(msg: Record<string, unknown>, timeoutMs?: number): Promise<Record<string, unknown>>;
-}
+/** LinkLike lives in src/render/remoteAssetState.ts. */
 
 /**
  * Get a read-only asset ticket via `auth.ticket`, and replace it with a new one when 1/3 of the validity
@@ -507,7 +468,7 @@ export async function connectSharedAssets(link: LinkLike, docBase: string, { onl
   if (account) {
     discoveryGeneration++;
     if (discoveryTimer !== null) clearTimeout(discoveryTimer);
-    discoveryTimer = null; sharedAssetContext = null; docLink = link;
+    discoveryTimer = null; sharedAssetContext = null; setDocLink(link);
     setRemoteAssets({ base: account.base, accountProjectId: account.projectId, ticket: account.ticket });
     stopUploadTarget?.();
     stopUploadTarget = startUploadTarget(link, account.base, { accountTicket: account.ticket.info });
@@ -517,25 +478,26 @@ export async function connectSharedAssets(link: LinkLike, docBase: string, { onl
   // Called again after the same connection reconnects (re-subscribe and register): an asset service
   // that was already picked does not fall back to local because of one failure, and picking the same
   // one again does not reset it
-  const again = docLink === link && remote !== null;
+  const again = getDocLink() === link && getRemoteAssets() !== null;
   let failed = false;
   const generation = ++discoveryGeneration;
   if (discoveryTimer !== null) clearTimeout(discoveryTimer);
   discoveryTimer = null;
   sharedAssetContext = { link, docBase, online, fallback };
-  docLink = link;
+  setDocLink(link);
   try {
     const r = await link.request({ type: "service.watch", kinds: ["asset"] });
     base = pickAssetEndpoint(r.endpoints, docBase, typeof location === "undefined" ? "" : location.host, { online });
   } catch { failed = true; /* Registry lookup failed: use the fallback, or stay local if there is none */ }
   base = relayAssetBase(docBase, fallback) ?? withFallback(base, fallback, online);
-  if (generation !== discoveryGeneration || docLink !== link) return null;
-  if (again && remote && (failed || base === remote.base)) {
+  if (generation !== discoveryGeneration || getDocLink() !== link) return null;
+  const curRemote = getRemoteAssets();
+  if (again && curRemote && (failed || base === curRemote.base)) {
     if (failed) discoveryTimer = setTimeout(() => {
       discoveryTimer = null;
-      if (docLink === link) void connectSharedAssets(link, docBase, { online, fallback });
+      if (getDocLink() === link) void connectSharedAssets(link, docBase, { online, fallback });
     }, 2000);
-    return remote.base;
+    return curRemote.base;
   }
   setRemoteAssets(base ? { base, ticket: assetTicketSource(link) } : null);
   stopUploadTarget?.();
@@ -544,7 +506,7 @@ export async function connectSharedAssets(link: LinkLike, docBase: string, { onl
   // or the service has not appeared yet.
   if (online && !base) discoveryTimer = setTimeout(() => {
     discoveryTimer = null;
-    if (docLink === link) void connectSharedAssets(link, docBase, { online, fallback });
+    if (getDocLink() === link) void connectSharedAssets(link, docBase, { online, fallback });
   }, 2000);
   return base;
 }
@@ -553,9 +515,9 @@ export async function connectSharedAssets(link: LinkLike, docBase: string, { onl
  * registers late can still be picked up. */
 export function receiveSharedAssetEndpoints(endpoints: unknown): void {
   const ctx = sharedAssetContext;
-  if (!ctx || docLink !== ctx.link) return;
+  if (!ctx || getDocLink() !== ctx.link) return;
   const base = relayAssetBase(ctx.docBase, ctx.fallback) ?? withFallback(pickAssetEndpoint(endpoints, ctx.docBase, typeof location === "undefined" ? "" : location.host, { online: ctx.online }), ctx.fallback, ctx.online);
-  if ((remote?.base ?? null) === base) return;
+  if ((getRemoteAssets()?.base ?? null) === base) return;
   discoveryGeneration++;
   if (discoveryTimer !== null) clearTimeout(discoveryTimer);
   discoveryTimer = null;
@@ -564,7 +526,7 @@ export function receiveSharedAssetEndpoints(endpoints: unknown): void {
   stopUploadTarget = startUploadTarget(ctx.link, base);
   if (ctx.online && !base) discoveryTimer = setTimeout(() => {
     discoveryTimer = null;
-    if (docLink === ctx.link) void connectSharedAssets(ctx.link, ctx.docBase, { online: true, fallback: ctx.fallback });
+    if (getDocLink() === ctx.link) void connectSharedAssets(ctx.link, ctx.docBase, { online: true, fallback: ctx.fallback });
   }, 2000);
 }
 
@@ -574,7 +536,7 @@ export function disconnectSharedAssets(): void {
   if (discoveryTimer !== null) clearTimeout(discoveryTimer);
   discoveryTimer = null;
   sharedAssetContext = null;
-  docLink = null;
+  setDocLink(null);
   setRemoteAssets(null);
   stopUploadTarget?.();
   stopUploadTarget = startUploadTarget(null, null);
@@ -901,7 +863,7 @@ export function uploadTargetReadyForTest(): string | null {
 
 /** Observation hook for probes and unit tests */
 export function assetTiersDebug() {
-  return { remote: remote?.base ?? null, known, complete: [...complete].sort(), snapshot: [...snapshot] };
+  return { remote: getRemoteAssets()?.base ?? null, known, complete: [...complete].sort(), snapshot: [...snapshot] };
 }
 
 /** For unit tests */
@@ -913,7 +875,7 @@ export function resetAssetTiersForTest(): void {
   deferredFlushing = false;
   uploadTargetReadyBase = null;
   uploadTargetWaiters.clear();
-  remote = null;
+  setRemoteAssetsState(null);
   complete = new Set();
   known = false;
   snapshot = [];
@@ -923,6 +885,6 @@ export function resetAssetTiersForTest(): void {
   stopUploadTarget?.();
   stopUploadTarget = null;
   noEditorProcess = false;
-  docLink = null;
-  remoteListeners.clear();
+  setDocLink(null);
+  clearRemoteAssetListenersForTest();
 }

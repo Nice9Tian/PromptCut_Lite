@@ -1,37 +1,8 @@
+import type { TypingKeyType, TypingScheduleOptions, TypingEvent, TypingSchedule } from "../../shared/kernel/projectTypes.ts";
+export type { TypingKeyType, TypingScheduleOptions, TypingEvent, TypingSchedule };
 /** Shared visual/audio typing clock. Times are local milliseconds, never wall-clock time. */
 export const TYPING_SCHEDULE_VERSION = "promptcut-typing-v1";
 export const MAX_TYPING_GRAPHEMES = 10_000;
-export type TypingKeyType = "key" | "punctuation" | "space" | "newline";
-
-export interface TypingScheduleOptions {
-  text: string;
-  /** Milliseconds per visible grapheme. The first character appears after one interval. */
-  duration?: number;
-  delayMs?: number;
-  punctuationPauseMs?: number;
-  newlinePauseMs?: number;
-  jitterMs?: number;
-  seed?: number;
-  punctuationSound?: boolean;
-  whitespaceSound?: boolean;
-  /** Additional pause after a grapheme, indexed from zero. */
-  pauses?: { afterIndex: number; durationMs: number }[];
-}
-export interface TypingEvent {
-  id: number;
-  grapheme: string;
-  /** UTF-16 boundary for slicing the original text without breaking a grapheme. */
-  endOffset: number;
-  atMs: number;
-  keyType: TypingKeyType;
-  sound: boolean;
-}
-export interface TypingSchedule {
-  version: typeof TYPING_SCHEDULE_VERSION;
-  source: Required<TypingScheduleOptions>;
-  events: TypingEvent[];
-  settleMs: number;
-}
 
 function bounded(value: number, min: number, max: number, name: string): number {
   if (!Number.isFinite(value) || value < min || value > max) throw new Error(`Typing ${name} must be in [${min}, ${max}]`);

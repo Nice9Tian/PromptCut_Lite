@@ -114,12 +114,13 @@ test('gatekeeper: the segment frame count 15 may be defined only in streamSegmen
       if (/\b(?:const|let|var)\s+[A-Z_]*(?:SEGMENT|STRIDE)[A-Z_]*\s*=\s*15\b/.test(text)) hits.push(path.relative(ROOT, file).replaceAll('\\', '/'));
     }
   };
+  walk(path.join(ROOT, 'shared'));
   walk(path.join(ROOT, 'src'));
   walk(path.join(ROOT, 'server'));
   // After A3, the closed-source parts live under cloud/ (this directory does not exist in the public
   // repository); this check originally guarded them, and must continue guarding them after the move
   for (const d of ['cloud/src', 'cloud/server']) if (fs.existsSync(path.join(ROOT, d))) walk(path.join(ROOT, d));
-  assert.deepEqual(hits.sort(), ['server/bakery/ffmpeg.mjs', 'src/render/streamSegments.mjs']);
+  assert.deepEqual(hits.sort(), ['server/bakery/ffmpeg.mjs', 'shared/render/streamSegments.mjs']);
   // Deleted snapshot grids should not return
   assert.equal(fs.existsSync(path.join(ROOT, 'src/render/snapshotGrid.mjs')), false);
 });

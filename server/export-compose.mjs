@@ -44,8 +44,8 @@
  * (server/test/export-compose.test.mjs).
  */
 
-import { ffmpegChain, ffmpegStages, ffmpegStaticChain, filterOfClip, isAnimated, resolveOps, sendcmdScript } from "../src/kernel/filters.mjs";
-import { clipSpeed, mediaTimeAt } from "../src/kernel/clipTime.mjs";
+import { ffmpegChain, ffmpegStages, ffmpegStaticChain, filterOfClip, isAnimated, resolveOps, sendcmdScript } from "../shared/kernel/filters.mjs";
+import { clipSpeed, mediaTimeAt } from "../shared/kernel/clipTime.mjs";
 import { tr as trText } from "./i18n.mjs";
 
 /** Same criteria as ExportView / flattenOverlay: all visual media clips (video + image) from bottom to top, regardless of time */

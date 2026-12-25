@@ -1,15 +1,15 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { cardNodeIdentities, cardSampling, cardCacheIdentity, cardSnapshotIdentity, cardSnapshotInputKeys } from './card-identity.mjs';
-import { cardCostKey } from '../src/render/cardCostKey.mjs';
+import { cardCostKey } from '../shared/render/cardCostKey.mjs';
 import { snapshotCode } from './frame-code.mjs';
 import { snapshotTier } from './snapshot-store.mjs';
 import { MovFrameStore } from './frame-mov.mjs';
 import { findFfmpeg } from './bakery/index.mjs';
 import { resultKeyOf } from './render-node/fingerprint.mjs';
-import { flatPlanProject, isFlatClipId } from '../src/kernel/cutFlatten.mjs';
-import { activeCutEntry, activeCutKind } from '../src/kernel/camera.mjs';
-import { hasFrameExpr } from '../src/kernel/frameExpr.mjs';
+import { flatPlanProject, isFlatClipId } from '../shared/kernel/cutFlatten.mjs';
+import { activeCutEntry, activeCutKind } from '../shared/kernel/camera.mjs';
+import { hasFrameExpr } from '../shared/kernel/frameExpr.mjs';
 
 const exists = file => fs.access(file).then(() => true, () => false);
 

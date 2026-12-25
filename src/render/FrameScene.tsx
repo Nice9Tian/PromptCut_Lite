@@ -22,9 +22,10 @@ import { driveMedia, filterOf, releaseMedia, targetTimeOf } from "./mediaDrive";
 import { playbackUrl } from "./mediaTier";
 import { confirmedMissingVisual, missingMaterialLabel } from "../audio/missingMaterial";
 import { MissingMaterial } from "./MissingMaterial";
-import { SceneHostContext } from "./CutSegmentScene";
+import { SceneHostContext, registerNestedFrameScene } from "./sceneContext";
 
 const NO_HASHES: readonly string[] = [];
+registerNestedFrameScene((props) => <FrameScene {...props} />);
 
 /**
  * Asset time for export / prerender frame capture (`data-pc-media-time`; during screenshot step

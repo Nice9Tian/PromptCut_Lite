@@ -190,7 +190,7 @@ test('C66-T2-02 a tier that is already complete on the asset service is not re-u
 });
 
 test('C66-T2-03 sync state does not enter the project: MediaTiers has only small / original, and MediaAsset has no upload, sync or playability fields', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'src', 'kernel', 'project.ts'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'shared', 'kernel', 'projectTypes.ts'), 'utf8');
   const fieldsOf = (name) => {
     const m = new RegExp(`export interface ${name}\\s*\\{`).exec(src);
     assert.ok(m, `project.ts must have interface ${name}`);

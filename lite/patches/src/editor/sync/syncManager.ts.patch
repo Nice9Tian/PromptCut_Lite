@@ -1,8 +1,8 @@
 diff --git a/src/editor/sync/syncManager.ts b/src/editor/sync/syncManager.ts
-index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86b3a72271 100644
+index 96c81048930ea85609de531154d3cbb18633a7ee..7a7a9122160402b81a45081b1d0f27e2e86985c1 100644
 --- a/src/editor/sync/syncManager.ts
 +++ b/src/editor/sync/syncManager.ts
-@@ -1,157 +1,35 @@
+@@ -1,161 +1,36 @@
  /**
 - * The page's sync manager (c65-design.md sections 4, 6, 8, 9): the page connects to the document service
 - * over WebSocket and attaches DocSync to the store.
@@ -42,6 +42,10 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
 -import { actions, getState, subscribe, setProjectLoader } from "../../store/project";
 +import { bindStore, type LocalBackup, type PausedInfo, type SyncNotice, type SyncStatus, type UndoResult, type Writer } from "../../store/docsync";
 +import { actions, getState, subscribe } from "../../store/project";
+ import { registerAgentSyncHooks } from "../../store/agentSyncBridge";
+-import { bindAccountDeviceProvider } from "./accountCloudClient";
+-import type { AdminError, MemberRow } from "./syncTypes";
+-export type { AdminError, MemberRow };
  import { entitiesOf, entityOfPath, type PathOp } from "../../kernel/diffProject";
  import type { Project } from "../../kernel/project";
 -import { isViewOnly, setProjectAccess } from "../io/viewOnly";
@@ -56,7 +60,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
 -
 -
 -// @ts-expect-error Browser-safe service identity validation.
--import { serviceIdentity } from "../../../server/recovery/descriptor.mjs";
+-import { serviceIdentity } from "../../../shared/recovery/descriptor.mjs";
 -
 -
 -import { accountNameKey, clipOfEntity, entityLabel, rolledBackText, writerLabel, type DisplayNames, type Me } from "./labels";
@@ -181,7 +185,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  import { tr } from "../../i18n/index.ts";
  
  /* ---------------- UI state ---------------- */
-@@ -159,45 +37,10 @@ import { tr } from "../../i18n/index.ts";
+@@ -163,34 +38,10 @@ import { tr } from "../../i18n/index.ts";
  export interface DeviceInfo {
    deviceId: string;
    deviceName: string;
@@ -191,18 +195,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
    localEditor: boolean;
  }
  
--export interface MemberRow {
--  deviceId: string | null;
--  deviceName: string | null;
--  username: string;
--  displayName: string;
--  creator: boolean;
--  tags: { editing: boolean; rendering: boolean; agents: number };
--  /** The entry with `service: 'agent'` is the Cloud Agent that entered the project on behalf of this member */
--  conns: { role: string; conversation?: number | string; service?: string }[];
--  /** A service of the host (not a member): this row is shown by service name (`hostedServices.ts`), not counted in the member count, and has no kick button */
--  service?: string;
--}
+-/** MemberRow lives in src/editor/sync/syncTypes.ts and is re-exported above. */
 -
 -export interface SharedInfo {
 -  projectId: string;
@@ -227,7 +220,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  export interface UndoNoticeView {
    id: number;
    kind: "undo" | "redo" | "agent";
-@@ -210,7 +53,6 @@ export interface Toast {
+@@ -203,7 +54,6 @@ export interface Toast {
    id: number;
    text: string;
    tone: "info" | "warn";
@@ -235,7 +228,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
    action?: { label: string; run: () => void; pc?: string };
    /**
     * Key for a class of bubbles: pushing another one with the same key makes the old one give way (issue #15:
-@@ -220,8 +62,6 @@ export interface Toast {
+@@ -213,8 +63,6 @@ export interface Toast {
    key?: string;
  }
  
@@ -244,7 +237,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  export interface AgentOp {
    /** Event id (the eventId of `events.event`) */
    eventId: string;
-@@ -235,9 +75,9 @@ export interface AgentOp {
+@@ -228,9 +76,9 @@ export interface AgentOp {
  }
  
  /**
@@ -257,7 +250,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
   * and are fetched on expand.
   */
  export interface EventRecord {
-@@ -249,98 +89,64 @@ export interface EventRecord {
+@@ -242,98 +90,64 @@ export interface EventRecord {
    args?: string | null;
    callId?: string;
    actor?: Record<string, unknown>;
@@ -367,7 +360,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
    for (const l of viewListeners) l();
  }
  
-@@ -348,10 +154,8 @@ export function getSyncView(): SyncView {
+@@ -341,10 +155,8 @@ export function getSyncView(): SyncView {
    return view;
  }
  
@@ -380,7 +373,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  if (typeof window !== "undefined") {
    (window as unknown as { __pcSync?: { view: () => SyncView } }).__pcSync = { view: () => view };
  }
-@@ -367,9 +171,8 @@ export function useSync<T>(selector: (v: SyncView) => T): T {
+@@ -360,9 +172,8 @@ export function useSync<T>(selector: (v: SyncView) => T): T {
  
  let toastSeq = 0;
  /**
@@ -392,7 +385,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
   */
  export function pushToast(text: string, tone: Toast["tone"] = "info", ms = 6000, action?: Toast["action"], key?: string): number {
    const t: Toast = { id: ++toastSeq, text, tone, ...(action ? { action } : {}), ...(key ? { key } : {}) };
-@@ -392,95 +195,35 @@ export function dismissNotice() {
+@@ -385,95 +196,35 @@ export function dismissNotice() {
  
  interface Current {
    link: SyncLink;
@@ -494,7 +487,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  }
  
  function localWsUrl(): string {
-@@ -488,85 +231,21 @@ function localWsUrl(): string {
+@@ -481,85 +232,21 @@ function localWsUrl(): string {
    return `${proto}//${location.host}/docservice`;
  }
  
@@ -585,7 +578,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
    const project = getState().project;
    const body =
      b.kind === "offline-discard"
-@@ -576,8 +255,7 @@ async function saveBackup(b: LocalBackup) {
+@@ -569,8 +256,7 @@ async function saveBackup(b: LocalBackup) {
      const r = await fetch("/api/project-backups", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
      if (!r.ok) throw new Error(String(r.status));
    } catch (e) {
@@ -595,7 +588,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
    }
  }
  
-@@ -596,7 +274,6 @@ function flashEntities(entities: string[]) {
+@@ -589,7 +275,6 @@ function flashEntities(entities: string[]) {
      if (track) for (const c of project.tracks.find((t) => t.id === track[1])?.clips ?? []) ids.add(c.id);
    }
    if (!ids.size) return;
@@ -603,7 +596,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
    setTimeout(() => {
      for (const id of ids) {
        for (const el of document.querySelectorAll<HTMLElement>(`[data-clip-id="${CSS.escape(id)}"]`)) {
-@@ -622,8 +299,6 @@ function onNotice(n: SyncNotice) {
+@@ -615,8 +300,6 @@ function onNotice(n: SyncNotice) {
      case "revert-remote": {
        const r = n.result;
        if (!r.skipped.length && !r.failed.length) return;
@@ -612,7 +605,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
        const routed = r.skipped.length > 0 && r.conflict !== undefined && routeUndoConflict(r.conflict);
        const shown = routed ? { ...r, skipped: [] } : r;
        if (!shown.skipped.length && !shown.failed.length) return;
-@@ -631,7 +306,6 @@ function onNotice(n: SyncNotice) {
+@@ -624,7 +307,6 @@ function onNotice(n: SyncNotice) {
        return;
      }
      case "overwritten": {
@@ -620,7 +613,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
        const who = writerLabel(n.by, me(), displayNames());
        pushToast(tr("Your recent edits were overwritten by {0}. Your edited version has been saved to the draft backups (find it under the \"Project\" menu → \"Local backups…\").", who), "warn", 10_000);
        return;
-@@ -653,89 +327,19 @@ function onNotice(n: SyncNotice) {
+@@ -646,89 +328,19 @@ function onNotice(n: SyncNotice) {
  function refreshStatus() {
    if (!cur) return;
    const ds = cur.link.ds;
@@ -712,7 +705,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
    conflict: (c: { key: string; mine: string; cloud: string; rev: number }) => {
      const table = mergeTable;
      if (!table) return false;
-@@ -745,47 +349,7 @@ const cardSyncHooks = {
+@@ -738,47 +350,7 @@ const cardSyncHooks = {
    },
  };
  
@@ -761,9 +754,12 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  export function pageOpMark(): number | null {
    return cur ? cur.link.ds.opMark() : null;
  }
-@@ -795,10 +359,8 @@ export function pageOpIdsSince(mark: number | null): string[] {
+@@ -788,12 +360,10 @@ export function pageOpIdsSince(mark: number | null): string[] {
    return cur.link.ds.opIdsSince(mark);
  }
+ 
+-registerAgentSyncHooks({ issueAgentTicket, pageOpMark, pageOpIdsSince });
++registerAgentSyncHooks({ issueAgentTicket: async () => {}, pageOpMark, pageOpIdsSince });
  
 -function bind(link: SyncLink, kind: "local" | "shared", docProjectId: string, url: string, accountClient: CloudAccountClient | null = null, mergeUser: string | null = kind === "local" ? "local" : null) {
 -  const account = accountClient !== null;
@@ -773,7 +769,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
    if (prev) {
      for (const off of prev.offs) off();
      prev.unbind();
-@@ -808,110 +370,41 @@ function bind(link: SyncLink, kind: "local" | "shared", docProjectId: string, ur
+@@ -803,110 +373,41 @@ function bind(link: SyncLink, kind: "local" | "shared", docProjectId: string, ur
    const offs = [
      link.ds.on("status", () => refreshStatus()),
      link.ds.on("notice", onNotice),
@@ -895,7 +891,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  function retire(link: SyncLink) {
    link.ds
      .whenSettled({ timeoutMs: 5000 })
-@@ -928,7 +421,6 @@ function newLocalLink(docProjectId: string, initial: Project): SyncLink {
+@@ -923,7 +424,6 @@ function newLocalLink(docProjectId: string, initial: Project): SyncLink {
      initial,
      saveBackup: (b) => void saveBackup(b),
      onMessage: onSideMessage,
@@ -903,7 +899,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
      onOpen: () => void link.send({ type: "events.list", projectId: docProjectId }),
    });
    return link;
-@@ -936,165 +428,24 @@ function newLocalLink(docProjectId: string, initial: Project): SyncLink {
+@@ -931,165 +431,24 @@ function newLocalLink(docProjectId: string, initial: Project): SyncLink {
  
  /** Switch to this project in the local space; when `load` is true, write this content in as a root replacement (the file content wins) */
  function switchToLocal(project: Project, { load }: { load: boolean }): Project {
@@ -1073,7 +1069,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  
  const agentOps = new Map<string, AgentOp>();
  
-@@ -1102,12 +453,12 @@ function asOps(v: unknown): PathOp[] | undefined {
+@@ -1097,12 +456,12 @@ function asOps(v: unknown): PathOp[] | undefined {
    return Array.isArray(v) && v.length ? (v as PathOp[]) : undefined;
  }
  
@@ -1088,7 +1084,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  function upsertRecord(e: Record<string, unknown>): EventRecord | null {
    const eventId = str(e.eventId);
    if (!eventId) return null;
-@@ -1136,12 +487,12 @@ function upsertRecord(e: Record<string, unknown>): EventRecord | null {
+@@ -1131,12 +490,12 @@ function upsertRecord(e: Record<string, unknown>): EventRecord | null {
    return rec;
  }
  
@@ -1103,7 +1099,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  export function agentOpOfEvent(eventId: string): AgentOp | null {
    return agentOps.get(eventId) ?? null;
  }
-@@ -1169,11 +520,6 @@ function rememberEvent(e: Record<string, unknown>) {
+@@ -1164,11 +523,6 @@ function rememberEvent(e: Record<string, unknown>) {
    patch({ agentOpsVersion: view.agentOpsVersion + 1 });
  }
  
@@ -1115,7 +1111,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  const queueEventListeners = new Set<(msg: AnyMsg) => void>();
  export function subscribeQueueEvents(cb: (msg: AnyMsg) => void): () => void {
    queueEventListeners.add(cb);
-@@ -1186,39 +532,6 @@ function onSideMessage(msg: AnyMsg) {
+@@ -1181,39 +535,6 @@ function onSideMessage(msg: AnyMsg) {
      return;
    }
    switch (msg.type) {
@@ -1155,7 +1151,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
      case "events.event":
        rememberEvent(msg as Record<string, unknown>);
        return;
-@@ -1231,7 +544,6 @@ function onSideMessage(msg: AnyMsg) {
+@@ -1226,7 +547,6 @@ function onSideMessage(msg: AnyMsg) {
        receivePresence(msg as Record<string, unknown>);
        return;
      case "merge.state":
@@ -1163,7 +1159,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
        mergeTable?.receive(msg as { projectId?: unknown; things?: unknown; version?: unknown });
        return;
      default:
-@@ -1239,35 +551,27 @@ function onSideMessage(msg: AnyMsg) {
+@@ -1234,35 +554,27 @@ function onSideMessage(msg: AnyMsg) {
    }
  }
  
@@ -1201,7 +1197,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  export async function startSync(): Promise<void> {
    if (started) return;
    started = true;
-@@ -1276,27 +580,19 @@ export async function startSync(): Promise<void> {
+@@ -1271,27 +583,19 @@ export async function startSync(): Promise<void> {
    const device = view.device ?? (await loadDevice());
    if (!device) return;
    patch({ device });
@@ -1231,7 +1227,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
    try {
      return new URLSearchParams(location.search).has("join");
    } catch {
-@@ -1304,16 +600,12 @@ export function isJoinPage(): boolean {
+@@ -1299,16 +603,12 @@ export function isJoinPage(): boolean {
    }
  }
  
@@ -1250,7 +1246,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  }
  
  /* ---------------- Offline ---------------- */
-@@ -1334,27 +626,16 @@ export function discardOffline() {
+@@ -1329,27 +629,16 @@ export function discardOffline() {
    refreshStatus();
  }
  
@@ -1278,7 +1274,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
      if (!table || mergeTable !== table) return;
      patch({ merge: { things, version: view.merge.version + 1, blocked: table.blocked } });
    } }) : null;
-@@ -1371,35 +652,12 @@ function attachMergeChannel(link: SyncLink | null) {
+@@ -1366,35 +655,12 @@ function attachMergeChannel(link: SyncLink | null) {
  const newBatchId = () => `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
  
  /**
@@ -1320,7 +1316,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
   */
  function routeUndoConflict(conflict: NonNullable<UndoResult["conflict"]>): boolean {
    const table = mergeTable, ds = cur?.link.ds;
-@@ -1420,12 +678,15 @@ export function setMergeOpen(open: boolean) {
+@@ -1415,12 +681,15 @@ export function setMergeOpen(open: boolean) {
    patch({ mergeOpen: open });
  }
  
@@ -1339,7 +1335,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
   */
  export function mergeSelected(sel: Selection, seen: Map<string, Box>): MergeOutcome {
    const table = mergeTable;
-@@ -1439,7 +700,6 @@ export function mergeSelected(sel: Selection, seen: Map<string, Box>): MergeOutc
+@@ -1434,7 +703,6 @@ export function mergeSelected(sel: Selection, seen: Map<string, Box>): MergeOutc
      if (kept.size) chosen.set(key, kept);
    }
    const r = applyMerge(ds.project, things, chosen, { manualDuration: getState().durationManual });
@@ -1347,7 +1343,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
    if (r.external.length) void mergeCards(r.external);
    if (r.done.length) {
      try {
-@@ -1475,62 +735,7 @@ export function deleteSelected(sel: Selection): MergeOutcome {
+@@ -1470,62 +738,7 @@ export function deleteSelected(sel: Selection): MergeOutcome {
    return { ok: true, message: tr("Deleted {0} items, the cloud stays as it is.", n) };
  }
  
@@ -1411,7 +1407,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  export function pausedSummary(): { who: string; what: string[] }[] {
    const since = view.paused?.since ?? [];
    const project = getState().project;
-@@ -1544,7 +749,7 @@ export function pausedSummary(): { who: string; what: string[] }[] {
+@@ -1539,7 +752,7 @@ export function pausedSummary(): { who: string; what: string[] }[] {
    });
  }
  
@@ -1420,7 +1416,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
  
  export function jumpToEntity(entity: string) {
    const clip = clipOfEntity(entity);
-@@ -1580,1019 +785,7 @@ export function revertAgentOp(rec: AgentOp): UndoResult | null {
+@@ -1575,1021 +788,7 @@ export function revertAgentOp(rec: AgentOp): UndoResult | null {
      rec.state = "done";
      patch({ agentOpsVersion: view.agentOpsVersion + 1 });
    } else if (!result.skipped.length && !result.failed.length) {
@@ -1754,6 +1750,8 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
 -  if (device) patch({ device });
 -  return device;
 -}
+-
+-bindAccountDeviceProvider(ensureDevice);
 -
 -/**
 - * Enter a shared project: fetch the challenge and connect with the proof; once connected, this page
@@ -2286,7 +2284,7 @@ index 39018ef5977922fd16833ef972b7fa47fbf8a013..b18003b7e6b6232e2f8e2e23a3483f86
 -
 -/* ---------------- Creator actions ---------------- */
 -
--export type AdminError = "forbidden" | "rate-limited" | "bad-message" | "offline" | "other";
+-/** AdminError lives in src/editor/sync/syncTypes.ts and is re-exported above. */
 -
 -/**
 - * Do one creator operation (contract `auth-contract.md` section 7): on the same connection fetch the

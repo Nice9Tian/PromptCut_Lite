@@ -18,6 +18,7 @@
 import { useSyncExternalStore } from "react";
 import { bindStore, type LocalBackup, type PausedInfo, type SyncNotice, type SyncStatus, type UndoResult, type Writer } from "../../store/docsync";
 import { actions, getState, subscribe } from "../../store/project";
+import { registerAgentSyncHooks } from "../../store/agentSyncBridge";
 import { entitiesOf, entityOfPath, type PathOp } from "../../kernel/diffProject";
 import type { Project } from "../../kernel/project";
 import { isViewOnly } from "../io/viewOnly";
@@ -358,6 +359,8 @@ export function pageOpIdsSince(mark: number | null): string[] {
   if (!cur || mark === null) return [];
   return cur.link.ds.opIdsSince(mark);
 }
+
+registerAgentSyncHooks({ issueAgentTicket: async () => {}, pageOpMark, pageOpIdsSince });
 
 function bind(link: SyncLink, docProjectId: string, url: string) {
   const prev = cur;

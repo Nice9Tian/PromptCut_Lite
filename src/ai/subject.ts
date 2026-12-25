@@ -9,7 +9,7 @@
  * query points, by contrast, are pointed out fresh each time, and storing them would only make the
  * project file grow without bound.
  */
-import { readSseStream } from "../editor/io/stt";
+import { readSseStream } from "../../shared/sseStream";
 import type { PerceptionMediaRef } from "./perceptionMedia";
 import type { Subjects, SubjectSample } from "../kernel/project";
 import { tr } from "../i18n/index.ts";
