@@ -184,7 +184,7 @@ test("the lock is on the sidecar .lock, and the .proc file itself always stays r
  *      `ok:true`: neither acquired the lock, and that empty file remains forever, permanently
  *      disabling the pid layer for this project.
  */
-const state = await import(new URL("../../vite-plugin-skill-state.ts", import.meta.url).href);
+const state = await import(new URL("../../vite-plugins/vite-plugin-skill-state.ts", import.meta.url).href);
 
 /** A pid that is definitely alive and not my own */
 function liveOtherPid() {
@@ -233,7 +233,7 @@ test("taking over the same stale lock concurrently: exactly one wins (not both b
   const release = path.join(TMP, "grab-release");
   fs.writeFileSync(child, [
     `const fs = (await import('node:fs')).default;`,
-    `const s = await import(${JSON.stringify(new URL("../../vite-plugin-skill-state.ts", import.meta.url).href)});`,
+    `const s = await import(${JSON.stringify(new URL("../../vite-plugins/vite-plugin-skill-state.ts", import.meta.url).href)});`,
     `const r = s.acquireLock(${JSON.stringify(PROC)});`,
     // Keep the winner alive until every contender has finished attempting. A fixed wait of 2500 ms
     // would terminate the winner early under full load, allowing late-starting contenders to
@@ -303,7 +303,7 @@ function raceChild({ stallMs }) {
     `    return real(p, ...rest);`,
     `  };`,
     `}`,
-    `const s = await import(${JSON.stringify(new URL("../../vite-plugin-skill-state.ts", import.meta.url).href)});`,
+    `const s = await import(${JSON.stringify(new URL("../../vite-plugins/vite-plugin-skill-state.ts", import.meta.url).href)});`,
     `const r = s.acquireLock(${JSON.stringify(PROC)});`,
     `process.stdout.write(JSON.stringify({ pid: process.pid, ok: r.ok, stolen: !!r.stolen }));`,
     // Hold onto it once won to expose any case where "both think they won"

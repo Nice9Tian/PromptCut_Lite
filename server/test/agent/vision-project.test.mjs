@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isolateClip } from '../../vision-project.mjs';
+import { isolateClip } from '../../lib/vision-project.mjs';
 import { projectCardGraph } from '../../../src/kernel/cardGraph.mjs';
 
 const project = {

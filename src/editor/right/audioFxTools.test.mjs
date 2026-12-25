@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
-import { tools } from "../../../server/mcp-tools.mjs";
+import { tools } from "../../../server/lib/mcp-tools.mjs";
 
 test("Audio effects library: create, attach, edit, delete; gate, undo, cross-cut cleanup, and audio-visual separation follows along", async () => {
   const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] } });

@@ -31,10 +31,10 @@ import { PNG } from 'pngjs';
 import { bakeStream } from '../../bakery/bake.mjs';
 import { dropStreamEncoderSpares } from '../../bakery/ffmpeg.mjs';
 import { diffLayer, glassMask, changedOutside, layerOutside, belowSegmentCapture, newBelowRecord, pageHideTarget, pageShowTarget, DIFF_TOLERANCE } from '../../bakery/capture-below.mjs';
-import { StreamProducer, planStreams, SEGMENT_FRAMES, SPARSE_STRIDE } from '../../frame-stream.mjs';
-import { BELOW_STREAM_VERSION } from '../../card-identity.mjs';
-import { captureCode, snapshotCode, invalidateFrameCode } from '../../frame-code.mjs';
-import { createReadyHub } from '../../ready-index.mjs';
+import { StreamProducer, planStreams, SEGMENT_FRAMES, SPARSE_STRIDE } from '../../pipelines/frame-stream.mjs';
+import { BELOW_STREAM_VERSION } from '../../lib/card-identity.mjs';
+import { captureCode, snapshotCode, invalidateFrameCode } from '../../lib/frame-code.mjs';
+import { createReadyHub } from '../../pipelines/ready-index.mjs';
 
 const ffmpegOk = spawnSync('ffmpeg', ['-version'], { windowsHide: true }).status === 0;
 after(() => dropStreamEncoderSpares());

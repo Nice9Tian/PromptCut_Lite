@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { tr } from '../i18n.mjs';
+import { tr } from '../lib/i18n.mjs';
 // Sole behavior of original dataDir(root), preserving compatibility with legacy LAN local directories.
 const dataDir = root => process.env.PROMPTCUT_DATA_DIR ?? path.join(root, 'out');
 const sendJson = (res, code, data) => { if (res.headersSent) return; res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(data)); };

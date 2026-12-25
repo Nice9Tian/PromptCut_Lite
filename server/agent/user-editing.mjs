@@ -1,4 +1,4 @@
-import { tr } from "../i18n.mjs";
+import { tr } from "../lib/i18n.mjs";
 /**
  * "User is editing" local version (plan `docs/plan/agent-workflow-plan.md` A2; semantics
  * `user-workflow.md` "Protection").

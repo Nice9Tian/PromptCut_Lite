@@ -69,7 +69,7 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
   },
 });
 
-const { FramePipeline, AGENT_YIELD_BEAT_MS } = await import('../../frame-pipeline.mjs');
+const { FramePipeline, AGENT_YIELD_BEAT_MS } = await import('../../pipelines/frame-pipeline.mjs');
 const { describeEnvironment } = await import('../../render-node/fingerprint.mjs');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -249,7 +249,7 @@ test('MNT3-Y-4 drainAgentInbox: tasks arriving back to back are finished in one 
 const { createRenderQueue } = await import('../../render-queue/index.mjs');
 const { createLocalNode } = await import('../../render-node/local-node.mjs');
 const { resultKeyOf } = await import('../../render-node/fingerprint.mjs');
-const { createPrerenderExecutor } = await import('../../prerender-executor.mjs');
+const { createPrerenderExecutor } = await import('../../pipelines/prerender-executor.mjs');
 const { createLoopback } = await import('../_helpers/fake-loopback-transport.mjs');
 const { createTimerClock } = await import('../_helpers/fake-render-executor.mjs');
 

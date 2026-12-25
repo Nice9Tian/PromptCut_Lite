@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { rawEolPlugin, rawEolTarget, rawModuleCode } from '../../raw-eol.mjs';
+import { rawEolPlugin, rawEolTarget, rawModuleCode } from '../../lib/raw-eol.mjs';
 
 test('raw-eol: only accepts absolute paths under the project\'s src/ that have ?raw', () => {
   const root = path.resolve('/proj');

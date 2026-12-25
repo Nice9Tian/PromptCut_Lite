@@ -15,7 +15,7 @@
  */
 import { parentPort } from 'node:worker_threads';
 import { PNG } from 'pngjs';
-import { shrink } from '../png-post.mjs';
+import { shrink } from '../lib/png-post.mjs';
 
 /**
  * One PNG frame → opaque PNG composited onto checkerboard (identical to original main-thread code

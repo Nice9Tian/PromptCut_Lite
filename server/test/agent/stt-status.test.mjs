@@ -45,14 +45,14 @@ function compileTs(srcText, outName, extraCompilerOptions = {}) {
   return pathToFileURL(file).href;
 }
 
-const serverI18nUrl = pathToFileURL(path.join(ROOT, 'server', 'i18n.mjs')).href;
-const processTreeUrl = pathToFileURL(path.join(ROOT, 'server', 'process-tree.mjs')).href;
+const serverI18nUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'i18n.mjs')).href;
+const processTreeUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'process-tree.mjs')).href;
 const clientI18nUrl = pathToFileURL(path.join(ROOT, 'src', 'i18n', 'index.ts')).href;
 
-// Transpile server/vite-plugin-stt.ts
-const sttPluginSrc = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugin-stt.ts'), 'utf8')
-  .replace(/from (['"])\.\/i18n\.mjs\1/g, (_m, q) => `from ${q}${serverI18nUrl}${q}`)
-  .replace(/from (['"])\.\/process-tree\.mjs\1/g, (_m, q) => `from ${q}${processTreeUrl}${q}`);
+// Transpile server/vite-plugins/vite-plugin-stt.ts
+const sttPluginSrc = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-stt.ts'), 'utf8')
+  .replace(/from (['"])\.\.\/lib\/i18n\.mjs\1/g, (_m, q) => `from ${q}${serverI18nUrl}${q}`)
+  .replace(/from (['"])\.\.\/lib\/process-tree\.mjs\1/g, (_m, q) => `from ${q}${processTreeUrl}${q}`);
 const { sttPlugin } = await import(compileTs(sttPluginSrc, 'vite-plugin-stt.mjs'));
 
 // Transpile src/editor/embedQuery.ts

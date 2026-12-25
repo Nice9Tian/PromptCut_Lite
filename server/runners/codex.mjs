@@ -1,7 +1,7 @@
 import { cliEnv } from './cli-runtime.mjs';
 import { spawnCli, resolveExe, lineSplitter, probeVersion } from './cli-helpers.mjs';
 import { execFileSync } from 'node:child_process';
-import { tools } from '../mcp-tools.mjs';
+import { tools } from '../lib/mcp-tools.mjs';
 import { pairingSession } from '../agent/call-pairing.mjs';
 import { codexAuthState, codexAuthReason, authErrorDecoder, authFailureEvent } from './codex-auth-state.mjs';
 
@@ -84,7 +84,7 @@ export async function getCodexProvider() {
 }
 
 import { runTextProtocolLoop } from 'promptcut-harness/tool-protocol';
-import { tr } from '../i18n.mjs';
+import { tr } from '../lib/i18n.mjs';
 
 export function startRun(opts) {
   if (opts.toolProtocol) {

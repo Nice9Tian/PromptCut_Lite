@@ -7,7 +7,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tools } from '../../mcp-tools.mjs';
+import { tools } from '../../lib/mcp-tools.mjs';
 import { buildCodexArgs } from '../../runners/codex.mjs';
 
 test('Codex launch arguments allow PromptCut tools one by one and skip MCP approval, without loosening the shell sandbox', () => {

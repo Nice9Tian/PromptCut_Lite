@@ -19,7 +19,7 @@
  */
 import puppeteer from 'puppeteer';
 import { PROBE_CHROME_ARGS } from './probe-chrome.mjs';
-import { DOM_SNAPSHOT_LIMIT, CANVAS_SNAPSHOT_LIMIT } from '../../server/snapshot-store.mjs';
+import { DOM_SNAPSHOT_LIMIT, CANVAS_SNAPSHOT_LIMIT } from '../../server/pipelines/snapshot-store.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (n, d) => (argv.includes(n) ? Number(argv[argv.indexOf(n) + 1]) : d);

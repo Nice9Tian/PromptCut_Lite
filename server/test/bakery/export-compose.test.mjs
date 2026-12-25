@@ -4,7 +4,7 @@
 // docs/archive/topics/decoupling-plan.md Phase 6.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildComposeArgs, clipFrameRange, composeLayers, emphasisOps, parseCssColor, placement } from "../../export-compose.mjs";
+import { buildComposeArgs, clipFrameRange, composeLayers, emphasisOps, parseCssColor, placement } from "../../lib/export-compose.mjs";
 
 const { emphasisFilter } = await import("../../../src/kernel/emphasis.ts");
 const { frameCss } = await import("../../../src/kernel/layout.ts");

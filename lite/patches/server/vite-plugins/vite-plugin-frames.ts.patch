@@ -1,0 +1,741 @@
+diff --git a/server/vite-plugins/vite-plugin-frames.ts b/server/vite-plugins/vite-plugin-frames.ts
+index 74e150ad842051a62eb9943e1a3acbf5231caec3..acd54ab92f76449b42683946cce5f7871b834d4d 100644
+--- a/server/vite-plugins/vite-plugin-frames.ts
++++ b/server/vite-plugins/vite-plugin-frames.ts
+@@ -16,7 +16,6 @@ import { sessionDiagOf, sessionLogger } from "../render-node/session-diag.mjs";
+ import { assetServiceOrigin, setMediaFallbackBases, setMediaFallbackTicket } from "../lib/asset-client";
+ import { resolvePublishVersion } from "../pipelines/queue-publish.mjs";
+ import { overridesRoot } from "../lib/card-overrides.mjs";
+-import { autoRenderNodeOffReason, createAutoRenderNode } from "../pipelines/auto-render-node.mjs";
+ import { foreignAssetEndpoints, selectAssetClient as selectAssetClientImpl } from "../lib/asset-select.mjs";
+ import { setBakeRemote } from "../pipelines/bake-store.mjs";
+ import { ALL as SCOPE_ALL, createPushScope } from "../lib/push-scope.mjs";
+@@ -118,26 +117,13 @@ type DocLink = { mode: string; url: string; tried?: any[]; protocols?: () => Pro
+  *     falls back to local if connection fails. Cluster tokens are no longer used for data plane.
+  */
+ async function resolveDocLink(node: any): Promise<DocLink | { mode: string; tried?: any[]; url?: undefined; shared: false; detail?: string }> {
+-  if (process.env.PROMPTCUT_SHARED_CONFIG) {
+-    try {
+-      const { loadSharedConfig, sharedProtocols }: any = await import("../auth/shared-config.mjs");
+-      const entries = loadSharedConfig();
+-      const entry = entries[0];
+-      return { mode: "shared", url: entry.url, protocols: sharedProtocols(entry, { role: "render" }), shared: true, projectId: entry.projectId ?? null,
+-        contentIds: entry.contentId ? [entry.contentId] : null };
+-    } catch (error: any) {
+-      return { mode: "bad-config", shared: false, detail: String(error?.message ?? error) };
+-    }
+-  }
+   const resolved = await node.resolveDocservice();
+   return { mode: resolved?.mode, url: resolved?.url, tried: resolved?.tried, shared: false };
+ }
+ 
+-/** Connections entering via shared project fetch asset tickets; local identity requires no ticket */
+-async function ticketFor(link: DocLink, endpoint: any) {
+-  if (!link.shared) return null;
+-  const { createTicketSource }: any = await import("../auth/ticket-source.mjs");
+-  return createTicketSource(endpoint, { access: "rw" });
++/** Local identity requires no asset ticket */
++async function ticketFor(_link: DocLink, _endpoint: any) {
++  return null;
+ }
+ /**
+  * In logs output by the endpoint to document service (`createDocEndpoint`, HT-a contract
+@@ -406,7 +392,6 @@ async function startQueueNode(root: string, service: FramePipeline, auto: AutoLi
+   const missing = ["createProjectClient", "createContentClient", "createLocalNode", "createDocEndpoint", "planTaskOf", "watchServiceEndpoints"]
+     .filter(name => typeof node[name] !== "function");
+   if (missing.length) return queueLog("queue.skip", { reason: "render-node-exports-missing", missing });
+-  if (hostProfile() && !auto) return startHostNode(root, service, node, origin);
+   const resolved: any = auto ? autoDocLink(auto) : await resolveDocLink(node);
+   if (resolved.mode === "bad-config") return queueLog("queue.skip", { reason: "bad-shared-config", detail: (resolved as any).detail });
+   if (!DOCSERVICE_MODES.has(resolved?.mode) || !resolved.url) {
+@@ -815,441 +800,6 @@ async function startQueueNode(root: string, service: FramePipeline, auto: AutoLi
+   if (endpoint.connected === true && !started) onOpen();
+ }
+ 
+-/**
+- * Asset service client for a host project (contract render-host-contract section 3 "Outputs":
+- * pushed to the asset service issued by that project's document service), order:
+- *   1. `PROMPTCUT_ASSET_URL` (explicitly specified, for debugging);
+- *   2. `asset` in `service.endpoints` on this connection: take first address of the first entry in
+- *      lexicographical order of `announcerId`. Only exclude addresses with same host:port as this
+- *      host editor: the host is logically another device, so `asset:<hostname>` registered by the
+- *      creator on the same machine must also be recognized (PC node `foreignAssetEndpoints` excludes
+- *      it as local);
+- *   3. If neither: deduce same-process asset service `http(s)://<document service host>/api/asset`
+- *      from document service address: LAN mode document service is attached to creator's editor,
+- *      and asset service is in the same process (auth-contract section 8 last clause).
+- * Does not fall back to host's own asset service: if outputs are pushed there, publisher cannot
+- * pull them. Reads and writes both carry the asset ticket obtained from this connection.
+- */
+-function hostAssetClient({ node, endpoint, docUrl, origin, ticket, createAssetClient, owner }:
+-  { node: any; endpoint: any; docUrl: string; origin: string | null; ticket: any; createAssetClient: any; owner: string }) {
+-  let derived: string | null = null;
+-  try {
+-    const u = new URL(docUrl);
+-    derived = `${u.protocol === "wss:" || u.protocol === "https:" ? "https:" : "http:"}//${u.host}/api/asset`;
+-  } catch { /* Invalid address: can only rely on registration */ }
+-  let selfHost = "";
+-  try { selfHost = origin ? new URL(origin).host : ""; } catch { /* Do not exclude if not present */ }
+-  let current: any = null;
+-  let currentBase: string | null = null;
+-  const use = (base: string | null, source: "env" | "announced" | "docservice") => {
+-    if (!base || (base === currentBase && current)) return;
+-    let next: any;
+-    try { next = createAssetClient({ base, ticket }); }
+-    catch (error: any) { pushLog("push.asset-base-error", { source, base, for: owner, message: String(error?.message ?? error) }); return; }
+-    current = next;
+-    currentBase = base;
+-    pushLog("push.asset-base", { source, base, for: owner });
+-  };
+-  const envBase = String(process.env.PROMPTCUT_ASSET_URL || "").trim().replace(/\/+$/, "");
+-  let stop = () => {};
+-  if (envBase) use(envBase, "env");
+-  else {
+-    use(derived, "docservice");
+-    stop = node.watchServiceEndpoints(endpoint, ["asset"], (list: any[]) => {
+-      const urls = [...(list ?? [])]
+-        .filter((item: any) => item?.kind === "asset" && typeof item.announcerId === "string")
+-        .sort((a: any, b: any) => (a.announcerId < b.announcerId ? -1 : a.announcerId > b.announcerId ? 1 : 0))
+-        .flatMap((item: any) => (item.urls ?? []).map(String))
+-        .filter((url: string) => { try { return new URL(url).host !== selfHost; } catch { return false; } });
+-      if (urls[0]) use(urls[0].replace(/\/+$/, ""), "announced");
+-      else use(derived, "docservice");
+-    });
+-  }
+-  const client = new Proxy({}, { get: (_target, key) => { const value = current?.[key]; return typeof value === "function" ? value.bind(current) : value; } });
+-  return { client, stop: () => { try { stop(); } catch { /* Already stopped */ } }, base: () => currentBase };
+-}
+-
+-/**
+- * M6b standalone render host (`docs/plan/render-host-contract.md` section 3; coordinated in
+- * `render-node/host.mjs`):
+- *
+- *   - Configuration: `PROMPTCUT_SHARED_CONFIG` (single entry or array, each entry is one shared
+- *     project), `maxConcurrent` see `loadHostConfig`;
+- *   - Each entry has one `render` connection (via project proof, fetch challenge upon reconnect)
+- *     and one node (`profile: 'host'`, `codeVersions: [local frameCode]`, capabilities identical to
+- *     PC, fingerprint probed locally);
+- *   - All nodes share this process's `FramePipeline` ('queue' lane), total concurrency governed by
+- *     global gate in host.mjs; executor and asset sink are per-project: project snapshots are
+- *     fetched from that project's connection, outputs pushed to that project's asset service;
+- *   - Does not publish `plan`, does not claim `plan` (filter rule 6), does not take `/preload`
+- *     queue publishes (`active()` is always false);
+- *   - Idle gate is only the global gate; disconnect and reconnect resumes held claims per G.7;
+- *   - Diagnostics `GET /api/frames/queue` (`summary()`), and before exit `POST /api/frames/queue/release`
+- *     (`release()`).
+- *
+- * Broker mode (render node on hosted side, `docs/plan/hosted-render-contract.md` section 7.1):
+- * when `PROMPTCUT_RENDER_BROKER` is set, configuration files are not read; project manifests and
+- * tickets for each connection are requested from management process local broker port
+- * (`createBrokerClient` in `render-node/host.mjs`): reconcile once per second, connect immediately
+- * to new projects in manifest, disconnect from those not in manifest after yielding claims, disconnect
+- * from those marked for draining only after finishing; if management process pauses, do not claim
+- * new tasks (backpressure).
+- * This process holds no service private key and no project passphrases, only two-minute connection
+- * tickets. Node id uses the one given in manifest.
+- * `streams` for each manifest entry (whether this project currently produces track streams: render
+- * node is running and "Generate track streams" is on, `hosted-render/broker.mjs`) enters `host.add`
+- * with config item, updated on each reconciliation: for non-producing projects this host does not
+- * claim their stream tasks, and its executor omits its share of streams when splitting manifest
+- * plans (`render-node/host.mjs` file header "Whether to produce track streams per project"). Standalone
+- * render hosts not using broker port lack this entry and do not manage per project.
+- */
+-async function startHostNode(root: string, service: FramePipeline, node: any, origin: string) {
+-  const hostMod: any = await import("../render-node/host.mjs");
+-  const brokerUrl = String(process.env[hostMod.BROKER_URL_ENV] || "").trim();
+-  const broker: any = brokerUrl ? hostMod.createBrokerClient({ url: brokerUrl, key: String(process.env[hostMod.BROKER_KEY_ENV] || "") }) : null;
+-  let config: { entries: any[]; maxConcurrent: number } | null;
+-  if (broker) {
+-    try {
+-      const raw = process.env[hostMod.HOST_CONCURRENCY_ENV];
+-      config = { entries: [], maxConcurrent: raw === undefined || raw === "" ? 1 : hostMod.hostMaxConcurrent(Number(raw)) };
+-    } catch (error: any) { return queueLog("queue.skip", { reason: "bad-shared-config", profile: "host", detail: String(error?.message ?? error) }); }
+-  } else {
+-    try { config = hostMod.loadHostConfig(); }
+-    catch (error: any) { return queueLog("queue.skip", { reason: "bad-shared-config", profile: "host", detail: String(error?.message ?? error) }); }
+-  }
+-  if (!config) return queueLog("queue.skip", { reason: "no-shared-config", profile: "host" });
+-  if (services.get(root) !== service || (service as any).closed) return;
+-
+-  // Fingerprint: same as PC node, lease a stream bakery once to probe before check-in
+-  try {
+-    const bakery = await (service as any).leaseStreamBakery();
+-    (service as any).returnStreamBakery(bakery);
+-  } catch (error: any) {
+-    return queueLog("queue.skip", { reason: "no-environment", profile: "host", message: String(error?.message ?? error) });
+-  }
+-  const envFingerprint: string | null = (service as any).envFingerprint;
+-  if (!envFingerprint) return queueLog("queue.skip", { reason: "no-environment", profile: "host" });
+-  if (services.get(root) !== service || (service as any).closed) return;
+-  // M6c X1: capabilities use same criterion as PC node (`streams` reported truthfully)
+-  let capabilities = await nodeCapabilities(service);
+-  if (services.get(root) !== service || (service as any).closed) return;
+-
+-  const { sharedProtocols }: any = await import("../auth/shared-config.mjs");
+-  const { createTicketSource }: any = await import("../auth/ticket-source.mjs");
+-  const { createPrerenderExecutor }: any = await import("../pipelines/prerender-executor.mjs");
+-  const { createAssetSink, layerMapOf, layerMapKeyOf }: any = await import("../pipelines/artifact-transfer.mjs");
+-  const { createAssetClient }: any = await import("../asset-store/client.mjs");
+-
+-  const events: object[] = [];
+-  const note = (event: string, fields: object = {}) => {
+-    events.push({ at: Date.now(), event, ...fields });
+-    while (events.length > QUEUE_LOG) events.shift();
+-  };
+-  const log = (event: string, fields: object = {}) => { note(event, fields); if (!/^executor\.render$/.test(event)) queueLog(event, fields); };
+-
+-  /*
+-   * c66-host-cards: When a host joins a shared project, it pulls down user cards and modified cards
+-   * via content store `card-source` and loads them into its own overlay layer; when others modify
+-   * cards, they are synced on the spot via `content.watch` (C6.6 design doc section 5;
+-   * `createHostCardSync` in `vite-plugin-cards.ts`, read-only). Once loaded, the card code identity
+-   * changes accordingly (`cardCode(root)`), and tasks requiring this card can be claimed on the next
+-   * tick. When there is no overlay layer (no data directory set), syncing is disabled: that would
+-   * directly modify card files in the repository. Disable with `PROMPTCUT_CARD_SYNC=0`.
+-   */
+-  const cardSyncOn = process.env.PROMPTCUT_CARD_SYNC !== "0" && !!overridesRoot();
+-  const cardSyncDir = path.join(process.env.PROMPTCUT_DATA_DIR || path.join(root, ".pc-work"), "host-cards");
+-  const { createHostCardSync }: any = cardSyncOn ? await import("../pipelines/card-authoring.ts") : {};
+-  if (!cardSyncOn) queueLog("queue.card-sync-skip", { profile: "host", reason: process.env.PROMPTCUT_CARD_SYNC === "0" ? "disabled" : "no-overrides" });
+-  // Host render node: capability flags are centralized in `hostedRenderCapabilities` in
+-  // `render-node/host.mjs` (worker processes that do not sync cards do not report userCards)
+-  if (broker) capabilities = hostMod.hostedRenderCapabilities(capabilities, { cardSync: cardSyncOn });
+-  /*
+-   * User card isolation for the host render service (`docs/plan/hosted-render-contract.md`
+-   * section 7.5); the manager process tells worker processes which type it is via two environment
+-   * variables:
+-   *   - Resident worker process (`PROMPTCUT_HOSTED_WORKER=resident`, does not sync cards) and
+-   *     `PROMPTCUT_HOSTED_HOLD_CARDS=1`: For projects with `card-source` in the content store, it
+-   *     stays connected and watches the queue, but claims no tasks (`card-presence.mjs`), reporting
+-   *     "this project requires isolation, how many tasks are waiting" along with diagnostics;
+-   *   - Isolated worker process (`PROMPTCUT_HOSTED_WORKER=isolated`, card sync enabled): Passes sync
+-   *     file pre-check before loading cards (`source-gate.mjs`); does not claim until card sync
+-   *     finishes the first reconciliation and card code identity stabilizes (otherwise the manifest
+-   *     plan would be split before cards are loaded).
+-   * Without these two variables (desktop app, ordinary standalone render host), the three variables
+-   * below are empty, and the wiring is identical item by item to before.
+-   */
+-  const { buildExtensions }: any = broker ? await import("./vite-plugin-hosted-gate") : { buildExtensions: {} };
+-  const hostedKind: string | null = broker ? (buildExtensions.sourceGate?.hostedWorkerKind?.() ?? null) : null;
+-  const holdCards = hostedKind === "resident" && !cardSyncOn && process.env.PROMPTCUT_HOSTED_HOLD_CARDS === "1";
+-  const createCardPresence: any = holdCards ? buildExtensions.hostedRender?.createCardPresence : undefined;
+-  const checkSyncedSource: any = hostedKind === "isolated" ? (buildExtensions.sourceGate?.checkSyncedSource ?? (() => ({ ok: true, errors: [] }))) : undefined;
+-  const hostedGateStatus: any = hostedKind ? buildExtensions.hostedRender?.hostedGateStatus : undefined;
+-  if (hostedKind) queueLog("queue.hosted-worker", { kind: hostedKind, cardSync: cardSyncOn, holdCards });
+-
+-  const override = String(process.env[TEST_CODE_VERSION_ENV] || "").trim() || null;
+-  let codeVersion: string = override ?? frameCode(root);
+-  const hostName = String(os.hostname() || "host").replace(/[^A-Za-z0-9._:-]/g, "-");
+-  let editorPort = "";
+-  try { editorPort = new URL(origin).port; } catch { /* Omit if there is no port */ }
+-  const nodeIdBase = `host:${hostName}${editorPort ? `:${editorPort}` : ""}`;
+-
+-  /** Connection record for each item: used for diagnostics (failure count, asset base URL); closed on exit */
+-  const wired: { projectId: string | null; endpoint: any; assets: any; ticket: any; connectFailed: number; opens: number; cards: any; presence?: any; cardsSynced?: boolean; closed?: boolean }[] = [];
+-  const { ticketProtocols }: any = broker ? await import("../auth/client.mjs") : {};
+-  const host = hostMod.createRenderHost({
+-    entries: config.entries,
+-    dynamic: !!broker,
+-    maxConcurrent: config.maxConcurrent,
+-    envFingerprint,
+-    codeVersion,
+-    capabilities,
+-    cardSourceVersions: cardCode(root).view,
+-    now: Date.now,
+-    nodeIdOf: (entry: any, index: number) => (typeof entry?.nodeId === "string" && entry.nodeId ? entry.nodeId : `${nodeIdBase}/p${index}`).slice(0, 128),
+-    connect: (entry: any, index: number, live: { streams: () => boolean | null }) => {
+-      const rec: any = { projectId: entry.projectId ?? null, endpoint: null, assets: null, ticket: null, connectFailed: 0, opens: 0, cards: null, closed: false };
+-      // Proxy mode: each time a new session is created, request a connection ticket from the manager
+-      // process (same approach as the desktop app "page provides a render ticket each time")
+-      const protocols = broker
+-        ? async () => ticketProtocols(await broker.ticket(entry.projectId))
+-        : sharedProtocols(entry, { role: "render" });
+-      // Prints a line on each backoff when failing to connect: throttled by event (`sessionLogger`) to
+-      // prevent flooding the log
+-      const sessionLog = sessionLogger((event: string, fields: object) => queueLog(`docservice.${event}`, fields), { extra: { project: index, projectId: rec.projectId } });
+-      rec.endpoint = node.createDocEndpoint({ url: entry.url, protocols, log: (event: string, fields: object) => {
+-        if (event === "session.connect-failed") rec.connectFailed++;
+-        if (event === "session.open") rec.opens++;
+-        sessionLog(event, fields);
+-      } });
+-      const projects = node.createProjectClient(rec.endpoint);
+-      const content = node.createContentClient(rec.endpoint);
+-      rec.ticket = createTicketSource(rec.endpoint, { access: "rw" });
+-      rec.assets = hostAssetClient({ node, endpoint: rec.endpoint, docUrl: entry.url, origin, ticket: rec.ticket, createAssetClient, owner: `host:p${index}` });
+-      const sink = createAssetSink({ pipeline: service, client: rec.assets.client, content, log });
+-      /*
+-       * C10 contract section 18 item 9: When a host claims the online page's manifest plan or prerender
+-       * retry plan, it writes this version's layer table (`layers:<project doc id>`, which the online
+-       * page uses to find manifests) via this connection's content store. The host has no push queue,
+-       * so the pipeline's own `publishLayerMap` cannot write out.
+-       */
+-      const publishLayerMap = (entry: any) => {
+-        const key = layerMapKeyOf(entry?.project?.id);
+-        if (!key || (service as any).pushQueue) return;
+-        // M7 D12: Layer table v3 candidates emit keys based on the actual split (recorded by the pipeline's
+-        // `recordSplitCandidates`); the executor calls here only after splitting finishes
+-        const body = layerMapOf(entry, { picked: (clipId: string) => (service as any).prerenderPicked(entry, clipId), fingerprint: (service as any).envFingerprint,
+-          candidatesOf: (control: any) => (service as any).splitCandidatesFor?.(control?.contentKey) ?? null,
+-          // Track stream: this version's streams and their candidates (hosts do not produce streams by
+-          // default, in which case this is an empty object and the layer table does not include `streams`)
+-          ...((service as any).layerMapStreamOptions?.(entry) ?? {}) });
+-        void content.put("snapshot-manifest", key, body).then(
+-          () => log("host.layer-map", { project: index, key: key.slice(0, 24), layers: body.layers.length }),
+-          (error: any) => log("host.layer-map-failed", { project: index, message: String(error?.message ?? error) }),
+-        );
+-      };
+-      // Host render node: whether this project currently produces track streams (read on the fly; if
+-      // the manager process manifest changes, caught up within one tick). Other hosts are not managed
+-      // per-project and do not provide this
+-      const streamsEnabled = broker ? () => live.streams() === true : null;
+-      const executor = createPrerenderExecutor({ pipeline: service, projects, prepareProject: renderProject, log, codeStamp: () => cardCode(root).epoch, publishLayerMap, streamsEnabled });
+-      if (createHostCardSync && rec.projectId) {
+-        try {
+-          rec.cards = createHostCardSync({
+-            root, dataDir: cardSyncDir, projectId: rec.projectId, url: entry.url, endpoint: rec.endpoint,
+-            before: () => cardCode(root).touch(),
+-            ...(checkSyncedSource ? { precheck: (rel: string, source: string) => checkSyncedSource(rel, source, { rootHas: (p: string) => fs.existsSync(path.join(root, p)) }) } : {}),
+-            log: (event: string, fields: object = {}) => {
+-              note(event, { project: index, ...fields });
+-              if (/installed|rejected|backup-failed|error|skip|put-failed/.test(event)) queueLog(event, { project: index, projectId: rec.projectId, ...fields });
+-            },
+-          });
+-        } catch (error: any) {
+-          queueLog("queue.card-sync-failed", { project: index, projectId: rec.projectId, message: String(error?.message ?? error) });
+-        }
+-      }
+-      // Resident worker process: whether this project includes card code (lists keys only, does not fetch body)
+-      if (createCardPresence && rec.projectId) {
+-        rec.presence = createCardPresence({ endpoint: rec.endpoint, content, log: (event: string, fields: object = {}) => queueLog(event, { project: index, projectId: rec.projectId, ...fields }) });
+-      }
+-      // Isolated worker process: after each new session is created, wait until card sync finishes
+-      // reconciliation (all cards in the list are loaded or rejected) before allowing claims
+-      if (hostedKind === "isolated" && rec.cards) {
+-        rec.cardsSynced = false;
+-        const settle = () => {
+-          rec.cardsSynced = false;
+-          // Card sync's own "connected" handler is queued first (registered before this handler); here we
+-          // wait one tick later for its queue to drain
+-          setTimeout(() => { void rec.cards.idle().then(() => { if (!rec.closed) { rec.cardsSynced = true; queueLog("queue.cards-synced", { project: index, projectId: rec.projectId }); } }, () => {}); }, 200);
+-        };
+-        rec.endpoint.onOpen(settle);
+-        if (rec.endpoint.connected === true) settle();
+-      }
+-      const hold = rec.presence ? () => rec.presence.hold()
+-        : hostedKind === "isolated" ? () => !(rec.cards ? rec.cardsSynced === true : true) || !cardCode(root).settled()
+-        : null;
+-      const cardsInfo = rec.presence ? () => rec.presence.status()
+-        : hostedKind === "isolated" ? () => ({ state: rec.cardsSynced ? "synced" : "syncing", count: Object.keys(rec.cards?.status?.()?.records ?? {}).length })
+-        : null;
+-      wired[index] = rec;
+-      const close = () => {
+-        if (rec.closed) return;
+-        rec.closed = true;
+-        try { rec.presence?.close(); } catch { /* Closed */ }
+-        try { rec.cards?.close(); } catch { /* Closed */ }
+-        try { rec.assets.stop(); } catch { /* Stopped */ }
+-        try { rec.endpoint.close(); } catch { /* Closed */ }
+-        log("queue.project-closed", { profile: "host", project: index, projectId: rec.projectId });
+-      };
+-      return { endpoint: rec.endpoint, executor, sink, close, ...(hold ? { hold } : {}), ...(cardsInfo ? { cards: cardsInfo } : {}) };
+-    },
+-    onEvent: (event: any) => {
+-      if (event?.type && event.type !== "publish-result") note(`node.${event.type}`, { project: event.index, id: event.id, ...(event.error ? { error: event.error } : {}) });
+-      taskEventLog(event, { project: event?.index ?? null, projectId: event?.projectId ?? null });
+-    },
+-  });
+-
+-  // J.6 asset fallback (reading assets from other machines): each project's asset service acts as
+-  // a fallback base URL; tickets are chosen by base URL, using the project belonging to that asset
+-  // service (tickets are valid only on the asset service that issued them; when multiple projects
+-  // share the same service, the earlier one in config is used; content-addressed by hash, so valid
+-  // tickets from any project can read)
+-  /** Open connection records (projects removed at runtime leave empty slots; indices are not reused) */
+-  const live = () => wired.filter(rec => rec && !rec.closed);
+-  let fallbackKey = "";
+-  const refreshFallback = () => {
+-    const bases = [...new Set(live().map(rec => rec.assets.base()).filter((b: string | null): b is string => !!b))];
+-    const key = JSON.stringify(bases);
+-    if (key === fallbackKey) return;
+-    fallbackKey = key;
+-    note("queue.media-fallback", { bases: setMediaFallbackBases(bases).length });
+-  };
+-  refreshFallback();
+-  setMediaFallbackTicket((base: string) => hostMod.fallbackTicketFor(live().map(rec => ({ base: () => rec.assets.base(), ticket: () => rec.ticket() })))(base));
+-  /*
+-   * Host render node (proxy mode): Cloud Agent's `bake_card` is routed here via the manager process
+-   * to render images (`hosted-render/look.mjs`). Card snapshots are first written into this worker
+-   * process's own media library, and a copy is pushed to the project's asset service (remote in
+-   * `bake-store.mjs`; members and other render nodes fetch from there via `/api/asset/px/<hash>`).
+-   * On the hosted side, all projects share the same asset service and are addressed by content hash,
+-   * so the client of any currently connected project is used (render service identity, writing `px`).
+-   * Desktop app and ordinary standalone render hosts do not go through here (they have no Agent queries).
+-   */
+-  if (broker) {
+-    setBakeRemote(() => {
+-      const rec = live().find(r => !!r.assets.base());
+-      return rec ? { get base() { return rec.assets.base(); }, put: (ns: string, bytes: Buffer, o?: any) => rec.assets.client.put(ns, bytes, o) } : null;
+-    });
+-  }
+-
+-  let closed = false;
+-  let released = false;
+-  host.start();
+-  log("queue.started", { profile: "host", broker: !!broker, projects: config.entries.map((e: any) => e.projectId), maxConcurrent: host.maxConcurrent,
+-    envFingerprint, codeVersion: codeVersion.slice(0, 12), codeVersionOverride: override !== null, capabilities });
+-
+-  // Proxy mode: reconciles with the manager process every second (project additions/removals, member
+-  // presence, pause status), passing along its own diagnostics
+-  let brokerBusy = false;
+-  let brokerAt = 0;
+-  let brokerError = "";
+-  const syncBroker = async () => {
+-    if (!broker || brokerBusy || closed || Date.now() - brokerAt < 1000) return;
+-    brokerBusy = true;
+-    brokerAt = Date.now();
+-    try {
+-      const listing = await broker.projects();
+-      if (closed) return;
+-      // `streams` is always a boolean: missing from the manifest (or not true) is treated as not producing
+-      const diff = hostMod.reconcileHostProjects(host, listing, (item: any) => ({ url: listing.docUrl, projectId: item.projectId, members: item.members === true, nodeId: item.nodeId, streams: item.streams === true }));
+-      if (diff.added.length || diff.removed.length || diff.drained.length) log("queue.broker-sync", { profile: "host", ...diff, paused: listing.paused === true });
+-      brokerError = "";
+-      void broker.report({ pid: process.pid, queue: summary() });
+-    } catch (error: any) {
+-      const message = String(error?.code ?? error?.message ?? error);
+-      if (message !== brokerError) { brokerError = message; log("queue.broker-error", { profile: "host", message }); }
+-    } finally {
+-      brokerBusy = false;
+-    }
+-  };
+-
+-  const timer = setInterval(() => {
+-    if (closed) return;
+-    void syncBroker();
+-    try {
+-      if (override === null) {
+-        const now = frameCode(root);
+-        if (now !== codeVersion) {
+-          codeVersion = now;
+-          host.setCodeVersion(now);
+-          log("queue.code-changed", { profile: "host", codeVersion: codeVersion.slice(0, 12) });
+-        }
+-      }
+-      refreshFallback();
+-      for (const rec of live()) rec.presence?.tick();
+-      host.tick();
+-    } catch (error: any) {
+-      note("queue.tick-error", { message: String(error?.message ?? error) });
+-    }
+-  }, QUEUE_TICK_MS);
+-  timer.unref?.();
+-
+-  const summary = () => ({
+-    profile: "host",
+-    nodes: host.nodes().map((n: any) => { const rec = wired[n.index]; return { ...n, opens: rec?.opens ?? 0, connectFailed: rec?.connectFailed ?? 0, ...sessionDiag(rec?.endpoint), assetBase: rec?.assets.base() ?? null }; }),
+-    codeVersion, envFingerprint, maxConcurrent: host.maxConcurrent, ...(hostedKind ? { worker: hostedKind, limit: host.limit } : {}), paused: host.paused === true, quotaPausedUntil: host.quotaPausedUntil ?? null, capabilities,
+-    // c66-host-cards: Card sync for each project (bookkeeping: repo-relative path → loaded cardRev)
+-    // and card code identity state
+-    cardSync: live().map((rec) => hostCardSyncSummary(rec.projectId, rec.cards)),
+-    cardCode: { epoch: cardCode(root).epoch, settled: cardCode(root).settled() },
+-    // Host worker process: how many were blocked by the page request gate and egress proxy on this
+-    // prerender Vite (`hosted-render/vite-gate.mjs`)
+-    ...(hostedGateStatus ? { pageGate: hostedGateStatus() } : {}),
+-  });
+-  const closeAll = async () => {
+-    clearInterval(timer);
+-    if (broker) setBakeRemote(null);
+-    for (const rec of live()) { rec.closed = true; try { rec.cards?.close(); } catch { /* Closed */ } rec.assets.stop(); try { rec.endpoint.close(); } catch { /* Closed */ } }
+-  };
+-  const handle: QueueNode = {
+-    active: () => false,
+-    publish: async () => false,
+-    describe: () => ({ ...summary(), busy: host.busy(), running: host.running(), events: events.slice(-QUEUE_LOG) }),
+-    summary,
+-    async release() {
+-      if (released || closed) return 0;
+-      released = true;
+-      closed = true;
+-      const count = host.shutdown("shutdown");
+-      log("queue.release", { profile: "host", released: count });
+-      // `task.release` has been handed to each connection; allow some time for them to send, then wait
+-      // for execution to finalize and close connections
+-      await new Promise(resolve => setTimeout(resolve, 300));
+-      await Promise.race([host.settled(), new Promise(resolve => setTimeout(resolve, 5000))]);
+-      await closeAll();
+-      return count;
+-    },
+-    async close() {
+-      if (!released) { released = true; try { host.shutdown("closing"); } catch { /* Stopped */ } }
+-      if (closed && live().length === 0) return;
+-      closed = true;
+-      await Promise.race([host.settled(), new Promise(resolve => setTimeout(resolve, 5000))]);
+-      await closeAll();
+-    },
+-  };
+-  queueNodes.set(root, handle);
+-}
+-/**
+- * Card sync for a project in host diagnostics: connection state, bookkeeping (repo-relative path →
+- * cardRev), recent notifications (installed, rejected)
+- */
+-function hostCardSyncSummary(projectId: string | null, cards: any) {
+-  if (!cards) return { projectId, enabled: false };
+-  let st: any = {};
+-  try { st = cards.status() ?? {}; } catch { st = {}; }
+-  const records = Object.fromEntries(Object.entries(st.records ?? {}).map(([rel, rec]: [string, any]) => [rel, rec?.rev ?? null]));
+-  const notices = (Array.isArray(st.notices) ? st.notices : []).slice(-10).map((n: any) => ({ type: n?.type ?? null, key: n?.key ?? null, rev: n?.rev ?? null, at: n?.at ?? null, ...(n?.error ? { error: String(n.error).slice(0, 200) } : {}) }));
+-  return { projectId, enabled: true, connected: st.connected === true, opens: st.opens ?? 0, records, notices };
+-}
+ function requestSignal(req: any, res: any) {
+   const controller = new AbortController();
+   const abort = () => controller.abort();
+@@ -1279,125 +829,6 @@ onFrameServiceCreated((root: string, _origin: string, service: FramePipeline) =>
+    */
+   if (servesPrerender && queueNodeSwitch()) void startQueueNode(root, service).catch(error => queueLog("queue.skip", { reason: "error", message: String(error?.message ?? error) }));
+ });
+-/* ======================================================================== *
+- * Desktop app automatically becomes a render node for shared projects
+- * (semantics product/platforms.md "Render Node"; state machine in `auto-render-node.mjs`)
+- * ======================================================================== */
+-
+-const autoLog = (event: string, fields: object = {}) => {
+-  try { console.info("[queue-node]", event, JSON.stringify(fields)); } catch { console.info("[queue-node]", event); }
+-};
+-/** One per frame store root */
+-const autoNodes = new Map<string, ReturnType<typeof createAutoRenderNode>>();
+-/**
+- * Tick for re-pushing existing layers: entries whose plan calculation only finishes during preload
+- * after page handoff must also be pushed
+- */
+-const AUTO_BACKFILL_TICK_MS = 5_000;
+-
+-/**
+- * Request a render connection ticket from the page: via the editor process
+- * (`/api/render-node/ticket-request` on `PROMPTCUT_EDITOR_URL`, editor queries page via HMR).
+- * Throws if unobtainable (page gone, page cannot sign): retried after session layer backoff;
+- * resumes once page returns.
+- */
+-async function requestPageTicket(projectId: string): Promise<string> {
+-  const editor = String(process.env.PROMPTCUT_EDITOR_URL || "").replace(/\/+$/, "");
+-  if (!editor) throw new Error("No editor process to query");
+-  const r = await fetch(`${editor}/api/render-node/ticket-request`, { method: "POST", headers: { "Content-Type": "application/json" },
+-    body: JSON.stringify({ projectId }), signal: AbortSignal.timeout(15_000) });
+-  const data: any = await r.json().catch(() => null);
+-  if (!r.ok || typeof data?.ticket !== "string") throw new Error(`The editor failed to get a connection ticket: ${data?.code ?? r.status}`);
+-  return data.ticket;
+-}
+-
+-/**
+- * Re-pushes layers that were already in the local frame store before page handoff (user had opened
+- * and rendered this project before handoff): push queue enqueues only when frames are **written into**
+- * the frame store; existing frames hit by preload after handoff are not rewritten, and without
+- * catch-up they would never reach the asset service, nor would the layer table be written.
+- * Only catches up for this project (`entry.project.id === contentId`; not pushed if page has not
+- * submitted `contentId` yet, pushed on next tick once submitted), once per entry: writes layer table
+- * once (`publishLayerMap`), and existing snapshot frames for each card enter push queue by segment
+- * (`enqueueSnapshotPush`, queue deduplicates itself, chunks already on asset service are skipped).
+- * Track streams are not pushed: online pages do not use track streams (`product/platforms.md`
+- * "online browser mode").
+- */
+-async function backfillPush(service: FramePipeline, auto: AutoLink, done: Set<string>) {
+-  const pipeline: any = service;
+-  if (!pipeline.pushQueue || !auto.alive()) return 0;
+-  // Only push for bound projects: do not push when page has not submitted project doc id yet (unknown
+-  // which version belongs to it); once submitted, re-evaluate withheld segments first
+-  if (!auto.contentId) return 0;
+-  try { pipeline.pushQueue.rescope?.(); } catch { /* Keep withholding if unable to determine */ }
+-  const live = new Set([...(pipeline.generations?.values?.() ?? [])].filter((g: any) => !g?.controller?.signal?.aborted).map((g: any) => g.key));
+-  let queued = 0;
+-  for (const entry of [...(pipeline.entries?.values?.() ?? [])]) {
+-    if (!auto.alive() || !pipeline.pushQueue) break;
+-    if (done.has(entry.key) || !live.has(entry.key) || !Array.isArray(entry.cardPlan) || !entry.cardPlan.length) continue;
+-    if (entry.project?.id !== auto.contentId) continue;
+-    done.add(entry.key);
+-    try { pipeline.publishLayerMap(entry); } catch { /* Cannot write layer table */ }
+-    autoLog("render-node.backfill", { projectId: auto.projectId, entryKey: String(entry.key).slice(0, 12), controls: entry.cardPlan.length, frames: 0, segments: 0 });
+-  }
+-  return queued;
+-}
+-
+-/**
+- * Tear down automatic render node: yield claims, stop node, stop push queue, clear asset fallback;
+- * hand running tasks to this machine to produce
+- */
+-async function stopAutoNode(root: string, service: FramePipeline, reason: string) {
+-  const q = queueNodes.get(root);
+-  queueNodes.delete(root);
+-  // Yield claims and stop node: `release()` finally waits for the running batch to finish before
+-  // closing connections (may take a while), without blocking stopping push queue below; waits at
+-  // most `AUTO_RELEASE_WAIT_MS`
+-  const releasing: Promise<number | "pending"> = q ? q.release().catch(() => 0) : Promise.resolve(0);
+-  const teardown = pushTeardowns.get(root);
+-  pushTeardowns.delete(root);
+-  if (teardown) { try { await teardown(); } catch { /* Stopped */ } }
+-  setMediaFallbackTicket(null);
+-  setMediaFallbackBases([]);
+-  let rerun = 0;
+-  try { rerun = (service as any).leaveQueueMode?.() ?? 0; } catch { /* Pipeline already closed */ }
+-  const released = await Promise.race([releasing, new Promise<"pending">((r) => { const t = setTimeout(() => r("pending"), AUTO_RELEASE_WAIT_MS); t.unref?.(); })]);
+-  autoLog("render-node.teardown", { reason, released, rerun, push: !!teardown, node: !!q });
+-}
+-/**
+- * Maximum time to wait for node finalization upon teardown (finishing running batch, closing
+- * connections); returns anyway once expired, node closes itself when done
+- */
+-const AUTO_RELEASE_WAIT_MS = 10_000;
+-
+-function autoNodeFor(root: string, origin: string) {
+-  let ctl = autoNodes.get(root);
+-  if (ctl) return ctl;
+-  ctl = createAutoRenderNode({
+-    start: async (link: any) => {
+-      const auto = link as AutoLink;
+-      const service = frameService(root, origin);
+-      await startArtifactPush(root, service, auto);
+-      if (auto.alive()) await startQueueNode(root, service, auto);
+-      const done = new Set<string>();
+-      const tick = () => { if (auto.alive()) void backfillPush(service, auto, done).catch((e: any) => autoLog("render-node.backfill-failed", { message: String(e?.message ?? e) })); };
+-      tick();
+-      const timer = setInterval(tick, AUTO_BACKFILL_TICK_MS);
+-      timer.unref?.();
+-      autoLog("render-node.started", { projectId: auto.projectId, push: pushTeardowns.has(root), node: queueNodes.has(root) });
+-      return { service, timer };
+-    },
+-    stop: async (handle: any, reason: string) => {
+-      clearInterval(handle.timer);
+-      await stopAutoNode(root, handle.service, reason);
+-    },
+-    requestTicket: requestPageTicket,
+-    log: autoLog,
+-  });
+-  autoNodes.set(root, ctl);
+-  return ctl;
+-}
+-
+ /**
+  * Moved as is to `render-project.mjs` (contract J.5) and re-exported here; callers
+  * (`vision/render.ts`, scripts) do not need to change
+@@ -1429,8 +860,7 @@ export function framesPlugin(): Plugin {
+       const s = services.get(root); services.delete(root);
+       const teardown = pushTeardowns.get(root); pushTeardowns.delete(root);
+       const queueNode = queueNodes.get(root); queueNodes.delete(root);
+-      const auto = autoNodes.get(root); autoNodes.delete(root);
+-      void (async () => { await auto?.unbind({ reason: "server-close" }).catch(() => {}); await queueNode?.close(); await teardown?.(); await s?.close(); })();
++      void (async () => { await queueNode?.close(); await teardown?.(); await s?.close(); })();
+       if (isPrerender) void closeStorage(libraryRoot(root)).catch(() => {});
+     });
+     /*
+@@ -1508,51 +938,13 @@ export function framesPlugin(): Plugin {
+        * `/api/frames/*` in the prerender process, so this GET also acts as "start work".
+        */
+       const queuePath = (req.url || "/").split("?")[0];
+-      /*
+-       * Automatic render node (`auto-render-node.mjs`; editor process relay at `/api/render-node/*`
+-       * in `vite-plugin-prerender.ts`):
+-       *   POST /api/frames/render-node          { url, projectId, assetBase?, contentId?, ticket? }  Handoff / ticket renewal
+-       *   POST /api/frames/render-node/unbind   { projectId?, reason? }  Tear down (returns after teardown finishes)
+-       *   GET  /api/frames/render-node          Status (excluding tickets)
+-       */
+-      if (queuePath === "/render-node" || queuePath === "/render-node/unbind") {
+-        if (!isPrerender) return proxyToPrerender(req, res);
+-        const off = autoRenderNodeOffReason(process.env);
+-        if (req.method === "GET" && queuePath === "/render-node") {
+-          return json(200, { ok: true, enabled: off === null, off, ...(autoNodes.get(root)?.status() ?? { bound: false }) });
+-        }
+-        if (req.method !== "POST") return next();
+-        let raw = "";
+-        req.on("data", (c: Buffer) => { raw += c; if (raw.length > 16 * 1024) req.destroy(); });
+-        req.on("end", async () => {
+-          let input: any;
+-          try { input = JSON.parse(raw || "{}"); } catch { return json(400, { ok: false, error: "Request body is not JSON" }); }
+-          if (queuePath === "/render-node/unbind") {
+-            const ctl = autoNodes.get(root);
+-            if (!ctl) return json(200, { ok: true, action: "none" });
+-            const r = await ctl.unbind({ projectId: typeof input?.projectId === "string" ? input.projectId : null, reason: typeof input?.reason === "string" ? input.reason.slice(0, 40) : "unbind" });
+-            return json(200, r);
+-          }
+-          if (off) return json(200, { ok: true, enabled: false, reason: off });
+-          // `agent` mode does not prerender, so it does not act as a render node
+-          if (!servesPrerender) return json(200, { ok: true, enabled: false, reason: `prerender-mode-${prerenderMode}` });
+-          try {
+-            const r = autoNodeFor(root, origin).bind(input, { ticket: input?.ticket });
+-            return json(200, { enabled: true, ...r });
+-          } catch (e: any) {
+-            return json(400, { ok: false, error: e?.message || String(e) });
+-          }
+-        });
+-        return;
+-      }
+       if ((req.method === "GET" && queuePath === "/queue") || (req.method === "POST" && queuePath === "/queue/release")) {
+         if (!isPrerender) return proxyToPrerender(req, res);
+         frameService(root, origin);
+         const queueNode = queueNodes.get(root);
+         if (req.method === "GET") {
+           return json(200, queueNode ? queueNode.summary()
+-            : { nodes: [], codeVersion: null, envFingerprint: null, maxConcurrent: null, starting: queueNodeSwitch(), profile: hostProfile() ? "host" : "pc",
+-              auto: autoNodes.get(root)?.status() ?? { bound: false } });
++            : { nodes: [], codeVersion: null, envFingerprint: null, maxConcurrent: null, starting: queueNodeSwitch(), profile: "pc" });
+         }
+         req.resume();
+         if (!queueNode) return json(200, { ok: true, released: 0 });
+@@ -1732,34 +1124,10 @@ export function framesPlugin(): Plugin {
+             noteInteraction(root);   // M6c X5: playback clock is an interactive frame request; local queue nodes do not claim new tasks within 500 ms
+             return json(200, await service.updatePlayback(project, input, { borrow, release }));
+           }
+-          const reportRenderRecord = (payload: Record<string, unknown>) => {
+-            const editorUrl = String(process.env.PROMPTCUT_EDITOR_URL || "").trim().replace(/\/+$/, "");
+-            if (!editorUrl) return;
+-            void fetch(`${editorUrl}/api/render-server/record`, {
+-              method: "POST",
+-              headers: { "Content-Type": "application/json" },
+-              body: JSON.stringify(payload),
+-              signal: AbortSignal.timeout(1500),
+-            }).catch(() => {});
+-          };
+           if (url.pathname === "/see") {
+             const lane = input.lane === "agent" ? "agent" : input.lane === "background" ? "background" : "user";
+             if (lane === "user") noteInteraction(root);   // M6c X5: scrubbing to fetch frames is an interactive frame request
+-            const startedAt = Date.now();
+             const frames = await service.see_frames(project, input.times || [0], { lane, signal: requestSignal(req, res) });
+-            const finishedAt = Date.now();
+-            reportRenderRecord({
+-              id: `see:${entry.key.slice(0, 12)}:${startedAt}`,
+-              projectId: autoNodes.get(root)?.status()?.projectId ?? project.id ?? "local",
+-              projectName: project.name || undefined,
+-              kind: "see-frames",
+-              status: "completed",
+-              frames: frames.size,
+-              segments: 1,
+-              startedAt,
+-              finishedAt,
+-              durationMs: Math.max(1, finishedAt - startedAt),
+-            });
+             // `mov` is always null: full.mov for the whole scene is no longer produced (legacy full-frame
+             // channel Proposal B [ruling]); the field is kept for legacy pages and probes to recognize the shape
+             return json(200, { key: entry.key, incomplete: [...frames.values()].some((value: any) => value.incomplete),
+@@ -1780,24 +1148,9 @@ export function framesPlugin(): Plugin {
+              * no usable projectId), produce locally on this machine (`queue: false`). When the switch is off,
+              * `queueNodes` is empty, and calls here remain verbatim as before.
+              */
+-            const startedAt = Date.now();
+             const queueNode = queueNodes.get(root);
+             const viaQueue = queueNode?.active() ? await queueNode.publish(preloadSession!, project, entry.key, source) : undefined;
+             await service.preload(project, { session: preloadSession!, localRev: input.localRev, ticket: preloadTicket, ...(viaQueue === undefined ? {} : { queue: viaQueue }) });
+-            const finishedAt = Date.now();
+-            const sampledCount = Math.max(1, entry.html.size || Math.floor(project.duration * (project.fps || 30)));
+-            reportRenderRecord({
+-              id: `preload:${entry.key.slice(0, 12)}`,
+-              projectId: autoNodes.get(root)?.status()?.projectId ?? project.id ?? "local",
+-              projectName: project.name || undefined,
+-              kind: "preload",
+-              status: "completed",
+-              frames: sampledCount,
+-              segments: Math.max(1, Math.ceil(sampledCount / Math.max(1, project.fps || 30))),
+-              startedAt,
+-              finishedAt,
+-              durationMs: Math.max(1, finishedAt - startedAt),
+-            });
+             // Report to the editor process to register (Proposal A): after this process crashes and restarts,
+             // the editor replays preload according to the table.
+             // Only report the version actually accepted by this session right now: requests superseded by

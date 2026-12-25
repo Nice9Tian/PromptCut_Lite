@@ -15,7 +15,7 @@ import {
 import { synthesize, designVoice, cloneVoice, VoiceError } from '../../voice/providers.mjs';
 import { generateVoice, resolveOptions } from '../../voice/generate.mjs';
 import { isVoiceIdShape, isCloneIdShape } from '../../voice/presets.mjs';
-import { keyFilePath, writeConfig, apiOrigin } from '../../ai-config.mjs';
+import { keyFilePath, writeConfig, apiOrigin } from '../../lib/ai-config.mjs';
 
 let dir;
 const savedEnv = process.env.PROMPTCUT_AI_CONFIG;

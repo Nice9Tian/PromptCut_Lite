@@ -1,4 +1,4 @@
-import { tr } from "../../i18n.mjs";
+import { tr } from "../../lib/i18n.mjs";
 /**
  * Service address registration module (contract `docs/plan/render-queue-contract.md` G.6).
  *

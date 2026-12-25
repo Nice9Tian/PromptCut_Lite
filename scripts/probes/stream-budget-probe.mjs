@@ -39,7 +39,7 @@ import { PROBE_CHROME_ARGS } from './probe-chrome.mjs';
 import { serve, flagArg } from './probe-connect.mjs';
 import { startDevServer, sleep } from './below-stream-common.mjs';
 import { makeStream } from './merged-stream-common.mjs';
-import { localPlacement } from '../../server/frame-stream.mjs';
+import { localPlacement } from '../../server/pipelines/frame-stream.mjs';
 import { planesWithinBudget } from '../../src/render/streamPlayer.ts';
 import { localStreamPixels, streamCodedPixels, STREAM_PIXEL_RATE_BUDGET, STREAM_COUNT_BUDGET } from '../../src/render/streamBudget.mjs';
 

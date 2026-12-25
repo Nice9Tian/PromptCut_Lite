@@ -1,4 +1,4 @@
-import { tr } from "../i18n.mjs";
+import { tr } from "../lib/i18n.mjs";
 /**
  * Fetch the available model manifest from the OpenAI-compatible endpoint (`GET {baseUrl}/v1/models`).
  *

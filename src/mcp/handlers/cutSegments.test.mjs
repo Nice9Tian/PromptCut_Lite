@@ -16,7 +16,7 @@ const { TOOL_ROUTES } = await import(srcUrl("mcp/routes.mjs"));
 const { clipsHandlers } = await import(srcUrl("mcp/handlers/clips.ts"));
 const { effectsHandlers } = await import(srcUrl("mcp/handlers/effects.ts"));
 const { cutSegmentHandlers } = await import(srcUrl("mcp/handlers/cutSegments.ts"));
-const { tools } = await import("../../../server/mcp-tools.mjs");
+const { tools } = await import("../../../server/lib/mcp-tools.mjs");
 const api = { ...clipsHandlers, ...effectsHandlers, ...cutSegmentHandlers };
 const call = (tool, args) => api[TOOL_ROUTES[tool].method](args);
 

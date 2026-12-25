@@ -1,5 +1,5 @@
 diff --git a/server/test/asset/asset-namespaces.test.mjs b/server/test/asset/asset-namespaces.test.mjs
-index 3cd3c5b9a92be677ec92f854292176ba188f630e..4449812181c3036eab2b8b68ce43dd638ffe38fe 100644
+index 4012b82cbc35d78724a978300bd67988c17a2e86..8fdd453bf56c93f6ecc484949612086bbda2a50c 100644
 --- a/server/test/asset/asset-namespaces.test.mjs
 +++ b/server/test/asset/asset-namespaces.test.mjs
 @@ -27,7 +27,7 @@ const CHUNK = 1024;

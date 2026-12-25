@@ -17,7 +17,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { apiPath, originOk, jsonContentType, isLoopbackAddress, clientAddressOf, fromLocalClient, STAGE_CLIENT_HEADER } from "../../http-guard.mjs";
+import { apiPath, originOk, jsonContentType, isLoopbackAddress, clientAddressOf, fromLocalClient, STAGE_CLIENT_HEADER } from "../../lib/http-guard.mjs";
 
 /** connect's criteria, copied directly from node_modules/vite/dist/node/chunks/node.js:7059 */
 const connectMatches = (url, route) =>
@@ -97,7 +97,7 @@ test("jsonContentType: only application/json is recognized, with a charset also 
 });
 
 test("isAssetServicePath: recognizes only the asset service path kinds and judges the normalized form", async () => {
-  const { isAssetServicePath } = await import("../../http-guard.mjs");
+  const { isAssetServicePath } = await import("../../lib/http-guard.mjs");
   const h = "0f".repeat(32);
   for (const ok of [`/api/asset/media/${h}`, `/api/asset/media/${h}/chunks`, `/api/asset/media/${h}/complete`,
     `/api/asset/media/${h}/12`, `/API/Asset/media/${h.toUpperCase()}/0?x=1`, `//api//asset/media/${h}/chunks`]) {

@@ -6,14 +6,14 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { Readable } from 'node:stream';
 import { createAssetHarness, ROOT } from '../_helpers/fake-asset-service.mjs';
-import { createTierManager } from '../../media-tiers.mjs';
+import { createTierManager } from '../../pipelines/media-tiers.mjs';
 
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 
 async function heldImport(t) {
   const harness = createAssetHarness();
   const srv = await harness.serve({ stores: 'default' });
-  const media = await import(harness.compileTs(path.join(ROOT, 'server/vite-plugin-media.ts')));
+  const media = await import(harness.compileTs(path.join(ROOT, 'server/vite-plugins/vite-plugin-media.ts')));
   const holdDir = path.join(srv.root, 'owned-child-cwd');
   fs.mkdirSync(holdDir);
   const child = spawn(process.execPath, ['-e', `process.send('ready'); process.on('message', () => { process.disconnect(); });`],

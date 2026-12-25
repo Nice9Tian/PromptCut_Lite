@@ -41,7 +41,7 @@ import { createSharedDocService } from '../../docservice/shared-service.mjs';
 import { createAgentLink } from '../../agent/doc-link.mjs';
 import { createAgentExecutor, settleDuration, StaleWriteError } from '../../agent/agent-exec.mjs';
 import { loadSsrHost } from '../../agent/ssr-host.mjs';
-import { tools, toolGroups } from '../../mcp-tools.mjs';
+import { tools, toolGroups } from '../../lib/mcp-tools.mjs';
 import { waitFor, sleep } from '../_helpers/fake-ws-kit.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));

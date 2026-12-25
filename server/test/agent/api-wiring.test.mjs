@@ -19,7 +19,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { sessionHistoryDir } from '../../app-temp.mjs';
+import { sessionHistoryDir } from '../../lib/app-temp.mjs';
 
 const { startRun } = await import('../../runners/api.mjs');
 

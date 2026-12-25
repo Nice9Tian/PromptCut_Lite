@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isReportTool, parseProgressReport, reportsOf, reportText } from "./progressReport.ts";
-import { validateProgressReport } from "../../server/progress-report.mjs";
+import { validateProgressReport } from "../../server/lib/progress-report.mjs";
 
 test("Parsing rules match the server-side validation: a call the server rejects is not drawn as a card", () => {
   const cases = [

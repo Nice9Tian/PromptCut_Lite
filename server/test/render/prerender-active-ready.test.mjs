@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { PNG } from 'pngjs';
 import { denseSegmentRanges, readySegmentRanges } from '../../asset-store/stream-store.mjs';
-import { createReadyHub, createReadyIndex } from '../../ready-index.mjs';
+import { createReadyHub, createReadyIndex } from '../../pipelines/ready-index.mjs';
 
 /** Build a tiny valid fMP4 buffer (ftyp + moov + moof + mdat) matching splitFmp4 / segmentInfo / initInfo */
 function box(type, payload) {
@@ -67,7 +67,7 @@ if (mockedFfmpeg) {
   });
 }
 
-const { StreamProducer } = await import('../../frame-stream.mjs');
+const { StreamProducer } = await import('../../pipelines/frame-stream.mjs');
 
 /** Valid even-dimension 4x4 RGBA PNG (compatible with both pngAlphaBox and real yuv420p ffmpeg fallback) */
 const SHOT_PNG = (() => {

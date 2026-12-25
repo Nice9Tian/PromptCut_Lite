@@ -2,7 +2,7 @@
 // (`FramePipeline#queueSinglePass`, `docs/archive/agent-reports/AGENT-uc-latency.md`)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FramePipeline } from '../../frame-pipeline.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
 
 const judge = (self, control, range) => FramePipeline.prototype.queueSinglePass.call({ playheadWanted: () => [], ...self }, control, range);
 const control = (extra = {}) => ({ clipId: 'c1', count: 120, sampling: { firstFrame: 30 }, capabilities: { compositing: 'independent' }, ...extra });

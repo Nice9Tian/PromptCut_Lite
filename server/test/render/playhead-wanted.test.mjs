@@ -9,7 +9,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMirrorStore, MAX_WANTED } from '../../mirror-store.mjs';
+import { createMirrorStore, MAX_WANTED } from '../../lib/mirror-store.mjs';
 
 const PROJECT = { id: 'p', name: 'demo', width: 1920, height: 1080, fps: 30, duration: 10, tracks: [] };
 

@@ -1,9 +1,9 @@
 diff --git a/server/test/render/stream-budget.test.mjs b/server/test/render/stream-budget.test.mjs
-index 2b9bfad660354318595cc1dd7c598c034d047126..206d8adcd21a378a01a5236f55edd23556647831 100644
+index f43d3f5d3f625a4e5a25716cf08afaf7a3a2b6fa..57fcf660a871d6bfd39725af670c7003e6526cfd 100644
 --- a/server/test/render/stream-budget.test.mjs
 +++ b/server/test/render/stream-budget.test.mjs
-@@ -14,24 +14,21 @@ import * as server from '../../frame-stream.mjs';
- import { planStreams, localPlacement, LOCAL_OVERFLOW_PX, STREAM_DECODER_BUDGET } from '../../frame-stream.mjs';
+@@ -14,24 +14,21 @@ import * as server from '../../pipelines/frame-stream.mjs';
+ import { planStreams, localPlacement, LOCAL_OVERFLOW_PX, STREAM_DECODER_BUDGET } from '../../pipelines/frame-stream.mjs';
  import { STREAM_HALF_PAD, packedSize } from '../../../src/render/streamEncode.ts';
  import { planesWithinBudget, DECODER_BUDGET } from '../../../src/render/streamPlayer.ts';
 -import { localPlacement as pageLocalPlacement, PAGE_STREAM_DECODER_BUDGET, PAGE_LOCAL_OVERFLOW_PX } from '../../../src/online/pageStreamPlan.ts';

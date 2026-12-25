@@ -46,7 +46,7 @@ import '../lib/no-user-dirs.mjs'; // First import: does not inherit external PRO
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { PNG } from 'pngjs';
-import { FramePipeline } from '../../server/frame-pipeline.mjs';
+import { FramePipeline } from '../../server/pipelines/frame-pipeline.mjs';
 import { bakeFrames } from '../../server/bakery/bake.mjs';
 import { captureSnapshot } from '../../server/bakery/capture-snapshot.mjs';
 import { devOrigin } from './probe-connect.mjs';

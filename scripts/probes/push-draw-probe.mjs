@@ -70,7 +70,7 @@ const OUT = path.resolve(flagArg('out', null, args) || path.join(os.tmpdir(), `p
 if (LEGACY) process.env.PROMPTCUT_PUSH_DRAW = '0'; else delete process.env.PROMPTCUT_PUSH_DRAW;
 process.env.PROMPTCUT_EXPORT_DIR = path.join(OUT, 'export');
 
-const { FramePipeline } = await import('../../server/frame-pipeline.mjs');
+const { FramePipeline } = await import('../../server/pipelines/frame-pipeline.mjs');
 const { openBakery } = await import('../../server/bakery/chrome.mjs');
 const { bakeFrames, bakeStream } = await import('../../server/bakery/bake.mjs');
 const { exportUnified } = await import('../../server/bakery/export-unified.mjs');

@@ -1,5 +1,5 @@
 diff --git a/server/docservice/modules/project.mjs b/server/docservice/modules/project.mjs
-index a6ea81bf2df1be8e5522cc6af8d72bd7e4d0bf28..be6d024fe6d93aff3848ae61d166e6a82b0bfd7c 100644
+index fa960064ea538c85bd410b1efff998d34d888693..754039b44827529e057a17336db56ff8c2f8b198 100644
 --- a/server/docservice/modules/project.mjs
 +++ b/server/docservice/modules/project.mjs
 @@ -69,27 +69,7 @@ import { createHash } from 'node:crypto';
@@ -7,7 +7,7 @@ index a6ea81bf2df1be8e5522cc6af8d72bd7e4d0bf28..be6d024fe6d93aff3848ae61d166e6a8
  import { actorOf } from './actor.mjs';
  import { applyOps, entitiesOf, normalizeEntity, parsePath, formatPath, idSegment, OpError } from '../json-ops.mjs';
 -import { canonical, digest as historyDigest, historyError } from './operation-history.mjs';
- import { tr } from '../../i18n.mjs';
+ import { tr } from '../../lib/i18n.mjs';
 -export const ROLLBACK_OP_PREFIX = 'logout-rollback:';
 -let customRollbackPolicy = null;
 -export function registerProjectRollbackPolicy(policy) {

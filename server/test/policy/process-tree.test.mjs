@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { parentPidFromStat, processTable, descendantsOf, killTreePosix } from '../../process-tree.mjs';
+import { parentPidFromStat, processTable, descendantsOf, killTreePosix } from '../../lib/process-tree.mjs';
 
 test('PT-1 parent PID from /proc/<pid>/stat', () => {
   assert.equal(parentPidFromStat('4242 (python3) S 4100 4242 4100 0 -1 4194304 1 2 3'), 4100);

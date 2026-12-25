@@ -56,10 +56,10 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { createAssetHarness, ROOT } from '../_helpers/fake-asset-service.mjs';
-import { AssetSourceError, createAssetSourceResolver } from '../../audio-source.mjs';
-import { acceptsUrlCode, downloadToTemp, mediaRefOf, pythonAcceptsUrl, pythonInput, resolveMediaSource } from '../../perception-source.mjs';
-import { ingestFile } from '../../media-ingest.mjs';
-import { findFfmpeg } from '../../ai-visual.mjs';
+import { AssetSourceError, createAssetSourceResolver } from '../../lib/audio-source.mjs';
+import { acceptsUrlCode, downloadToTemp, mediaRefOf, pythonAcceptsUrl, pythonInput, resolveMediaSource } from '../../lib/perception-source.mjs';
+import { ingestFile } from '../../lib/media-ingest.mjs';
+import { findFfmpeg } from '../../lib/ai-visual.mjs';
 
 const harness = createAssetHarness();
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-perception-test-'));
@@ -226,7 +226,7 @@ async function startService() {
 
 /** Mount transpiled plugin onto an http server; falling through to next() returns 404 */
 async function mountPlugin(file, exportName, root) {
-  const mod = await import(harness.compileTs(path.join(ROOT, 'server', file)));
+  const mod = await import(harness.compileTs(path.join(ROOT, 'server', 'vite-plugins', file)));
   let fn;
   mod[exportName]().configureServer({ config: { root }, middlewares: { use(f) { fn = f; } } });
   assert.ok(fn, `${file} has no registered middleware`);

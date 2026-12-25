@@ -10,8 +10,8 @@ import {
   streamCodedPixels, stageStreamPixels, localStreamBoundSize, localStreamPixels, streamCost, streamBudgetOf, withinStreamBudget,
   peakConcurrency, peakCost, groupStreams,
 } from '../../../src/render/streamBudget.mjs';
-import * as server from '../../frame-stream.mjs';
-import { planStreams, localPlacement, LOCAL_OVERFLOW_PX, STREAM_DECODER_BUDGET } from '../../frame-stream.mjs';
+import * as server from '../../pipelines/frame-stream.mjs';
+import { planStreams, localPlacement, LOCAL_OVERFLOW_PX, STREAM_DECODER_BUDGET } from '../../pipelines/frame-stream.mjs';
 import { STREAM_HALF_PAD, packedSize } from '../../../src/render/streamEncode.ts';
 import { planesWithinBudget, DECODER_BUDGET } from '../../../src/render/streamPlayer.ts';
 

@@ -2,6 +2,20 @@
 
 此目录包含 AI 助手后端集成，包括 Vite 插件、MCP 服务和 STT 集成。
 
+## 目录分层（严格单向依赖）
+
+`server/` 根目录除 4 份文档/提示词（`README.md`、`ai-system-prompt.md`、`ai-tool-protocol.md`、`card-authoring-guide.md`）和面向桌面 MCP 配置兼容的 3 行 CLI 入口垫片 `server/mcp-server.mjs` 外，所有生产代码按严格单向三层组织：
+
+```
+server/lib/  <--  server/pipelines/ & server/<domain>/  <--  server/vite-plugins/
+```
+
+* `server/lib/` — 底层、领域无关的纯工具与 leaf 模块（零向上依赖，不引用 `server/pipelines/` 或 `server/vite-plugins/`，包括内容存储与范围读取 `media-store.mjs`）。
+* `server/pipelines/`（以及 `server/{agent,asset-store,auth,bakery,docservice,lan,recovery,render-node,render-queue,runners,tools,vision,voice,web}/`）— 中层编排、管线与领域服务（零依赖 `server/vite-plugins/`），包含拆分为阶段子模块的 `frame-pipeline/` 与 `frame-stream/`，以及解耦出的 `mirror-service.mjs`、`card-authoring.ts`、`frame-service.mjs` 和 `mcp-server.mjs` 实现。
+* `server/vite-plugins/` — 所有 30 个 `vite-plugin-*.ts` Vite HTTP/中间件路由适配器。
+
+上述分层与零生产环依赖（含动态 `import()`）由 `src/layering.test.mjs` 静态 AST 门禁强制保障。
+
 ## 端点
 * `GET /api/ai/providers[?refresh=1]` - 返回 `{ ok, providers, stt }`。获取可用的运行器及 STT 状态。`providers` 中的每一项现在多包含一个 `auth` 字段（形状为 `{ loggedIn: true|false|null, detail?, fixHint?, loginCommand? }`，数据来自 `server/runners/auth.mjs` 的 `probeAuth` 探测，结果默认缓存 10 秒）。加上 `refresh=1` 查询参数可跳过 provider 缓存（5 秒）和 auth 缓存（10 秒）。列表除了三大 CLI，还固定包含第四项 `id` 为 `api`（API 直连）；若 `server/runners/api.mjs` 缺失，它是 `available: false` 加 `note` 为 "api runner 缺失" 的占位项。
 * `POST /api/ai/login` - 接收 `{ provider, deviceAuth? }`，返回 `{ ok, job }`。后台运行官方登录命令，必要时打开浏览器；不弹命令行。Antigravity 使用独立 ConPTY 子进程执行 `models`，不进入 TUI 或 Trust 界面。退出后再次验证认证，只有验证通过才标记成功。

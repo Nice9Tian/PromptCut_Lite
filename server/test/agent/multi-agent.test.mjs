@@ -27,7 +27,7 @@ import { createAgentSessions } from '../../agent/agent-sessions.mjs';
 import { BOARD_DEFAULTS, annotateBoard, byOfActor, createAgentBoard, createAgentBoards } from '../../agent/agent-board.mjs';
 import { SPAWN_LIMITS, attachLink, createMultiAgent } from '../../agent/multi-agent.mjs';
 import { SPAWN_ROLE_IDS, loadRole } from '../../agent/agent-roles.mjs';
-import { tools, toolGroups } from '../../mcp-tools.mjs';
+import { tools, toolGroups } from '../../lib/mcp-tools.mjs';
 import { wsClient, waitFor } from '../_helpers/fake-ws-kit.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));

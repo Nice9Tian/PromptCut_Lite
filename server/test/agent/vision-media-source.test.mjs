@@ -25,19 +25,19 @@ function compile(srcRel, outName, replaces = []) {
     assert.ok(src.includes(a), `Could not find ${a} in ${srcRel}`);
     src = src.split(a).join(b);
   }
-  // server/i18n.mjs is not copied into the scratch folder: point the import back at the real file
-  src = src.replace(/from (['"])(?:\.\.?\/)+i18n\.mjs\1/g, (_m, q) => `from ${q}${pathToFileURL(path.join(ROOT, 'server', 'i18n.mjs')).href}${q}`);
+  // server/lib/i18n.mjs is not copied into the scratch folder: point the import back at the real file
+  src = src.replace(/from (['"])(?:\.\.?\/)+(?:lib\/)?i18n\.mjs\1/g, (_m, q) => `from ${q}${pathToFileURL(path.join(ROOT, 'server', 'lib', 'i18n.mjs')).href}${q}`);
   const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
   const file = path.join(OUT, outName);
   fs.writeFileSync(file, js);
   return pathToFileURL(file).href;
 }
 
-compile('server/asset-client.ts', 'asset-client.mjs');
+compile('server/lib/asset-client.ts', 'asset-client.mjs');
 const frames = await import(compile('server/vision/ffmpeg-frames.ts', 'ffmpeg-frames.mjs', [
-  ['from "../vision-compose.mjs"', `from "${pathToFileURL(path.join(ROOT, 'server', 'vision-compose.mjs')).href}"`],
-  ['from "../asset-client"', 'from "./asset-client.mjs"'],
-  ['from "../media-stamp.mjs"', `from "${pathToFileURL(path.join(ROOT, 'server', 'media-stamp.mjs')).href}"`],
+  ['from "../lib/vision-compose.mjs"', `from "${pathToFileURL(path.join(ROOT, 'server', 'lib', 'vision-compose.mjs')).href}"`],
+  ['from "../lib/asset-client.ts"', 'from "./asset-client.mjs"'],
+  ['from "../lib/media-stamp.mjs"', `from "${pathToFileURL(path.join(ROOT, 'server', 'lib', 'media-stamp.mjs')).href}"`],
 ]));
 
 const h = 'ab'.repeat(32);

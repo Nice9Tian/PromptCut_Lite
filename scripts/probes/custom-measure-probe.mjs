@@ -36,7 +36,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import puppeteer from 'puppeteer';
 import { PROBE_CHROME_ARGS } from './probe-chrome.mjs';
 import { createTimings } from './probe-timings.mjs';
-import { findFfmpeg } from '../../server/ai-visual.mjs';
+import { findFfmpeg } from '../../server/lib/ai-visual.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);

@@ -35,7 +35,7 @@ import path from 'node:path';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { createAssetHarness, ROOT } from '../_helpers/fake-asset-service.mjs';
-import { BakeStoreError, bakeUrlOf, createBakeStore, setBakeRemote, bakeRemote } from '../../bake-store.mjs';
+import { BakeStoreError, bakeUrlOf, createBakeStore, setBakeRemote, bakeRemote } from '../../pipelines/bake-store.mjs';
 import { createAssetClient } from '../../asset-store/client.mjs';
 import { refusingPort } from '../_helpers/fake-ws-kit.mjs';
 
@@ -272,7 +272,7 @@ test('BKA-7 source gatekeeper: bake.ts / bake-cache.ts no longer reference the a
 });
 
 test('BKA-8 another member of a shared project: when the local asset service does not have this px block, fetch it once from the currently connected remote asset service, verify and store it, then answer', async () => {
-  const pull = await import('../../media-pull.mjs');
+  const pull = await import('../../lib/media-pull.mjs');
   const a = await harness.asset();
   const remote = await harness.serve();
   const bytes = png(1500);

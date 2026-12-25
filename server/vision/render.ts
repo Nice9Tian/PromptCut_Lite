@@ -8,8 +8,8 @@
  */
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { frameService, renderProject } from "../vite-plugin-frames";
-import { postFrame } from "../png-post.mjs";
+import { frameService, renderProject } from "../pipelines/frame-service.mjs";
+import { postFrame } from "../lib/png-post.mjs";
 import { outRoot } from "./http";
 import { cardBitmapScratch, renderCardBitmaps } from "./card-bitmap";
 import { runExport } from "./worker-pool";

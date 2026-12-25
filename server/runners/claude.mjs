@@ -3,7 +3,7 @@ import path from 'node:path';
 import { spawnCli, resolveExe, lineSplitter, probeVersion } from './cli-helpers.mjs';
 import { execFileSync } from 'node:child_process';
 
-import { tools } from '../mcp-tools.mjs';
+import { tools } from '../lib/mcp-tools.mjs';
 
 /**
  * Description of Claude Code built-in tools, same as AGY_ADDENDUM in agy.mjs.
@@ -64,8 +64,8 @@ export async function getClaudeProvider() {
 }
 
 import { runTextProtocolLoop } from 'promptcut-harness/tool-protocol';
-import { tr } from '../i18n.mjs';
-import { ensureAppTempDir } from '../app-temp.mjs';
+import { tr } from '../lib/i18n.mjs';
+import { ensureAppTempDir } from '../lib/app-temp.mjs';
 
 export function startRun(opts) {
   if (opts.toolProtocol) {

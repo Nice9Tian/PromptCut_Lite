@@ -60,7 +60,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { flagArg } from './probe-connect.mjs';
 import { costRecordOf, openEditorPage, sleep, startIsolatedEditor, waitFor } from './preview-stop-lib.mjs';
-import { FramePipeline } from '../../server/frame-pipeline.mjs';
+import { FramePipeline } from '../../server/pipelines/frame-pipeline.mjs';
 import { bakeFrames, createStepper } from '../../server/bakery/bake.mjs';
 
 const args = process.argv.slice(2);

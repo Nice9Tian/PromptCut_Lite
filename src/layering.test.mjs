@@ -39,13 +39,28 @@ const FORBIDDEN = {
 };
 
 /**
- * Shrinking-only ratchet for the two remaining dynamic-import Vite plugin pairs in `server/`
- * explicitly scoped to Issue #78. Must never grow; remove entries as they are broken.
+ * Expected backend 3-tier unidirectional flow under `server/`:
+ *
+ *   server/lib/** (low-level domain-agnostic leaf utilities)
+ *     ← server/pipelines/** & server/<domain>/** (mid-tier coordination, pipelines, domain services)
+ *       ← server/vite-plugins/** (Vite HTTP/middleware route adapters)
  */
-const KNOWN_SERVER_DYNAMIC_SCCS = new Set([
-  "server/asset-service.ts <-> server/vite-plugin-media.ts",
-  "server/vite-plugin-cards.ts <-> server/vite-plugin-frames.ts",
-]);
+const SERVER_DOMAIN_DIRS = [
+  "agent",
+  "asset-store",
+  "auth",
+  "bakery",
+  "docservice",
+  "lan",
+  "recovery",
+  "render-node",
+  "render-queue",
+  "runners",
+  "tools",
+  "vision",
+  "voice",
+  "web",
+];
 
 const DOM_GLOBALS = new Set([
   "window",
@@ -456,7 +471,64 @@ for (const [layer, forbidden] of Object.entries(FORBIDDEN)) {
   });
 }
 
-/* ------------------------------------------------------------------ 4. File-level production SCCs */
+/* ------------------------------------------------------------------ 4. Backend 3-tier unidirectional layering */
+
+test("server/lib/** has zero direct or transitive module edges to server/pipelines/** or server/vite-plugins/**", () => {
+  const offenders = [];
+  for (const start of PROD_FILES) {
+    if (!start.startsWith("server/lib/")) continue;
+    // BFS over adjAll to check both direct edges and transitive reachability
+    const seen = new Set([start]);
+    const queue = [[start, [start]]];
+    while (queue.length > 0) {
+      const [cur, chain] = queue.shift();
+      for (const next of adjAll.get(cur) || []) {
+        if (next.startsWith("server/pipelines/") || next.startsWith("server/vite-plugins/")) {
+          offenders.push([...chain, next].join(" -> "));
+          continue;
+        }
+        if (!seen.has(next)) {
+          seen.add(next);
+          queue.push([next, [...chain, next]]);
+        }
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders.sort(),
+    [],
+    `server/lib/** must not directly or transitively depend on server/pipelines/** or server/vite-plugins/**:\n${offenders.join("\n")}`,
+  );
+});
+
+test("server/pipelines/** and server/<domain>/** have zero module edges to server/vite-plugins/**", () => {
+  const allowedPrefixes = ["server/pipelines/", ...SERVER_DOMAIN_DIRS.map((d) => `server/${d}/`)];
+  const offenders = [];
+  for (const rel of PROD_FILES) {
+    if (!allowedPrefixes.some((p) => rel.startsWith(p))) continue;
+    for (const target of adjAll.get(rel)) {
+      if (target.startsWith("server/vite-plugins/")) {
+        offenders.push(`${rel} -> ${target}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders.sort(),
+    [],
+    `server/pipelines/** and server/<domain>/** must not depend on server/vite-plugins/**:\n${offenders.join("\n")}`,
+  );
+});
+
+test("server/ root contains zero loose production code files outside server/mcp-server.mjs", () => {
+  const loose = PROD_FILES.filter((rel) => /^server\/[^/]+$/.test(rel) && rel !== "server/mcp-server.mjs");
+  assert.deepEqual(
+    loose.sort(),
+    [],
+    `server/ root must not contain loose code files outside server/mcp-server.mjs (place in server/lib/, server/pipelines/, or server/vite-plugins/):\n${loose.join("\n")}`,
+  );
+});
+
+/* ------------------------------------------------------------------ 5. File-level production SCCs */
 
 test("shared/** + src/** has zero file-level production SCCs (all edge kinds including dynamic import)", () => {
   const feNodes = PROD_FILES.filter((f) => f.startsWith("shared/") || f.startsWith("src/"));
@@ -478,12 +550,11 @@ test("shared/** + src/** + server/** has zero static/type file-level production 
   );
 });
 
-test("shared/** + src/** + server/** all-edge SCCs stay within the shrinking-only #78 ratchet allowlist", () => {
+test("shared/** + src/** + server/** has zero all-edge file-level production SCCs (including dynamic import)", () => {
   const sccs = findSccs(PROD_FILES, adjAll).map((c) => c.join(" <-> "));
-  const unexpected = sccs.filter((s) => !KNOWN_SERVER_DYNAMIC_SCCS.has(s));
   assert.deepEqual(
-    unexpected,
+    sccs,
     [],
-    `New production cycle(s) detected outside the #78 dynamic server plugin allowlist:\n${unexpected.map((s) => `  ${s}`).join("\n")}`,
+    `Production cycle(s) detected across shared/** + src/** + server/**:\n${sccs.map((s) => `  ${s}`).join("\n")}`,
   );
 });

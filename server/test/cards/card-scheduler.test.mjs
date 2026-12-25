@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CardTaskScheduler, CARD_PRIORITY as P } from '../../card-scheduler.mjs';
+import { CardTaskScheduler, CARD_PRIORITY as P } from '../../lib/card-scheduler.mjs';
 const defer = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { resolve, promise }; };
 test('required work interrupts speculative scene work at a safe frame boundary', async () => {
   const release = defer(), started = defer(), published = [];

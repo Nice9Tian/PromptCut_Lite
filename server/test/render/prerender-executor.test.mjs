@@ -103,8 +103,8 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
   },
 });
 
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
-const { CardFrameCache } = await import('../../card-cache.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
+const { CardFrameCache } = await import('../../pipelines/card-cache.mjs');
 const { describeEnvironment, resultKeyOf } = await import('../../render-node/fingerprint.mjs');
 const { splitPlan, planTaskOf } = await import('../../render-node/split.mjs');
 const { anchorFrames } = await import('../../../src/render/snapshotPick.mjs');
@@ -112,7 +112,7 @@ const { anchorFrames } = await import('../../../src/render/snapshotPick.mjs');
 let execMod = null, execErr = null;
 async function loadExecutor() {
   if (!execMod && !execErr) {
-    try { execMod = await import('../../prerender-executor.mjs'); } catch (err) { execErr = err; }
+    try { execMod = await import('../../pipelines/prerender-executor.mjs'); } catch (err) { execErr = err; }
   }
   if (execErr) throw new Error(`Cannot load server/prerender-executor.mjs: ${execErr.message}`);
   assert.equal(typeof execMod.createPrerenderExecutor, 'function', `prerender-executor.mjs must export createPrerenderExecutor; exports: ${Object.keys(execMod).join(', ')}`);

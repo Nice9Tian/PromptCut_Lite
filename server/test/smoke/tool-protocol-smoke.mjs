@@ -1,5 +1,5 @@
 import { runTextProtocolLoop } from 'promptcut-harness/tool-protocol';
-import { tools } from '../../mcp-tools.mjs';
+import { tools } from '../../lib/mcp-tools.mjs';
 import { startRun } from '../fake-runner.mjs';
 
 process.env.PROMPTCUT_TEST_PROTOCOL = '1';

@@ -336,8 +336,8 @@ try {
   const env = { PROMPTCUT_EXPORT_DIR: WORK, PROMPTCUT_DATA_DIR: DATA_DIR, PROMPTCUT_CARD_OVERRIDES: OVERRIDES, PROMPTCUT_NO_PORT_FILE: '1',
     PROMPTCUT_CARD_SYNC: '0', PROMPTCUT_PUSH: '0', PROMPTCUT_LAN_HOST: '', PROMPTCUT_DEVICE_ID: `srcprobe-${RUN}`.padEnd(16, '0'), PROMPTCUT_DEVICE_NAME: 'source-probe' };
   Object.assign(process.env, env);
-  const { FramePipeline } = await import('../../server/frame-pipeline.mjs');
-  const { handleStreamRequest, splitFmp4, SPARSE_STRIDE } = await import('../../server/frame-stream.mjs');
+  const { FramePipeline } = await import('../../server/pipelines/frame-pipeline.mjs');
+  const { handleStreamRequest, splitFmp4, SPARSE_STRIDE } = await import('../../server/pipelines/frame-stream.mjs');
   const { openBakery } = await import('../../server/bakery/chrome.mjs');
   const { bakeFrames } = await import('../../server/bakery/bake.mjs');
   const { findFfmpeg, openStreamSegmentEncoder, dropStreamEncoderSpares } = await import('../../server/bakery/ffmpeg.mjs');

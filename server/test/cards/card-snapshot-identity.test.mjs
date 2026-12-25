@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { cardNodeIdentities, cardSnapshotIdentity, cardSampling } from '../../card-identity.mjs';
-import { snapshotCode, invalidateFrameCode } from '../../frame-code.mjs';
+import { cardNodeIdentities, cardSnapshotIdentity, cardSampling } from '../../lib/card-identity.mjs';
+import { snapshotCode, invalidateFrameCode } from '../../lib/frame-code.mjs';
 
 /** Same card, same params in two clips: `clipId` written during `cardGraph` node synthesis differs. */
 const node = (clipId, overrides = {}) => ({

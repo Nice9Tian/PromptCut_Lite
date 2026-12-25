@@ -13,7 +13,7 @@ import path from 'node:path';
 
 import { BUILTIN_SKILLS_DIR, SKILL_LIMITS, loadSkillCatalog, loadSkillTool, parseSkillMd, skillCatalogPrompt } from '../../tools/agent-skills.mjs';
 import { buildTools } from '../../agent/build-promptcut-tools.mjs';
-import { tools as mcpTools } from '../../mcp-tools.mjs';
+import { tools as mcpTools } from '../../lib/mcp-tools.mjs';
 import { startRun } from '../../runners/api.mjs';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'pc-skills-'));

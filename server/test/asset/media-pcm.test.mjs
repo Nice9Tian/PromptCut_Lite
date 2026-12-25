@@ -27,19 +27,21 @@ delete process.env.PROMPTCUT_EXPORT_DIR;
 delete process.env.PROMPTCUT_MEDIA_DIR;
 
 const BAKERY = pathToFileURL(path.join(ROOT, 'server', 'bakery', 'ffmpeg.mjs')).href;
+const MEDIA_STORE = pathToFileURL(path.join(ROOT, 'server', 'lib', 'media-store.mjs')).href;
 
 function compile(srcRel, outName) {
   const src = fs.readFileSync(path.join(ROOT, srcRel), 'utf8');
   let js = ts.transpileModule(src, {
     compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
   }).outputText;
-  js = js.replace(/(["'])\.\/bakery\/ffmpeg\.mjs\1/g, JSON.stringify(BAKERY));
+  js = js.replace(/(["'])\.\.\/bakery\/ffmpeg\.mjs\1/g, JSON.stringify(BAKERY));
+  js = js.replace(/(["'])\.\.\/lib\/media-store\.mjs\1/g, JSON.stringify(MEDIA_STORE));
   const file = path.join(OUT, outName);
   fs.writeFileSync(file, js);
   return pathToFileURL(file).href;
 }
 
-const media = await import(compile('server/vite-plugin-media.ts', 'media.mjs'));
+const media = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs'));
 const { findFfmpeg } = await import(BAKERY);
 
 const projectRoot = path.join(OUT, 'project');

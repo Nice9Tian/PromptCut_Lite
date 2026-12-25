@@ -17,7 +17,7 @@ import {
   encodeGif,
   findFfmpeg,
   contentCrop
-} from '../../ai-visual.mjs';
+} from '../../lib/ai-visual.mjs';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';

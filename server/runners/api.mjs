@@ -71,8 +71,8 @@ export function localOutputSpeedFile() {
  */
 const STREAM_DROPPED = /upstream stream ended|before the response was complete|response stream ended early|terminated|other side closed|socket hang up/i;
 import { withIdleTimeout } from 'promptcut-harness/idle-timeout';
-import { tr } from '../i18n.mjs';
-import { ensureAppTempDir, sessionHistoryDir } from '../app-temp.mjs';
+import { tr } from '../lib/i18n.mjs';
+import { ensureAppTempDir, sessionHistoryDir } from '../lib/app-temp.mjs';
 
 /**
  * Pad partial turns with "tool_use without matching tool_result" before persisting to disk.
@@ -129,7 +129,7 @@ function healDanglingToolUse(messages) {
 export async function getApiProvider() {
   let configModule;
   try {
-    configModule = await import('../ai-config.mjs');
+    configModule = await import('../lib/ai-config.mjs');
   } catch {
     return {
       id: 'api',
@@ -201,7 +201,7 @@ export function startRun(opts) {
     } else {
       let configModule;
       try {
-        configModule = await import('../ai-config.mjs');
+        configModule = await import('../lib/ai-config.mjs');
       } catch {
         safeOnEvent({ type: 'error', message: tr("Direct API unavailable: config module is missing") });
         return;

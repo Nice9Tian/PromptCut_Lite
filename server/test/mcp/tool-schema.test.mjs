@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { toolToVendor, sanitizeSchema } from 'promptcut-harness/schema';
-import { tools as mcpTools } from '../../mcp-tools.mjs';
+import { tools as mcpTools } from '../../lib/mcp-tools.mjs';
 import { TOOL_ROUTES } from '../../../src/mcp/routes.mjs';
 import { modelToolName } from '../../tools/ui-names.mjs';
-import { buildParamsSchema, injectCardParams, injectPartParams, buildPartParamsSchema } from '../../card-params-schema.mjs';
+import { buildParamsSchema, injectCardParams, injectPartParams, buildPartParamsSchema } from '../../lib/card-params-schema.mjs';
 
 /** Two cards with different shapes, sufficient to cover text / number / select / required */
 const CARDS = [
@@ -163,8 +163,8 @@ test('Render, custom measurement and sound effect generation tools with relaxed 
   for (const t of withTimeout.filter((x) => !['measure_audio_js', 'sound_generate', 'render_card_audio'].includes(x.name))) assert.ok(t.timeoutMs > 120000, `${t.name} must be greater than the 120-second render limit in vite-plugin-vision`);
   assert.ok(withTimeout.find(t => t.name === 'sound_generate').timeoutMs >= 120000, 'The sound effect tool waits for Worker synthesis and asset ingestion, keeping a 120-second budget');
   assert.ok(withTimeout.find(t => t.name === 'render_card_audio').timeoutMs >= 120000, 'Audio-visual card sound waits for chunked generation and asset ingestion, keeping a 120-second budget');
-  const { PCM_LIMITS } = await import('../../audio-pcm.mjs');
-  const { SANDBOX_LIMITS } = await import('../../audio-sandbox.mjs');
+  const { PCM_LIMITS } = await import('../../lib/audio-pcm.mjs');
+  const { SANDBOX_LIMITS } = await import('../../lib/audio-sandbox.mjs');
   const js = withTimeout.find((x) => x.name === 'measure_audio_js');
   assert.ok(js.timeoutMs > PCM_LIMITS.decodeTimeoutMs + SANDBOX_LIMITS.maxTimeoutMs + SANDBOX_LIMITS.graceMs + 15000, 'measure_audio_js must exceed decoding + code time limit + watchdog margin + Chrome launch');
 });

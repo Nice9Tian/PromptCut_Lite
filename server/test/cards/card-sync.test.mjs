@@ -25,9 +25,9 @@ const { createDocService } = await import('../../docservice/service.mjs');
 const { contentModule } = await import('../../docservice/modules/content.mjs');
 const { createMemoryStore } = await import('../../docservice/store/index.mjs');
 const { createWsEndpoint } = await import('../../render-node/ws-transport.mjs');
-const { createCardSync, sourceHash, isSyncablePath } = await import('../../card-sync.mjs');
-const { emitCardSourceChange, onCardSourceChange } = await import('../../card-overrides.mjs');
-const cards = await import('../../vite-plugin-cards.ts');
+const { createCardSync, sourceHash, isSyncablePath } = await import('../../pipelines/card-sync.mjs');
+const { emitCardSourceChange, onCardSourceChange } = await import('../../lib/card-overrides.mjs');
+const cards = await import('../../vite-plugins/vite-plugin-cards.ts');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitFor(fn, ms = 5000, what = 'condition') {

@@ -1,0 +1,92 @@
+diff --git a/server/lib/http-guard.mjs b/server/lib/http-guard.mjs
+index 23dea593766dc9f85f40d28407f6ced30f9ee66f..f3d22f8b031b4dc27908982780a90ab58efcd7f8 100644
+--- a/server/lib/http-guard.mjs
++++ b/server/lib/http-guard.mjs
+@@ -94,8 +94,72 @@ export function isAssetServicePath(url) {
+  * trusted only when the peer is loopback: forging it from a LAN device connecting directly to the
+  * vite port is useless, because the peer address itself is not loopback.
+  */
+-import { isLocalOrigin } from "../auth/origin.mjs";
+-export { forwardedHops, isLocalOrigin, remoteTagOf } from "../auth/origin.mjs";
++/** Loopback addresses: 127.0.0.0/8, ::1, IPv4-mapped ::ffff:127.x */
++export function isLoopbackAddress(address) {
++  const a = String(address || "").toLowerCase();
++  return a === "::1" || /^127\./.test(a) || /^::ffff:127\./.test(a);
++}
++
++function hopAddress(raw) {
++  let s = String(raw ?? "").trim();
++  if (!s) return "";
++  if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) s = s.slice(1, -1).trim();
++  if (!s) return "";
++  if (s.startsWith("[")) {
++    const end = s.indexOf("]");
++    if (end > 0) return s.slice(1, end).toLowerCase();
++  }
++  const colons = (s.match(/:/g) || []).length;
++  if (colons === 1) s = s.slice(0, s.indexOf(":"));
++  return s.toLowerCase();
++}
++
++export function forwardedHops(req) {
++  const out = [];
++  const xff = req?.headers?.["x-forwarded-for"];
++  const xffText = Array.isArray(xff) ? xff.join(",") : String(xff ?? "");
++  if (xffText.trim()) {
++    for (const part of xffText.split(",")) {
++      const h = hopAddress(part);
++      if (h) out.push(h);
++    }
++  }
++  const fwd = req?.headers?.["forwarded"];
++  const fwdText = Array.isArray(fwd) ? fwd.join(",") : String(fwd ?? "");
++  if (fwdText.trim()) {
++    for (const elem of fwdText.split(",")) {
++      for (const pair of elem.split(";")) {
++        const eq = pair.indexOf("=");
++        if (eq < 0) continue;
++        if (pair.slice(0, eq).trim().toLowerCase() !== "for") continue;
++        const h = hopAddress(pair.slice(eq + 1));
++        if (h) out.push(h);
++      }
++    }
++  }
++  const realIp = req?.headers?.["x-real-ip"];
++  const realText = Array.isArray(realIp) ? realIp.join(",") : String(realIp ?? "");
++  if (realText.trim()) {
++    const h = hopAddress(realText);
++    if (h) out.push(h);
++  }
++  return out;
++}
++
++export function isLocalOrigin(req, address = req?.socket?.remoteAddress) {
++  if (!isLoopbackAddress(address)) return false;
++  for (const hop of forwardedHops(req)) {
++    if (!isLoopbackAddress(hop)) return false;
++  }
++  return true;
++}
++
++export function remoteTagOf(req) {
++  const remote = req?.socket?.remoteAddress;
++  if (!remote) return null;
++  if (isLoopbackAddress(remote) && !isLocalOrigin(req, remote)) return `proxied:${remote}`;
++  return String(remote);
++}
+ 
+ export const STAGE_CLIENT_HEADER = "x-pc-stage-client";
+ 
+@@ -113,12 +177,6 @@ export function viaStagePort(req) {
+   return req.headers?.[STAGE_CLIENT_HEADER] !== undefined;
+ }
+ 
+-/** Loopback addresses: 127.0.0.0/8, ::1, IPv4-mapped ::ffff:127.x */
+-export function isLoopbackAddress(address) {
+-  const a = String(address || "").toLowerCase();
+-  return a === "::1" || /^127\./.test(a) || /^::ffff:127\./.test(a);
+-}
+-
+ /** The real peer address of this request. Returns null if there is no socket (in-process direct calls, unit tests) */
+ export function clientAddressOf(req) {
+   const remote = req.socket?.remoteAddress;

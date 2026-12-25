@@ -55,7 +55,7 @@ test("The ai.json written to disk has no plaintext key, yet reading it back give
   try {
     // Environment variables must take effect before the module reads paths, so import here
     const { writeConfig, readConfig, publicConfig } = await import(
-      `../../ai-config.mjs?cfg=${encodeURIComponent(file)}`
+      `../../lib/ai-config.mjs?cfg=${encodeURIComponent(file)}`
     );
     writeConfig({ api: { apiKey: KEY, vendor: "anthropic", model: "claude-sonnet-4-5" } });
 
@@ -83,7 +83,7 @@ test("Leaving the key empty keeps the original one, and it is still written to d
   const previous = process.env.PROMPTCUT_AI_CONFIG;
   process.env.PROMPTCUT_AI_CONFIG = file;
   try {
-    const { writeConfig, readConfig } = await import(`../../ai-config.mjs?keep=${encodeURIComponent(file)}`);
+    const { writeConfig, readConfig } = await import(`../../lib/ai-config.mjs?keep=${encodeURIComponent(file)}`);
     writeConfig({ api: { apiKey: KEY } });
     writeConfig({ api: { model: "gpt-4o" } });
     assert.equal(readConfig().api.apiKey, KEY);

@@ -26,8 +26,12 @@ const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-media-hash-'));
 delete process.env.PROMPTCUT_EXPORT_DIR;
 delete process.env.PROMPTCUT_MEDIA_DIR;
 
+const MEDIA_STORE_URL = pathToFileURL(path.join(ROOT, 'server', 'lib', 'media-store.mjs')).href;
+
 function compile(srcRel, outName) {
-  const src = fs.readFileSync(path.join(ROOT, srcRel), 'utf8');
+  let src = fs.readFileSync(path.join(ROOT, srcRel), 'utf8');
+  // Query-bust media-store.mjs per compile so each compiled copy gets a fresh module-level indexCache
+  src = src.replace(/from (["'])\.\.\/lib\/media-store\.mjs\1/g, (_m, q) => `from ${q}${MEDIA_STORE_URL}?v=${encodeURIComponent(outName)}${q}`);
   const js = ts.transpileModule(src, {
     compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
   }).outputText;
@@ -36,7 +40,7 @@ function compile(srcRel, outName) {
   return pathToFileURL(file).href;
 }
 
-const media = await import(compile('server/vite-plugin-media.ts', 'media.mjs'));
+const media = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs'));
 
 const projectRoot = path.join(OUT, 'project');
 const mediaDir = media.mediaDir(projectRoot);
@@ -109,7 +113,7 @@ test('If the index is lost it can still be recovered from the directory', async 
   assert.equal(fs.existsSync(index), true);
   const saved = fs.readFileSync(index);
   fs.rmSync(index);
-  const fresh = await import(compile('server/vite-plugin-media.ts', 'media-2.mjs'));
+  const fresh = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media-2.mjs'));
   assert.equal(await fresh.resolveHashFile(projectRoot, BODY_HASH), path.join(mediaDir, `${BODY_HASH}.mp4`));
   fs.writeFileSync(index, saved);
 });
@@ -117,7 +121,7 @@ test('If the index is lost it can still be recovered from the directory', async 
 test('The index survives a plugin restart: with a fresh module instance (empty cache) the original file name and size can still be read', async () => {
   // Every compile produces a brand-new module instance: module-level indexCache is empty and can
   // only be read back from index.json on disk, exactly matching the scenario after dev server restart.
-  const fresh = await import(compile('server/vite-plugin-media.ts', 'media-3.mjs'));
+  const fresh = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media-3.mjs'));
   const index = await fresh.readMediaIndex(projectRoot);
   const entry = index[BODY_HASH];
   assert.ok(entry, 'The index entry written at ingest time must still be there');
@@ -138,7 +142,7 @@ test('The index survives a plugin restart: with a fresh module instance (empty c
   raw.items[alias] = { file: 'collected-clip.mp4', name: 'collected-clip.mp4', ext: 'mp4', size: BODY.length, contentType: 'video/mp4' };
   fs.writeFileSync(file, JSON.stringify(raw));
 
-  const later = await import(compile('server/vite-plugin-media.ts', 'media-4.mjs'));
+  const later = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media-4.mjs'));
   assert.equal(await later.resolveHashFile(projectRoot, alias), path.join(mediaDir, 'collected-clip.mp4'));
 });
 

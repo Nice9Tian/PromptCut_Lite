@@ -25,7 +25,7 @@ import {
   USER_EDITING_DEFAULTS, createUserEditingBoard, clipIdsOfArgs, clipIdsOfOps, userEditingFor, userEditingNotice,
   overwroteView, writerOf, annotateResult, annotateError,
 } from '../../agent/user-editing.mjs';
-import { tools, toolGroups } from '../../mcp-tools.mjs';
+import { tools, toolGroups } from '../../lib/mcp-tools.mjs';
 import { wsClient } from '../_helpers/fake-ws-kit.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));

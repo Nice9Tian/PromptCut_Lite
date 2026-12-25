@@ -23,10 +23,10 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CardFrameCache } from '../../card-cache.mjs';
-import * as identity from '../../card-identity.mjs';
-import { planStreams } from '../../frame-stream.mjs';
-import { snapshotCode } from '../../frame-code.mjs';
+import { CardFrameCache } from '../../pipelines/card-cache.mjs';
+import * as identity from '../../lib/card-identity.mjs';
+import { planStreams } from '../../pipelines/frame-stream.mjs';
+import { snapshotCode } from '../../lib/frame-code.mjs';
 import { resultKeyOf } from '../../render-node/fingerprint.mjs';
 import { projectCardGraph } from '../../../src/kernel/cardGraph.mjs';
 

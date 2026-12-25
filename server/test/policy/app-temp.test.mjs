@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { appTempDir, ensureAppTempDir, sessionHistoryDir } from '../../app-temp.mjs';
+import { appTempDir, ensureAppTempDir, sessionHistoryDir } from '../../lib/app-temp.mjs';
 import { defaultPortFile } from '../../agent/desktop-mcp.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -59,7 +59,7 @@ test('APPTMP-4 a link or a file of that name is refused, not followed', { skip: 
 test('APPTMP-5 nothing else under server/ builds <tmp>/promptcut by hand', () => {
   // (The harness keeps its own default for when it is used without PromptCut. It is an npm package
   // now, promptcut-harness, and no longer under server/.)
-  const allowed = new Set(['server/app-temp.mjs']);
+  const allowed = new Set(['server/lib/app-temp.mjs']);
   const offenders = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

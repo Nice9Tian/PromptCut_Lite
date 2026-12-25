@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { PNG } from 'pngjs';
-import { CardFrameCache } from '../../card-cache.mjs';
+import { CardFrameCache } from '../../pipelines/card-cache.mjs';
 
 // Contract E.3: plan() requires environment fingerprint (M4). Only complements inputs here; assertions remain unchanged.
 const ENV_FP = '0123456789abcdef';

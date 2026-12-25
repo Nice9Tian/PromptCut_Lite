@@ -46,8 +46,8 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
   },
 });
 
-const { createAssetSink, manifestKeyOf } = await import('../../artifact-transfer.mjs');
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
+const { createAssetSink, manifestKeyOf } = await import('../../pipelines/artifact-transfer.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
 const { describeEnvironment } = await import('../../render-node/fingerprint.mjs');
 const { SMALL_SUFFIX } = await import('../../bakery/small-bitmap.mjs');
 
@@ -247,7 +247,7 @@ test('X6 The whole chain: host finishes both tiers and pushes them up; PC pulls 
   const F = await import('../_helpers/fake-artifact-fixtures.mjs');
   const { createAssetHarness } = await import('../_helpers/fake-asset-service.mjs');
   const { createAssetClient } = await import('../../asset-store/client.mjs');
-  const T = await import('../../artifact-transfer.mjs');
+  const T = await import('../../pipelines/artifact-transfer.mjs');
   const harness = createAssetHarness();
   t.after(() => harness.cleanup());
   const roots = F.makeRoots(FramePipeline, 'pc-xnode-chain-');

@@ -70,8 +70,8 @@ export async function getAgyProvider() {
 }
 
 import { runTextProtocolLoop } from 'promptcut-harness/tool-protocol';
-import { tools } from '../mcp-tools.mjs';
-import { tr } from '../i18n.mjs';
+import { tools } from '../lib/mcp-tools.mjs';
+import { tr } from '../lib/i18n.mjs';
 
 export function startRun(opts) {
   if (opts.toolProtocol) {

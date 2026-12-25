@@ -15,13 +15,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { exportFramesKey, exportSaltOf, exportSpecOf, exportStreamOf } from '../../export-frames.mjs';
+import { exportFramesKey, exportSaltOf, exportSpecOf, exportStreamOf } from '../../pipelines/export-frames.mjs';
 import { exportIndexOf } from '../../render-node/export-plan.mjs';
 import { splitPlan } from '../../render-node/split.mjs';
 import { listPlanOverrides } from '../../render-node/local-node.mjs';
 import { resultKeyOf } from '../../render-node/fingerprint.mjs';
 import { parseInbound } from '../../render-queue/messages.mjs';
-import { StreamProducer } from '../../frame-stream.mjs';
+import { StreamProducer } from '../../pipelines/frame-stream.mjs';
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const FP = 'a'.repeat(16);

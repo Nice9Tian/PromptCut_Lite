@@ -23,7 +23,7 @@ import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..');
-const { normalizeExportMedia, dropSkippedMediaClips } = await import(pathToFileURL(path.join(ROOT, 'server', 'vite-plugin-export.ts')).href);
+const { normalizeExportMedia, dropSkippedMediaClips } = await import(pathToFileURL(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-export.ts')).href);
 const { exportSkippedMessage, parseExportSkipped } = await import(pathToFileURL(path.join(ROOT, 'src', 'editor', 'io', 'exportSkipped.ts')).href);
 
 const H = (c) => c.repeat(64);

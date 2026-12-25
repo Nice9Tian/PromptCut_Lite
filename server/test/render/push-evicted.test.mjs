@@ -14,8 +14,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { SnapshotStore } from '../../snapshot-store.mjs';
-import { createPushQueue, unitDirOf, unitEvicted } from '../../artifact-push.mjs';
+import { SnapshotStore } from '../../pipelines/snapshot-store.mjs';
+import { createPushQueue, unitDirOf, unitEvicted } from '../../pipelines/artifact-push.mjs';
 
 const hex = seed => crypto.createHash('sha256').update(String(seed)).digest('hex');
 

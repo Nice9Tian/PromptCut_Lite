@@ -14,11 +14,11 @@ import {
   groupStreams, peakConcurrency, paintLayers, planStreams, queueStreamOf, streamNeedsReplay, isolatedStreamProject, localPlacement, streamEligible,
   pngAlphaBox, segmentSignature, readySegmentRanges, publicManifest, StreamStore, handleStreamRequest,
   streamsEnabled, streamDecoderBudget, streamPoolLimit, SEGMENT_FRAMES, StreamProducer,
-} from '../../frame-stream.mjs';
-import { planStreamSegments, streamFeasibility, streamFirstMs } from '../../frame-playback.mjs';
-import { cardStreamIdentity } from '../../card-identity.mjs';
+} from '../../pipelines/frame-stream.mjs';
+import { planStreamSegments, streamFeasibility, streamFirstMs } from '../../lib/frame-playback.mjs';
+import { cardStreamIdentity } from '../../lib/card-identity.mjs';
 import { streamSegmentArgs, streamFilter, STREAM_ENCODERS, STREAM_ENCODER_ORDER, streamEncoderPreference } from '../../bakery/ffmpeg.mjs';
-import { createReadyHub } from '../../ready-index.mjs';
+import { createReadyHub } from '../../pipelines/ready-index.mjs';
 
 /* ------------------------------------------------------------ fMP4 composition */
 

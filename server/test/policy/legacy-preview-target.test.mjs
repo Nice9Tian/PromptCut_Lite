@@ -29,7 +29,7 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
     bakeFrames: async () => { throw new Error('Unit test does not prerender'); },
   },
 });
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
 
 const require_ = createRequire(import.meta.url);
 const ts = require_('typescript');

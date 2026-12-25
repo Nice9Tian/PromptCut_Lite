@@ -39,7 +39,7 @@ function compileTs(absFile) {
   fs.writeFileSync(outFile, ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText);
   return url;
 }
-const { serveFile } = await import(compileTs(path.join(ROOT, 'server', 'vite-plugin-media.ts')));
+const { serveFile } = await import(compileTs(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-media.ts')));
 
 /**
  * Start a service that only serves this file; `beforeBody` is called when response headers

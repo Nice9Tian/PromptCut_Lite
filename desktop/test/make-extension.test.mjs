@@ -187,7 +187,7 @@ test('Apache-2.0 under licenses/ and LICENSE-opencv shipped with the python pack
   // Keeping a copy in both places is intentional (one ships with extension package, one ships
   // with site-packages), but text drift would produce "two versions of the same license"; this
   // turns red when one is changed and the other forgotten.
-  const here = fileURLToPath(new URL('.', import.meta.url));
+  const here = fileURLToPath(new URL('./', import.meta.url));
   const opencv = readFileSync(join(here, '../../python/promptcut_subject/LICENSE-opencv'), 'utf-8')
     .replace(/\r\n/g, '\n');
   assert.ok(opencv.includes(licenseFullText('Apache-2.0')),

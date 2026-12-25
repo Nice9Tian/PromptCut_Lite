@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tools } from '../../mcp-tools.mjs';
-import { validateProgressReport } from '../../progress-report.mjs';
+import { tools } from '../../lib/mcp-tools.mjs';
+import { validateProgressReport } from '../../lib/progress-report.mjs';
 
 test('report_progress exists and is defined correctly', () => {
   const tool = tools.find(t => t.name === 'report_progress');

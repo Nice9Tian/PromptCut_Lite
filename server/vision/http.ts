@@ -7,7 +7,7 @@ import path from "node:path";
 import type { ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { ViteDevServer } from "vite";
-import { tr } from "../i18n.mjs";
+import { tr } from "../lib/i18n.mjs";
 
 export function sendJson(res: ServerResponse, code: number, data: unknown) {
   if (res.headersSent) return;

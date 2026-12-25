@@ -12,9 +12,9 @@ import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import assert from 'node:assert/strict';
-import { framesPlugin, frameService, renderProject } from '../server/vite-plugin-frames.ts';
-import { mediaPlugin } from '../server/vite-plugin-media.ts';
-import { setPrerender } from '../server/prerender-client.mjs';
+import { framesPlugin, frameService, renderProject } from '../server/vite-plugins/vite-plugin-frames.ts';
+import { mediaPlugin } from '../server/vite-plugins/vite-plugin-media.ts';
+import { setPrerender } from '../server/lib/prerender-client.mjs';
 
 const arg = name => { const at = process.argv.indexOf(name); return at < 0 ? null : process.argv[at + 1]; };
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

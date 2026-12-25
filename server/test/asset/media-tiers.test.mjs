@@ -42,21 +42,22 @@ function compile(srcRel, outName, replaces = []) {
   return pathToFileURL(file).href;
 }
 
-const media = await import(compile('server/vite-plugin-media.ts', 'media.mjs', [
-  ['"./media-tiers.mjs"', `"${serverUrl('media-tiers.mjs')}"`],
-  ['"./upload-queue.mjs"', `"${serverUrl('upload-queue.mjs')}"`],
-  ['"./bandwidth-gate.mjs"', `"${serverUrl('bandwidth-gate.mjs')}"`],
-  ['"./bakery/ffmpeg.mjs"', `"${serverUrl('bakery/ffmpeg.mjs')}"`],
-  ['"./asset-store/client.mjs"', `"${serverUrl('asset-store/client.mjs')}"`],
+const media = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs', [
+  ['"../lib/media-store.mjs"', `"${serverUrl('lib/media-store.mjs')}"`],
+  ['"../pipelines/media-tiers.mjs"', `"${serverUrl('pipelines/media-tiers.mjs')}"`],
+  ['"../lib/upload-queue.mjs"', `"${serverUrl('lib/upload-queue.mjs')}"`],
+  ['"../lib/bandwidth-gate.mjs"', `"${serverUrl('lib/bandwidth-gate.mjs')}"`],
+  ['"../bakery/ffmpeg.mjs"', `"${serverUrl('bakery/ffmpeg.mjs')}"`],
+  ['"../asset-store/client.mjs"', `"${serverUrl('asset-store/client.mjs')}"`],
 ]));
-const asset = await import(compile('server/asset-service.ts', 'asset-service.mjs', [
-  ['from "./http-guard.mjs"', `from "${serverUrl('http-guard.mjs')}"`],
-  ['from "./vite-plugin-media"', 'from "./media.mjs"'],
-  ['from "./asset-store/index.mjs"', `from "${serverUrl('asset-store/index.mjs')}"`],
+const asset = await import(compile('server/pipelines/asset-service.ts', 'asset-service.mjs', [
+  ['from "../lib/http-guard.mjs"', `from "${serverUrl('lib/http-guard.mjs')}"`],
+  ['from "../lib/media-store.mjs"', `from "${serverUrl('lib/media-store.mjs')}"`],
+  ['from "../asset-store/index.mjs"', `from "${serverUrl('asset-store/index.mjs')}"`],
 ]));
-const tiers = await import(serverUrl('media-tiers.mjs'));
-const uq = await import(serverUrl('upload-queue.mjs'));
-const gateMod = await import(serverUrl('bandwidth-gate.mjs'));
+const tiers = await import(serverUrl('pipelines/media-tiers.mjs'));
+const uq = await import(serverUrl('lib/upload-queue.mjs'));
+const gateMod = await import(serverUrl('lib/bandwidth-gate.mjs'));
 const { createAssetClient } = await import(serverUrl('asset-store/client.mjs'));
 
 /* ---------------- Environment ---------------- */
@@ -565,7 +566,7 @@ test('T3-3 bandwidth gate: while output is being pushed or segments are still wa
 });
 
 test('T3-4 the push queue is attached to the bandwidth gate: it registers demand and holds the gate while pushing; a cross-process probe reads push-queue.json', async () => {
-  const { createPushQueue } = await import(serverUrl('artifact-push.mjs'));
+  const { createPushQueue } = await import(serverUrl('pipelines/artifact-push.mjs'));
   const calls = [];
   let provider = null;
   const fakeGate = {

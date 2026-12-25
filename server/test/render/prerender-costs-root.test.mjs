@@ -15,8 +15,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { FramePipeline } from '../../frame-pipeline.mjs';
-import { upsertCosts } from '../../costs-store.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
+import { upsertCosts } from '../../lib/costs-store.mjs';
 import { cardCostKey } from '../../../src/render/cardCostKey.mjs';
 
 const fps = 30;

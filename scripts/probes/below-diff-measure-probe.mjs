@@ -54,7 +54,7 @@ import { bakeStream, bakeFrames } from '../../server/bakery/bake.mjs';
 import { findFfmpeg, openStreamSegmentEncoder, dropStreamEncoderSpares, pickStreamEncoder } from '../../server/bakery/ffmpeg.mjs';
 import { decodePngRgba, rgbaAlphaBox } from '../../server/bakery/capture-canvas.mjs';
 import { belowSegmentCapture, diffLayer, glassMask, newBelowRecord } from '../../server/bakery/capture-below.mjs';
-import { isolatedBelowProject, splitFmp4, evenRect, padRect, unionRect, intersectRect, SEGMENT_FRAMES, SPARSE_STRIDE, MEASURE_PAD_PX } from '../../server/frame-stream.mjs';
+import { isolatedBelowProject, splitFmp4, evenRect, padRect, unionRect, intersectRect, SEGMENT_FRAMES, SPARSE_STRIDE, MEASURE_PAD_PX } from '../../server/pipelines/frame-stream.mjs';
 import { ROOT, FPS, TARGET, scenarioProject, startDevServer, ensureVideo, serveMedia, emptyUrlOf, decodeSegment,
   newError, errorSummary, tallyStraight, tallyDecoded, tallyDecodedDirect, composeDecoded, cropRgba, savePreview, round2, median } from './below-stream-common.mjs';
 

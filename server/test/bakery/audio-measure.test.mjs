@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { parseEbur128, timelineMeasureArgs } from "../../audio-measure.mjs";
+import { parseEbur128, timelineMeasureArgs } from "../../lib/audio-measure.mjs";
 import { buildFfmpegArgs } from "../../bakery/mux-audio.mjs";
 
 test("parseEbur128 parses full log", () => {

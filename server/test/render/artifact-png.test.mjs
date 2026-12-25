@@ -34,11 +34,11 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
   },
 });
 
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
-const { CardFrameCache, cardControlPngPath } = await import('../../card-cache.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
+const { CardFrameCache, cardControlPngPath } = await import('../../pipelines/card-cache.mjs');
 const { describeEnvironment, resultKeyOf } = await import('../../render-node/fingerprint.mjs');
-const { readRenderRecord } = await import('../../png-record.mjs');
-const T = await import('../../artifact-transfer.mjs');
+const { readRenderRecord } = await import('../../lib/png-record.mjs');
+const T = await import('../../pipelines/artifact-transfer.mjs');
 const { createAssetClient } = await import('../../asset-store/client.mjs');
 
 const harness = createAssetHarness();
@@ -293,7 +293,7 @@ test('X7-7 When including PNGs would push the manifest past 256 KiB, the PNGs ar
       for (const name of files) {
         const src = await fs.readFile(path.join(oneStore.frameDir, name));
         // The card key in the production record must be its own, otherwise it is not considered valid
-        const { withRenderRecord } = await import('../../png-record.mjs');
+        const { withRenderRecord } = await import('../../lib/png-record.mjs');
         const record = readRenderRecord(src);
         await fs.writeFile(path.join(dir, name), withRenderRecord(src, { ...record, signature: { ...record.signature, cards: c.key } }));
       }

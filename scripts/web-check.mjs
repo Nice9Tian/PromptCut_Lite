@@ -27,7 +27,7 @@ const ok = (cond, label, detail = '') => {
 
 /** Keep consistent with vite-plugin-web.ts: pass paths explicitly, do not rely on PUPPETEER_CACHE_DIR inheritance */
 async function bundledChrome() {
-  const { findBundledChrome } = await import('../server/vite-plugin-web.ts').catch(() => ({}));
+  const { findBundledChrome } = await import('../server/vite-plugins/vite-plugin-web.ts').catch(() => ({}));
   if (findBundledChrome) return findBundledChrome(ROOT);
   // Search manually when .ts cannot be imported directly
   const fs = await import('node:fs');

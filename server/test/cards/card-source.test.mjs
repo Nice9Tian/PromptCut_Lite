@@ -19,13 +19,9 @@ const ts = require_('typescript');
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..');
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-card-source-test-'));
 
-let src = fs.readFileSync(path.join(ROOT, 'server/vite-plugin-cards.ts'), 'utf8');
+let src = fs.readFileSync(path.join(ROOT, 'server/pipelines/card-authoring.ts'), 'utf8');
 src = src.split("from 'typescript'").join(`from '${pathToFileURL(require_.resolve('typescript')).href}'`);
-// The .mjs files in the same plugin directory (http-guard, card-overrides, prerender-client...) must
-// point back to original files under server/ after transpiling to the temporary directory
-// (same for subdirectories: `./hosted-render/source-gate.mjs`)
-src = src.replace(/from '\.\/([\w/-]+\.mjs)'/g, (_m, f) => `from '${pathToFileURL(path.join(ROOT, 'server', f)).href}'`);
-src = src.replace(/from '(\.\.\/(?:src|shared)\/[^']+\.mjs)'/g, (_m, f) => `from '${pathToFileURL(path.resolve(ROOT, 'server', f)).href}'`);
+src = src.replace(/from '(\.\.?\/[^']+\.mjs)'/g, (_m, f) => `from '${pathToFileURL(path.resolve(ROOT, 'server/pipelines', f)).href}'`);
 const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
 fs.writeFileSync(path.join(OUT, 'plugin.mjs'), js);
 const {

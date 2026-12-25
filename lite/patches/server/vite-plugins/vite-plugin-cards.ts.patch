@@ -1,0 +1,147 @@
+diff --git a/server/vite-plugins/vite-plugin-cards.ts b/server/vite-plugins/vite-plugin-cards.ts
+index c8717e18b04a12105449a3b996e3aea117bcdc00..065f193049901f3acdfbc0dbecbf0f971565b503 100644
+--- a/server/vite-plugins/vite-plugin-cards.ts
++++ b/server/vite-plugins/vite-plugin-cards.ts
+@@ -16,7 +16,6 @@ import {
+   setCardHasher, setCardIdentifier, emitCardSourceChange,
+ } from '../lib/card-overrides.mjs';
+ import { createCardSync, isSyncablePath, sourceHash } from '../pipelines/card-sync.mjs';
+-import { accountCardProtocols, accountDocUrlAllowed, cardSyncConnect } from '../pipelines/account-card-link.mjs';
+ import { remotionLockSuffix } from '../../shared/remotionLock.mjs';
+ import { tr } from '../lib/i18n.mjs';
+ import type { DomNode } from '../pipelines/card-authoring.ts';
+@@ -105,30 +104,6 @@ export {
+   userOverlayModuleCode,
+ };
+ 
+-// Sync file source gate: checkpoint stays in this file (cardOverridesLoader), passing all through
+-// by default; injects strict review rules for hosted rendering when cloud build extension table
+-// is present
+-const { checkSyncedSource, rejectedStub, hostedWorkerKind, normalizeBrowserCssImports } = await (async () => {
+-  const pass = {
+-    hostedWorkerKind: (): 'resident' | 'isolated' | null => null,
+-    checkSyncedSource: (_rel: string, _source: string, _options?: { rootHas?: (p: string) => boolean }): { ok: boolean; errors: string[] } => ({ ok: true, errors: [] }),
+-    rejectedStub: (_rel: string, _errors: string[], _options?: { raw?: boolean }): string => 'export default null;\n',
+-    normalizeBrowserCssImports: (text: string): string => text,
+-  };
+-  const here = path.dirname(fileURLToPath(import.meta.url));
+-  const gateFile = fs.existsSync(path.join(here, 'vite-plugin-hosted-gate.ts'))
+-    ? path.join(here, 'vite-plugin-hosted-gate.ts')
+-    : path.resolve(process.cwd(), 'server', 'vite-plugins', 'vite-plugin-hosted-gate.ts');
+-  if (!fs.existsSync(gateFile)) return pass;
+-  try {
+-    const mod: any = await import(pathToFileURL(gateFile).href);
+-    const sg = mod?.buildExtensions?.sourceGate;
+-    return sg ? { ...pass, ...sg } : pass;
+-  } catch {
+-    return pass;
+-  }
+-})();
+-
+ function sendJson(res: ServerResponse, code: number, data: unknown) {
+   if (res.headersSent) return;
+   res.statusCode = code;
+@@ -161,8 +136,6 @@ function originOk(req: { headers: Record<string, any> }): boolean {
+  */
+ function cardOverridesLoader(): Plugin {
+   let projectRoot = process.cwd();
+-  /** Only set for host render service worker processes (`resident` / `isolated`); null for other processes, skipping precheck below */
+-  const hostedKind = hostedWorkerKind();
+   return {
+     name: 'promptcut-card-overrides',
+     enforce: 'pre',
+@@ -181,29 +154,11 @@ function cardOverridesLoader(): Plugin {
+       if (!o || !fs.existsSync(o)) return null;
+       this.addWatchFile(o);
+       const text = fs.readFileSync(o, 'utf8');
+-      /*
+-       * Host render service worker process (`docs/plan/hosted-render-contract.md` Section 7.5): files in
+-       * the overlay layer are project-provided code, which must pass synced file precheck
+-       * (`hosted-render/source-gate.mjs`) before being handed to Vite and Tailwind on the Node side; files
+-       * that fail are replaced with an error-throwing stub. Installation already intercepted them once;
+-       * this is the second guard (for cases where files land in overlay layer without card sync). Resident
+-       * worker processes should never have overlay layer files in the first place and never load them.
+-       * Other processes do not run this section.
+-       */
+-      if (hostedKind) {
+-        const rel = toRel(projectRoot, file);
+-        const verdict = hostedKind === 'isolated' ? checkSyncedSource(rel, text, { rootHas: (p: string) => fs.existsSync(path.join(projectRoot, p)) }) : { ok: false, errors: ['The resident worker process does not load any code brought in by projects'] };
+-        if (!verdict.ok) {
+-          console.log(`[page-gate] source-rejected ${JSON.stringify({ rel, errors: verdict.errors.slice(0, 3) })}`);
+-          return rejectedStub(rel, verdict.errors, { raw: /[?&]raw\b/.test(id) });
+-        }
+-      }
+       // `?raw` expects the source string (used by cards/user/index.ts when bundling .proc), not the module
+       // itself. If passed as-is, Vite runs TSX source as the JS of this ?raw module. Line endings are
+       // normalized to LF (same as `raw-eol.mjs`): source version / identity key does not change with
+       // checkout method.
+       if (/[?&]raw\b/.test(id)) return `export default ${JSON.stringify(text.replace(/\r\n/g, "\n"))}`;
+-      if (hostedKind === 'isolated' && file.endsWith('.css')) return normalizeBrowserCssImports(text);
+       return text;
+     },
+     /*
+@@ -211,11 +166,10 @@ function cardOverridesLoader(): Plugin {
+      * barriers): for files under user card directory "declared as remotion-style and referencing the
+      * framework", appends a call at the end of source code to freeze top-level objects when module loads
+      * (runtime half lives in `src/kernel/remotionStyle/lock.ts`, call target is determined by
+-     * `src/online/cardRuntime/remotionLock.mjs`, matching the snippet appended during online page
+-     * transpilation). Appended strictly at the end without altering a single character before it, so no
+-     * new source map is produced (`map: null` = reuse original), keeping `inspect_card_dom` line numbers
+-     * unaffected. Other files remain strictly as-is: cards created before the framework existed cannot
+-     * reference it, and built-in cards are not in the user card directory.
++     * `shared/remotionLock.mjs`). Appended strictly at the end without altering a single character
++     * before it, so no new source map is produced (`map: null` = reuse original), keeping `inspect_card_dom`
++     * line numbers unaffected. Other files remain strictly as-is: cards created before the framework existed
++     * cannot reference it, and built-in cards are not in the user card directory.
+      */
+     transform(code, id) {
+       if (/[?&](raw|url|inline|worker|sharedworker)\b/.test(id)) return null;
+@@ -474,9 +428,6 @@ export default function vitePluginCards(): Plugin[] {
+         notify: (e: object) => {
+           try { server.ws.send({ type: 'custom', event: 'pc:card-sync', data: { type: 'notice', notice: e } }); } catch { /* If there is no page, skip it; still visible in the diagnostics endpoint */ }
+         },
+-        // Connections for account cloud projects have a lifespan and must switch sessions upon ticket
+-        // expiration (`server/account-card-link.mjs`); other spaces are the same as default endpoints
+-        connect: cardSyncConnect(syncLog),
+         log: syncLog,
+       }) : null;
+       const localDocUrl = () => {
+@@ -521,35 +472,9 @@ export default function vitePluginCards(): Plugin[] {
+         req.on('end', () => {
+           try {
+             if (!cardSync) return sendJson(res, 200, { ok: true, enabled: false });
+-            const input = JSON.parse(body || '{}');
+-            const mode = input?.mode === 'ticket' ? 'ticket' : input?.mode === 'account' ? 'account' : 'local';
+-            if (mode === 'local') {
+-              bindLocal();
+-              return sendJson(res, 200, { ok: true, enabled: true, ...cardSync.status(), notices: undefined });
+-            }
+-            const projectId = typeof input.projectId === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(input.projectId) ? input.projectId : null;
+-            if (!projectId) return sendJson(res, 400, { ok: false, error: 'projectId is invalid' });
+-            if (typeof input.url !== 'string' || !/^wss?:\/\//.test(input.url)) return sendJson(res, 400, { ok: false, error: 'When mode is ticket, provide the document service\'s ws(s):// address' });
+-            // Account project: can only connect to the account cloud document service (the ticket is a
+-            // credential for the member's own permissions and cannot be sent to an arbitrary address specified
+-            // by the bind request)
+-            if (mode === 'account' && !accountDocUrlAllowed(input.url)) return sendJson(res, 400, { ok: false, error: tr("Account projects can only connect to the account's cloud document service") });
+-            let first: string | null = typeof input.ticket === 'string' && input.ticket.length > 0 && input.ticket.length <= 2048 ? input.ticket : null;
+-            syncProjectId = projectId;
+-            cardSync.bind({
+-              projectId,
+-              url: input.url,
+-              local: false,
+-              keys: keysForCards(input.cardIds),
+-              protocols: mode === 'account'
+-                ? accountCardProtocols(() => requestPageTicket(projectId))
+-                : async () => {
+-                  const t = first ?? (await requestPageTicket(projectId)).ticket;
+-                  first = null;
+-                  return ['promptcut.v1', `promptcut.ticket.${t}`];
+-                },
+-            });
+-            sendJson(res, 200, { ok: true, enabled: true, ...cardSync.status(), notices: undefined });
++            JSON.parse(body || '{}');
++            bindLocal();
++            return sendJson(res, 200, { ok: true, enabled: true, ...cardSync.status(), notices: undefined });
+           } catch (e: any) {
+             sendJson(res, 400, { ok: false, error: e?.message || String(e) });
+           }

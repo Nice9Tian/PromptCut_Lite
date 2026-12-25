@@ -21,8 +21,8 @@ import assert from 'node:assert/strict';
 import { projectCardGraph } from '../../../src/kernel/cardGraph.mjs';
 import { flatPlanProject, withFlatNodes, FLAT_SEP } from '../../../src/kernel/cutFlatten.mjs';
 import { mountFrameOf } from '../../../src/render/frameWindow.mjs';
-import { CardFrameCache } from '../../card-cache.mjs';
-import { planStreams, isolatedStreamProject } from '../../frame-stream.mjs';
+import { CardFrameCache } from '../../pipelines/card-cache.mjs';
+import { planStreams, isolatedStreamProject } from '../../pipelines/frame-stream.mjs';
 
 const getCard = id => (id ? { id, defaults: {} } : undefined);
 const card = (id, cardId, start, end, extra = {}) => ({ id, cardId, start, end, params: { text: id }, ...extra });

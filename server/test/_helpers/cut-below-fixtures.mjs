@@ -13,8 +13,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { projectCardGraph } from '../../../src/kernel/cardGraph.mjs';
 import { flatPlanProject, withFlatNodes } from '../../../src/kernel/cutFlatten.mjs';
-import { CardFrameCache } from '../../card-cache.mjs';
-import { frameIdentity } from '../../frame-identity.mjs';
+import { CardFrameCache } from '../../pipelines/card-cache.mjs';
+import { frameIdentity } from '../../lib/frame-identity.mjs';
 
 export const FP = '0123456789abcdef';
 export const CV = 'cv-cut-below';

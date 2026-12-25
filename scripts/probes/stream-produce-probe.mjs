@@ -52,12 +52,12 @@ import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { devOrigin, flagArg } from './probe-connect.mjs';
 import { createTimings } from './probe-timings.mjs';
-import { FramePipeline } from '../../server/frame-pipeline.mjs';
-import { splitFmp4, segmentInfo, topLevelBoxes, SEGMENT_FRAMES } from '../../server/frame-stream.mjs';
+import { FramePipeline } from '../../server/pipelines/frame-pipeline.mjs';
+import { splitFmp4, segmentInfo, topLevelBoxes, SEGMENT_FRAMES } from '../../server/pipelines/frame-stream.mjs';
 import { bakeStream } from '../../server/bakery/bake.mjs';
 import { openStreamSegmentEncoder } from '../../server/bakery/ffmpeg.mjs';
 import { PROJECT, until as untilIn } from './stream-probe-project.mjs';
-import { segmentSignature } from '../../server/frame-stream.mjs';
+import { segmentSignature } from '../../server/pipelines/frame-stream.mjs';
 import { streamSegmentFrameCount } from '../../src/render/streamSegments.mjs';
 import { resultKeyOf } from '../../server/render-node/fingerprint.mjs';
 

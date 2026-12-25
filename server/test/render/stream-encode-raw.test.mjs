@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { PNG } from 'pngjs';
 import { streamSegmentArgs, openStreamSegmentEncoder, dropStreamEncoderSpares, streamEncoderSpareCount } from '../../bakery/ffmpeg.mjs';
-import { splitFmp4, segmentInfo } from '../../frame-stream.mjs';
+import { splitFmp4, segmentInfo } from '../../pipelines/frame-stream.mjs';
 
 const ffmpegOk = spawnSync('ffmpeg', ['-version'], { windowsHide: true }).status === 0;
 after(() => dropStreamEncoderSpares());

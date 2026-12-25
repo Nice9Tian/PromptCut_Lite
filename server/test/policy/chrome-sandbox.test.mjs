@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { noSandboxReason, sandboxArgsFor, isSandboxFailure, sandboxFailureHint, withSandboxHint } from '../../chrome-sandbox.mjs';
+import { noSandboxReason, sandboxArgsFor, isSandboxFailure, sandboxFailureHint, withSandboxHint } from '../../lib/chrome-sandbox.mjs';
 
 const SERVER = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..');
 const linux = (over = {}) => ({ platform: 'linux', env: {}, getuid: () => 1000, exists: () => false, ...over });
@@ -123,17 +123,17 @@ test('CS-4 every puppeteer launch under server/ follows the rule', () => {
   // the deployer through an allowlist, so it is not in this list by construction.
   const launchers = serverSources().filter((file) => /\b(?:puppeteer|pptr)\.launch\(/.test(fs.readFileSync(file, 'utf8')));
   const names = launchers.map((file) => path.relative(SERVER, file).split(path.sep).join('/')).sort();
-  assert.deepEqual(names, ['audio-sandbox.mjs', 'bakery/audio-mix.mjs', 'bakery/chrome.mjs', 'web/browser.mjs'],
-    'a new launch site: decide its sandbox rule in server/chrome-sandbox.mjs, then add it here');
+  assert.deepEqual(names, ['bakery/audio-mix.mjs', 'bakery/chrome.mjs', 'lib/audio-sandbox.mjs', 'web/browser.mjs'],
+    'a new launch site: decide its sandbox rule in server/lib/chrome-sandbox.mjs, then add it here');
   for (const file of launchers) {
     const src = fs.readFileSync(file, 'utf8');
     const name = path.relative(SERVER, file);
-    assert.match(src, /from ['"](?:\.\.?\/)+chrome-sandbox\.mjs['"]/, `${name} imports the shared rule`);
+    assert.match(src, /from ['"](?:\.\.?\/)+(?:lib\/)?chrome-sandbox\.mjs['"]/, `${name} imports the shared rule`);
     assert.match(src, /sandboxArgsFor\(|noSandboxReason\(/, `${name} takes its sandbox argument from the rule`);
     assert.match(src, /withSandboxHint\(/, `${name} explains a sandbox failure`);
   }
   // The two that load content the app did not write ask for the stricter half of the rule
-  for (const rel of ['audio-sandbox.mjs', 'web/browser.mjs']) {
+  for (const rel of ['lib/audio-sandbox.mjs', 'web/browser.mjs']) {
     assert.match(fs.readFileSync(path.join(SERVER, rel), 'utf8'), /sandboxArgsFor\([^)]*untrustedContent: true/, `${rel} only honours the explicit opt-out`);
   }
 });

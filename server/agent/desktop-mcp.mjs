@@ -17,8 +17,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { tr } from '../i18n.mjs';
-import { appTempDir } from '../app-temp.mjs';
+import { tr } from '../lib/i18n.mjs';
+import { appTempDir } from '../lib/app-temp.mjs';
 
 /** Known clients: `clientInfo.name` → vendor id and human-readable name */
 const KNOWN_CLIENTS = [

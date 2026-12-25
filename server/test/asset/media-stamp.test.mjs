@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { createMediaStamper, exportMediaFile, mediaHashOf, MEDIA_STAMP_TTL_MS } from '../../media-stamp.mjs';
+import { createMediaStamper, exportMediaFile, mediaHashOf, MEDIA_STAMP_TTL_MS } from '../../lib/media-stamp.mjs';
 
 const H = 'ab'.repeat(32);
 
@@ -96,7 +96,7 @@ test('Real HTTP: stamping against an asset service that answers HEAD, the stamp 
 });
 
 test('frame-pipeline no longer imports card-media-path and no longer stats the asset catalog directly', async () => {
-  const src = await fs.readFile(new URL('../../frame-pipeline.mjs', import.meta.url), 'utf8');
+  const src = await fs.readFile(new URL('../../pipelines/frame-pipeline.mjs', import.meta.url), 'utf8');
   assert.ok(!/card-media-path|cardMediaPath/.test(src));
   assert.ok(/createMediaStamper/.test(src));
 });

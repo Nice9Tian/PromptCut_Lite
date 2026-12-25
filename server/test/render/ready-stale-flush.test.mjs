@@ -14,8 +14,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FramePipeline } from '../../frame-pipeline.mjs';
-import { createReadyHub } from '../../ready-index.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
+import { createReadyHub } from '../../pipelines/ready-index.mjs';
 
 const control = (clipId, snapshotKey) => ({ clipId, snapshotKey, tier: 'shared', capabilities: { frameMode: 'stateful', compositing: 'independent' } });
 const fakeBatch = (clipId, key) => ({ clipId, key, tier: 'shared', entryKey: undefined, written: true, close: async () => ({ frames: [[0, 9]] }) });

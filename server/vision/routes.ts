@@ -16,12 +16,12 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import type { ViteDevServer } from "vite";
-import { isolateClip } from "../vision-project.mjs";
-import { overLimit } from "../http-guard.mjs";
-import { exportsRunning } from "../render-pool-state.mjs";
-import { proxyToPrerender } from "../prerender-client.mjs";
-import { assetServiceOrigin } from "../asset-client";
-import { ingestFile } from "../media-ingest.mjs";
+import { isolateClip } from "../lib/vision-project.mjs";
+import { overLimit } from "../lib/http-guard.mjs";
+import { exportsRunning } from "../lib/render-pool-state.mjs";
+import { proxyToPrerender } from "../lib/prerender-client.mjs";
+import { assetServiceOrigin } from "../lib/asset-client";
+import { ingestFile } from "../lib/media-ingest.mjs";
 import { buildAudioPlan, buildFfmpegArgs, playableAudioPlan } from "../bakery/mux-audio.mjs";
 import { ffprobeOf } from "../bakery/ffmpeg.mjs";
 import { switchCut, normalizeCuts } from "../../shared/kernel/cutSwitch.ts";
@@ -265,7 +265,7 @@ export function registerPrerenderSide(server: ViteDevServer, root: string) {
        */
       // After moving into server/vision/, this relative path needs to go up one more level (the original
       // file was under server/, written as "./ai-visual.mjs")
-      const visualLib = () => import(new URL("../ai-visual.mjs", import.meta.url).href);
+      const visualLib = () => import(new URL("../lib/ai-visual.mjs", import.meta.url).href);
       /*
        * Render specs (spec-<key>.json), visualization records (v-*.json), bitmaps, and GIFs all land in
        * this **directory shared across multiple processes** (T1a review #13): `outRoot` =

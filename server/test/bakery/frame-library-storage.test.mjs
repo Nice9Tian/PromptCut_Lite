@@ -14,10 +14,10 @@ import {
   GB, DEFAULT_CAP_BYTES, MIN_CAP_BYTES, PROTECT_MS, CLEAR_KEEP_MS, INDEX_FILE, SETTINGS_FILE,
   parseRel, relDir, defaultCapBytes, capRange, validCap, resolveCap, readStorageSettings, writeStorageSettings,
   measureDir, listRels, entryUsageRels, createFrameLibraryStorage, storageDataDir, createExportSummary, relOfPath,
-} from '../../frame-library-storage.mjs';
-import { summarizeExports, listExports } from '../../exports-list.mjs';
-import { isExportDirName } from '../../storage-leftovers.mjs';
-import { createReadyHub } from '../../ready-index.mjs';
+} from '../../pipelines/frame-library-storage.mjs';
+import { summarizeExports, listExports } from '../../pipelines/exports-list.mjs';
+import { isExportDirName } from '../../lib/storage-leftovers.mjs';
+import { createReadyHub } from '../../pipelines/ready-index.mjs';
 
 const key = seed => crypto.createHash('sha256').update(String(seed)).digest('hex');
 const HOUR = 60 * 60 * 1000;
@@ -491,7 +491,7 @@ test('merge: the exports entry of /api/storage (createExportSummary) follows the
 test('merge: after the export list deletes one export or only the intermediate files, the exports entry of /api/storage follows immediately (without waiting for the 60-second cache)', async t => {
   const { dir } = await tempRoot(t);
   const exportsDir = path.join(dir, 'exports');
-  const { deleteExport, pruneExport } = await import('../../exports-list.mjs');
+  const { deleteExport, pruneExport } = await import('../../pipelines/exports-list.mjs');
   for (const [id, extra] of [['export-20260929-101010', 1000], ['export-20260929-121212', 300]]) {
     await fs.mkdir(path.join(exportsDir, id, 'frames'), { recursive: true });
     await fs.writeFile(path.join(exportsDir, id, 'preview.mp4'), Buffer.alloc(100));
@@ -538,7 +538,7 @@ test('stale usage number: refreshIfStale measures once in the background (scanni
 });
 
 test('GET /api/storage calls refreshIfStale, and scanning in the response reflects reality; POST does not call it', async () => {
-  const { createStorageHandler } = await import('../../storage-routes.mjs');
+  const { createStorageHandler } = await import('../../pipelines/storage-routes.mjs');
   let calls = 0, scanningNow = false;
   const fake = {
     refreshIfStale() { calls++; scanningNow = true; return true; },
@@ -666,7 +666,7 @@ test('fs.symlink junction is available when there are no junction permission iss
 });
 
 test('routes: only three are recognized; response shape follows section 4 of the plan; out of range gives 400', async () => {
-  const { storageRouteOf, createStorageHandler } = await import('../../storage-routes.mjs');
+  const { storageRouteOf, createStorageHandler } = await import('../../pipelines/storage-routes.mjs');
   assert.equal(storageRouteOf({ method: 'GET', url: '/' }), '/');
   assert.equal(storageRouteOf({ method: 'GET', url: '/?detail=1' }), '/');
   assert.equal(storageRouteOf({ method: 'POST', url: '/cap' }), '/cap');

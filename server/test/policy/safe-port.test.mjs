@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import { EventEmitter } from 'node:events';
-import { UNSAFE_PORTS, isUnsafePort, listenSafe, LISTEN_SAFE_TRIES } from '../../safe-port.mjs';
+import { UNSAFE_PORTS, isUnsafePort, listenSafe, LISTEN_SAFE_TRIES } from '../../lib/safe-port.mjs';
 import { FETCH_BAD_PORTS } from '../global-setup.mjs';
 
 test('The bad-port list in global-setup is a subset of UNSAFE_PORTS, and is exactly the part of it that is ≥ 1024', () => {

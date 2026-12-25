@@ -20,7 +20,7 @@ import { createSharedDocService } from '../../docservice/shared-service.mjs';
 import { createAgentSide, PAGE_STATE_TOOL } from '../../agent/agent-side.mjs';
 import { PAGE_STATE_TOOLS } from '../../agent/agent-exec.mjs';
 import { loadSsrHost } from '../../agent/ssr-host.mjs';
-import { tools, toolGroups } from '../../mcp-tools.mjs';
+import { tools, toolGroups } from '../../lib/mcp-tools.mjs';
 import { wsClient, waitFor } from '../_helpers/fake-ws-kit.mjs';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..');

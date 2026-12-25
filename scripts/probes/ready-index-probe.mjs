@@ -44,7 +44,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createTimings } from './probe-timings.mjs';
 import { resultKeyOf } from '../../server/render-node/fingerprint.mjs';
-import { publicManifest } from '../../server/frame-stream.mjs';
+import { publicManifest } from '../../server/pipelines/frame-stream.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);

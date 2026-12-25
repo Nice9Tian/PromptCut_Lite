@@ -22,7 +22,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { clipInputSig, inputSigStale, cachedClipInputSig, LAYER_INPUT_SIG_VERSION } from "./layerInputSig.mjs";
-import { layerMapOf } from "../../server/artifact-transfer.mjs";
+import { layerMapOf } from "../../server/pipelines/artifact-transfer.mjs";
 
 function project(patch = {}) {
   return {
@@ -165,7 +165,7 @@ test("SIG-6 The inputSig written by layerMapOf matches the one computed by the p
 });
 
 test("SIG-7 Node-side project processing (renderProject rewriting asset URLs, pipeline entry adding _frameSourceStamp to assets, structuredClone) does not change the signature", async () => {
-  const { renderProject } = await import("../../server/render-project.mjs");
+  const { renderProject } = await import("../../server/lib/render-project.mjs");
   const p = project();
   const nodeSide = structuredClone(renderProject(JSON.parse(JSON.stringify(p))));
   nodeSide.media = nodeSide.media.map((m) => ({ ...m, _frameSourceStamp: "stamp-1" }));

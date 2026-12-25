@@ -42,11 +42,7 @@ const cardParamsUrl = compile('src/kernel/cardParams.ts', 'cardParams.mjs', [['.
 // Transpilation artifacts land in temporary directory and cannot resolve node_modules, so replace
 // typescript with an absolute URL
 const tsUrl = pathToFileURL(require_.resolve('typescript')).href;
-// Same for .mjs in same plugin directory (http-guard, card-overrides, prerender-client...): point
-// back to original files under server/ after transpiling to temporary directory
-const localMjs = [...new Set([...fs.readFileSync(path.join(ROOT, 'server/vite-plugin-cards.ts'), 'utf8').matchAll(/from '\.\/([\w-]+\.mjs)'/g)].map((m) => m[1]))]
-  .map((f) => [`from './${f}'`, `from '${pathToFileURL(path.join(ROOT, 'server', f)).href}'`]);
-const pluginUrl = compile('server/vite-plugin-cards.ts', 'cards-plugin.mjs', [["from 'typescript'", `from '${tsUrl}'`], ...localMjs]);
+const pluginUrl = compile('server/pipelines/card-authoring.ts', 'cards-plugin.mjs', [["from 'typescript'", `from '${tsUrl}'`]]);
 
 const { registerCards } = await import(registryUrl);
 const { validateCardParams, findCard } = await import(cardParamsUrl);

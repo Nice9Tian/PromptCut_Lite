@@ -4,12 +4,12 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { PNG } from 'pngjs';
-import { MovFrameStore, PlaybackMovStore, signatureMatches } from '../../frame-mov.mjs';
-import { readRenderRecord, withRenderRecord } from '../../png-record.mjs';
-import { CardFrameCache } from '../../card-cache.mjs';
-import { FramePlayback } from '../../frame-playback.mjs';
+import { MovFrameStore, PlaybackMovStore, signatureMatches } from '../../pipelines/frame-mov.mjs';
+import { readRenderRecord, withRenderRecord } from '../../lib/png-record.mjs';
+import { CardFrameCache } from '../../pipelines/card-cache.mjs';
+import { FramePlayback } from '../../lib/frame-playback.mjs';
 import { pngIntegrityError } from '../../bakery/png-integrity.mjs';
-import { isFullyTransparentPng } from '../../frame-validity.mjs';
+import { isFullyTransparentPng } from '../../lib/frame-validity.mjs';
 
 const image = alpha => {
   const png = new PNG({ width: 8, height: 8 });

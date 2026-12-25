@@ -29,8 +29,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createPrerenderExecutor, markSnapshotOversize } from '../../prerender-executor.mjs';
-import { SnapshotStore, DOM_SNAPSHOT_LIMIT } from '../../snapshot-store.mjs';
+import { createPrerenderExecutor, markSnapshotOversize } from '../../pipelines/prerender-executor.mjs';
+import { SnapshotStore, DOM_SNAPSHOT_LIMIT } from '../../pipelines/snapshot-store.mjs';
 import { splitPlan, planTaskOf } from '../../render-node/split.mjs';
 
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');

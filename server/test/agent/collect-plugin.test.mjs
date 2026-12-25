@@ -26,10 +26,8 @@ const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-collect-test-'));
 function compile(srcRel, outName, rewrites = []) {
   let src = fs.readFileSync(path.join(ROOT, srcRel), 'utf8');
   for (const [from, to] of rewrites) src = src.split(from).join(to);
-  // server/i18n.mjs is not copied into the scratch folder: point the import back at the real file
-  src = src.replace(/from (['"])(?:\.\.?\/)+i18n\.mjs\1/g, (_m, q) => `from ${q}${pathToFileURL(path.join(ROOT, 'server', 'i18n.mjs')).href}${q}`);
-  // Same for server/process-tree.mjs (imported by the stt and collect plugins)
-  src = src.replace(/from (['"])\.\/process-tree\.mjs\1/g, (_m, q) => `from ${q}${pathToFileURL(path.join(ROOT, 'server', 'process-tree.mjs')).href}${q}`);
+  // server/lib/*.mjs files are not copied into the scratch folder: point the imports back at real files
+  src = src.replace(/from (['"])(?:\.\.?\/)+(?:lib\/)?(i18n|process-tree|media-store)\.mjs\1/g, (_m, q, name) => `from ${q}${pathToFileURL(path.join(ROOT, 'server', 'lib', `${name}.mjs`)).href}${q}`);
   const js = ts.transpileModule(src, {
     compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
   }).outputText;
@@ -38,29 +36,29 @@ function compile(srcRel, outName, rewrites = []) {
   return pathToFileURL(file).href;
 }
 
-compile('server/vite-plugin-stt.ts', 'stt.mjs');
-compile('server/vite-plugin-media.ts', 'media.mjs');
-compile('server/asset-client.ts', 'asset-client.mjs');
-const ingestUrl = pathToFileURL(path.join(ROOT, 'server', 'media-ingest.mjs')).href;
-compile('server/vite-plugin-web.ts', 'web.mjs', [
+compile('server/vite-plugins/vite-plugin-stt.ts', 'stt.mjs');
+compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs');
+compile('server/lib/asset-client.ts', 'asset-client.mjs');
+const ingestUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'media-ingest.mjs')).href;
+compile('server/vite-plugins/vite-plugin-web.ts', 'web.mjs', [
   ['from "./vite-plugin-stt"', 'from "./stt.mjs"'],
 ]);
-const cookiesUrl = pathToFileURL(path.join(ROOT, 'server', 'collect-cookies.mjs')).href;
-const qrLoginUrl = pathToFileURL(path.join(ROOT, 'server', 'collect-qr-login.mjs')).href;
-const guardUrl = pathToFileURL(path.join(ROOT, 'server', 'http-guard.mjs')).href;
-const collectUrl = compile('server/vite-plugin-collect.ts', 'collect.mjs', [
+const cookiesUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'collect-cookies.mjs')).href;
+const qrLoginUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'collect-qr-login.mjs')).href;
+const guardUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'http-guard.mjs')).href;
+const collectUrl = compile('server/vite-plugins/vite-plugin-collect.ts', 'collect.mjs', [
   ['from "./vite-plugin-stt"', 'from "./stt.mjs"'],
   ['from "./vite-plugin-media"', 'from "./media.mjs"'],
-  ['from "./asset-client"', 'from "./asset-client.mjs"'],
-  ['from "./media-ingest.mjs"', `from "${ingestUrl}"`],
+  ['from "../lib/asset-client"', 'from "./asset-client.mjs"'],
+  ['from "../lib/media-ingest.mjs"', `from "${ingestUrl}"`],
   ['from "./vite-plugin-web"', 'from "./web.mjs"'],
-  ['from "./collect-cookies.mjs"', `from "${cookiesUrl}"`],
-  ['from "./collect-qr-login.mjs"', `from "${qrLoginUrl}"`],
-  ['from "./http-guard.mjs"', `from "${guardUrl}"`],
+  ['from "../lib/collect-cookies.mjs"', `from "${cookiesUrl}"`],
+  ['from "../lib/collect-qr-login.mjs"', `from "${qrLoginUrl}"`],
+  ['from "../lib/http-guard.mjs"', `from "${guardUrl}"`],
   // Login paths dynamically import browser modules; transpiled output is in a temp directory where
   // relative paths cannot find them, so change to absolute paths
-  ['import("./web/browser.mjs")', `import("${pathToFileURL(path.join(ROOT, 'server', 'web', 'browser.mjs')).href}")`],
-  ['import("./web/session.mjs")', `import("${pathToFileURL(path.join(ROOT, 'server', 'web', 'session.mjs')).href}")`],
+  ['import("../web/browser.mjs")', `import("${pathToFileURL(path.join(ROOT, 'server', 'web', 'browser.mjs')).href}")`],
+  ['import("../web/session.mjs")', `import("${pathToFileURL(path.join(ROOT, 'server', 'web', 'session.mjs')).href}")`],
 ]);
 const { saveCookies } = await import(cookiesUrl);
 

@@ -29,9 +29,9 @@ import '../lib/no-user-dirs.mjs'; // First import: do not inherit external PROMP
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { FramePipeline } from '../../server/frame-pipeline.mjs';
-import { renderProject } from '../../server/render-project.mjs';
-import { isolatedStreamProject } from '../../server/frame-stream.mjs';
+import { FramePipeline } from '../../server/pipelines/frame-pipeline.mjs';
+import { renderProject } from '../../server/lib/render-project.mjs';
+import { isolatedStreamProject } from '../../server/pipelines/frame-stream.mjs';
 import { expandProject, streamNeed } from '../../server/render-node/expand.mjs';
 import { devOrigin } from './probe-connect.mjs';
 import { makeMedia, testProject, renderFrames, comparePng, mediaDirOf } from './multi-project-fixture.mjs';

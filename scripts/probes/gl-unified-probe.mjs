@@ -20,7 +20,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { PNG } from 'pngjs';
-import { FramePipeline } from '../../server/frame-pipeline.mjs';
+import { FramePipeline } from '../../server/pipelines/frame-pipeline.mjs';
 import { bakeFrames } from '../../server/bakery/index.mjs';
 import { exportUnified } from '../../server/bakery/export-unified.mjs';
 import { captureSnapshot } from '../../server/bakery/capture-snapshot.mjs';

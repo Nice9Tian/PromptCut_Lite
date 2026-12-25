@@ -22,16 +22,16 @@ import path from 'node:path';
 import {
   planStreams, planListStreams, queueStreamOf, groupStreams, peakConcurrency, isolatedStreamProject, isolatedBelowProject,
   belowStreamEligible, belowStreamsEnabled, belowLayerExtra, belowLayerMark, BELOW_STREAMS_DEFAULT, BELOW_STREAM_RULES, streamEligible, SEGMENT_FRAMES,
-} from '../../frame-stream.mjs';
-import { cardStreamIdentity, BELOW_STREAM_VERSION } from '../../card-identity.mjs';
-import { CardFrameCache } from '../../card-cache.mjs';
-import { frameIdentity } from '../../frame-identity.mjs';
+} from '../../pipelines/frame-stream.mjs';
+import { cardStreamIdentity, BELOW_STREAM_VERSION } from '../../lib/card-identity.mjs';
+import { CardFrameCache } from '../../pipelines/card-cache.mjs';
+import { frameIdentity } from '../../lib/frame-identity.mjs';
 import { resultKeyOf } from '../../render-node/fingerprint.mjs';
 import { splitPlan, planTaskOf, clipsPlanTaskOf, SPARSE_STREAM_PRIORITY } from '../../render-node/split.mjs';
 import { listPlanOverrides } from '../../render-node/local-node.mjs';
 import { checkClaimable } from '../../render-node/filter.mjs';
-import { layerMapOf, layerStreamsOf } from '../../artifact-transfer.mjs';
-import { localMediaGate } from '../../queue-local-media.mjs';
+import { layerMapOf, layerStreamsOf } from '../../pipelines/artifact-transfer.mjs';
+import { localMediaGate } from '../../pipelines/queue-local-media.mjs';
 import { projectCardGraph } from '../../../src/kernel/cardGraph.mjs';
 import { streamInputSig, streamInputs, belowLayersOf, streamSigStale } from '../../../src/render/streamInputSig.mjs';
 

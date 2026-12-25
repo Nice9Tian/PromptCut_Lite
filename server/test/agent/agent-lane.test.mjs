@@ -34,7 +34,7 @@ mock.module(new URL('../../bakery/capture-snapshot.mjs', import.meta.url).href, 
   },
 });
 
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
 
 const project = {
   width: 320, height: 180, fps: 30, duration: 4,

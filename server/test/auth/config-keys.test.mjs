@@ -20,7 +20,7 @@ async function withConfig(fn) {
   try {
     // Environment variables must take effect before the module reads paths, so import here;
     // query string gives each test case an isolated instance
-    const mod = await import(`../../ai-config.mjs?keys=${encodeURIComponent(file)}`);
+    const mod = await import(`../../lib/ai-config.mjs?keys=${encodeURIComponent(file)}`);
     await fn({ ...mod, dir, file });
   } finally {
     if (previous === undefined) delete process.env.PROMPTCUT_AI_CONFIG;

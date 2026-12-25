@@ -1,5 +1,5 @@
 diff --git a/server/test/bakery/cut-look-ui.test.mjs b/server/test/bakery/cut-look-ui.test.mjs
-index 09be12f7e839f6d7e2e85370541a495fd6e18732..dda61ae75c63a975585425018ab224c7d3199415 100644
+index 7bc4a9f11f557cca4d7089087d802e1ea1088826..65f5c9421652173b2d1a3d1504bff927da39ab98 100644
 --- a/server/test/bakery/cut-look-ui.test.mjs
 +++ b/server/test/bakery/cut-look-ui.test.mjs
 @@ -5,22 +5,15 @@
@@ -32,7 +32,7 @@ index 09be12f7e839f6d7e2e85370541a495fd6e18732..dda61ae75c63a975585425018ab224c7
   * Run: npm test -- server/test/cut-look-ui.test.mjs
   */
 @@ -33,9 +26,6 @@ import { createAgentExecutor, PAGE_STATE_TOOLS, seeFramesView } from '../../agen
- import { tools } from '../../mcp-tools.mjs';
+ import { tools } from '../../lib/mcp-tools.mjs';
  import { UI_TOOL_RENAMES, modelToolName, pageToolName, isUserInterfaceTool } from '../../tools/ui-names.mjs';
  import { TOOL_ROUTES, SPECIAL_TOOLS } from '../../../src/mcp/routes.mjs';
 -import { CLOUD_TOOL_PLAN, CLOUD_OPEN_TOOLS, CLOUD_PLAYHEAD_TOOLS, CLOUD_PAGE_TOOLS, checkCloudTool } from '../../agent/service/cloud-tools.mjs';

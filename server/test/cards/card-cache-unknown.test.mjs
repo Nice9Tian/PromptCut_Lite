@@ -22,8 +22,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CardFrameCache } from '../../card-cache.mjs';
-import { prerenderSetOfPlan } from '../../prerender-set.mjs';
+import { CardFrameCache } from '../../pipelines/card-cache.mjs';
+import { prerenderSetOfPlan } from '../../lib/prerender-set.mjs';
 import { projectCardGraph } from '../../../src/kernel/cardGraph.mjs';
 import { resultKeyOf } from '../../render-node/fingerprint.mjs';
 

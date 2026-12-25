@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { buildStreamInit, buildStreamSegment, codecOfAvcC, SAMPLE_FLAGS_SYNC, SAMPLE_FLAGS_NON_SYNC } from './streamMux.ts';
 import { parseInit, parseSegment, SEGMENT_FRAMES } from './streamPlayer.ts';
-import { splitFmp4, initInfo, segmentInfo, topLevelBoxes } from '../../server/frame-stream.mjs';
+import { splitFmp4, initInfo, segmentInfo, topLevelBoxes } from '../../server/pipelines/frame-stream.mjs';
 import { STREAM_SEGMENT_FRAMES } from '../../server/bakery/ffmpeg.mjs';
 
 const AVCC = Uint8Array.from([1, 0x64, 0x00, 0x32, 0xff, 0xe1, 0x00, 0x04, 0x67, 0x64, 0x00, 0x32, 0x01, 0x00, 0x03, 0x68, 0xee, 0x3c]);

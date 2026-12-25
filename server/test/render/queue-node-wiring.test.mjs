@@ -315,8 +315,8 @@ after(() => harness.cleanup());
 let F = null, FramePipeline = null, transfer = null, clientMod = null;
 async function loadReal() {
   F ||= await import('../_helpers/fake-artifact-fixtures.mjs');
-  FramePipeline ||= (await import('../../frame-pipeline.mjs')).FramePipeline;
-  transfer ||= await import('../../artifact-transfer.mjs');
+  FramePipeline ||= (await import('../../pipelines/frame-pipeline.mjs')).FramePipeline;
+  transfer ||= await import('../../pipelines/artifact-transfer.mjs');
   clientMod ||= await import('../../asset-store/client.mjs');
   return { F, FramePipeline, transfer, newClient: (base) => clientMod.createAssetClient({ base }) };
 }

@@ -9,8 +9,8 @@ import { PNG } from 'pngjs';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { PlaybackMovStore } from '../server/frame-mov.mjs';
-import { framesPlugin, frameService } from '../server/vite-plugin-frames.ts';
+import { PlaybackMovStore } from '../server/pipelines/frame-mov.mjs';
+import { framesPlugin, frameService } from '../server/vite-plugins/vite-plugin-frames.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(repo, 'out', `playback-check-${Date.now()}`);

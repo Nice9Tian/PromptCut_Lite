@@ -39,7 +39,7 @@ const BASE = arg('--base', 'main');
 const say = (step, fields = {}) => process.stderr.write(`${JSON.stringify({ step, ...fields })}\n`);
 
 const { cardSourceVersion } = await import(pathToFileURL(path.join(ROOT, 'src/render/cardSourceVersion.mjs')).href);
-const cards = await import(pathToFileURL(path.join(ROOT, 'server/vite-plugin-cards.ts')).href);
+const cards = await import(pathToFileURL(path.join(ROOT, 'server/vite-plugins/vite-plugin-cards.ts')).href);
 
 const sha = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16);
 const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)])) : []);

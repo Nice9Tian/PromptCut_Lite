@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-skill-gate-'));
 process.env.PROMPTCUT_SKILL_DIR = DIR;
-const gate = await import('../../skill-gate.mjs');
+const gate = await import('../../lib/skill-gate.mjs');
 const STATE = path.join(DIR, 'skill-state.json');
 
 test.after(() => fs.rmSync(DIR, { recursive: true, force: true }));

@@ -16,9 +16,9 @@ import {
   isAllowedPrerenderProxyPath,
   sanitizePrerenderProxyHeaders,
   createPrerenderProxyHandler,
-} from "../../prerender-proxy.mjs";
-import { createFrameAncestorsMiddleware } from "../../embed-csp.mjs";
-import { STAGE_CLIENT_HEADER } from "../../http-guard.mjs";
+} from "../../lib/prerender-proxy.mjs";
+import { createFrameAncestorsMiddleware } from "../../lib/embed-csp.mjs";
+import { STAGE_CLIENT_HEADER } from "../../lib/http-guard.mjs";
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), "..", "..", "..", "..");
 

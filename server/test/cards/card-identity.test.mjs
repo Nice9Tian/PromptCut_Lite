@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardNodeIdentities, cardSampling, cardLocalTime, cardCacheIdentity } from '../../card-identity.mjs';
-import { frameIdentity } from '../../frame-identity.mjs';
+import { cardNodeIdentities, cardSampling, cardLocalTime, cardCacheIdentity } from '../../lib/card-identity.mjs';
+import { frameIdentity } from '../../lib/frame-identity.mjs';
 const graph = () => ({ nodes: [
   { id: 'source', adapter: 'media', media: { stamp: '1' } },
   { id: 'effect', adapter: 'card', cardId: 'invert', kind: 'filter', params: { amount: .5 }, inputs: { source: 'source' } },

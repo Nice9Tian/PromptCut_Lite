@@ -1,5 +1,5 @@
 diff --git a/server/test/mcp/mcp-video-export.test.mjs b/server/test/mcp/mcp-video-export.test.mjs
-index 312b9196d592aa32cfbc42e25c7c9a63acc5b0a4..89505816e0536d26a3cb5dc9adaa083b42267832 100644
+index ba9308df03821902747be626bd76bc3cece8d90d..33c3a14f9476f7474f0bc46743a5cec4957da7b5 100644
 --- a/server/test/mcp/mcp-video-export.test.mjs
 +++ b/server/test/mcp/mcp-video-export.test.mjs
 @@ -292,7 +292,6 @@ test('MCP export_video and get_export_status render parked cut with title overla
@@ -14,10 +14,10 @@ index 312b9196d592aa32cfbc42e25c7c9a63acc5b0a4..89505816e0536d26a3cb5dc9adaa083b
      { docservicePlugin },
      { projectsPlugin },
    ] = await Promise.all([
--    import('../../vite-plugin-cloud-seams.ts'),
-     import('../../vite-plugin-api-guard.ts'),
-     import('../../vite-plugin-export.ts'),
-     import('../../vite-plugin-mirror.ts'),
+-    import('../../vite-plugins/vite-plugin-cloud-seams.ts'),
+     import('../../vite-plugins/vite-plugin-api-guard.ts'),
+     import('../../vite-plugins/vite-plugin-export.ts'),
+     import('../../vite-plugins/vite-plugin-mirror.ts'),
 @@ -320,7 +318,6 @@ test('MCP export_video and get_export_status render parked cut with title overla
      logLevel: 'silent',
      define: { __PC_EMBED_ORIGINS__: JSON.stringify([]) },

@@ -5,8 +5,8 @@ import {
   streamSampleOf, streamSegmentSpan,
 } from './streamSegments.mjs';
 import { STREAM_SEGMENT_FRAMES as FFMPEG_SEGMENT_FRAMES } from '../../server/bakery/ffmpeg.mjs';
-import { STREAM_SEGMENT } from '../../server/frame-playback.mjs';
-import { SEGMENT_FRAMES as PRODUCER_SEGMENT_FRAMES } from '../../server/frame-stream.mjs';
+import { STREAM_SEGMENT } from '../../server/lib/frame-playback.mjs';
+import { SEGMENT_FRAMES as PRODUCER_SEGMENT_FRAMES } from '../../server/pipelines/frame-stream.mjs';
 
 test('the segment frame count is a single number: the encoder (ffmpeg.mjs), the producer and the scheduler all use it', () => {
   assert.equal(STREAM_SEGMENT_FRAMES, 15);

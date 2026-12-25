@@ -255,7 +255,7 @@ export async function makeSamples(dir) {
 // ================================================================== K1 Two-tier generation
 
 export async function loadTiers() {
-  const file = 'server/media-tiers.mjs';
+  const file = 'server/pipelines/media-tiers.mjs';
   const mod = await importRepo(file);
   // Integration reconciliation (K1): actual exports makeSmallVersion / faststartState / remuxIfNeeded / createTierManager
   const makeSmallVersion = pick(mod, ['makeSmallVersion'], file);
@@ -323,7 +323,7 @@ export async function loadTiers() {
 // ================================================================== K2 upload queue
 
 export async function loadUploadQueue() {
-  const file = 'server/upload-queue.mjs';
+  const file = 'server/lib/upload-queue.mjs';
   const mod = await importRepo(file);
   const create = pick(mod, ['createUploadQueue', 'uploadQueue'], file);
   // Integration reconciliation (K2): the real queue requires target() (asset service client) and
@@ -584,7 +584,7 @@ export function fakeCardHost({ files = {}, scopes = {}, stateFile } = {}) {
 }
 
 export async function loadCardSync() {
-  const file = 'server/card-sync.mjs';
+  const file = 'server/pipelines/card-sync.mjs';
   const mod = await importRepo(file);
   const create = pick(mod, ['createCardSync', 'cardSync'], file);
   // Integration reconciliation (K5): real module sends and receives content.* messages via the

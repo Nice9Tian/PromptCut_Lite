@@ -22,7 +22,7 @@
 import { runReviewLoop, presentLoopEvent, SUBMIT_DEFS } from 'promptcut-harness/loop';
 import { READ_ONLY_TOOLS } from 'promptcut-harness/loop-prompts';
 import { lessonsStore } from './api.mjs';
-import { tr } from '../i18n.mjs';
+import { tr } from '../lib/i18n.mjs';
 
 const RETRIES = 2;
 

@@ -29,7 +29,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { collectExportResult, createExportFramesSink, exportFramesKey, exportResultComplete, exportSpecOf, exportStreamOf, exportTaskFrames,
-  rgbaToPng, shotToPng, storeExportFrame, exportFramesDir, EXPORT_FRAMES_KIND, sweepExpiredExportFrames, releaseExportFrames, EXPORT_FRAMES_TTL_MS } from '../../export-frames.mjs';
+  rgbaToPng, shotToPng, storeExportFrame, exportFramesDir, EXPORT_FRAMES_KIND, sweepExpiredExportFrames, releaseExportFrames, EXPORT_FRAMES_TTL_MS } from '../../pipelines/export-frames.mjs';
 import { exportIndexOf, isExportFramesTask, isExportOnlyPlan, EXPORT_FRAMES_PRIORITY } from '../../render-node/export-plan.mjs';
 import { splitPlan, SPARSE_STREAM_PRIORITY } from '../../render-node/split.mjs';
 import { listPlanOverrides } from '../../render-node/local-node.mjs';
@@ -37,7 +37,7 @@ import { checkClaimable } from '../../render-node/filter.mjs';
 import { resultKeyOf } from '../../render-node/fingerprint.mjs';
 import { parseInbound, lockKeyOf, isSparseStreamTask, clipsPlanTaskOf, backfillSig, CLIPS_KEY_MARK } from '../../render-queue/messages.mjs';
 import { decodePngRgba } from '../../bakery/capture-canvas.mjs';
-import { wantsDenseStream } from '../../artifact-transfer.mjs';
+import { wantsDenseStream } from '../../pipelines/artifact-transfer.mjs';
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const FP = 'a'.repeat(16);

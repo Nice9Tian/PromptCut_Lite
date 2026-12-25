@@ -26,7 +26,7 @@ import { createHash } from 'node:crypto';
 import { createRenderQueue } from '../../render-queue/index.mjs';
 import { createTaskRunner } from '../../render-node/task-runner.mjs';
 import { createSessionLineForwarder } from '../../render-node/session-diag.mjs';
-import { createAssetSink } from '../../artifact-transfer.mjs';
+import { createAssetSink } from '../../pipelines/artifact-transfer.mjs';
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const T0 = 1_000_000;

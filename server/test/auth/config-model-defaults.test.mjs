@@ -13,7 +13,7 @@ async function withConfig(contents, run) {
   process.env.PROMPTCUT_AI_CONFIG = file;
   try {
     if (contents) fs.writeFileSync(file, JSON.stringify(contents));
-    const mod = await import(`../../ai-config.mjs?models=${encodeURIComponent(file)}`);
+    const mod = await import(`../../lib/ai-config.mjs?models=${encodeURIComponent(file)}`);
     await run(mod);
   } finally {
     if (previous === undefined) delete process.env.PROMPTCUT_AI_CONFIG;

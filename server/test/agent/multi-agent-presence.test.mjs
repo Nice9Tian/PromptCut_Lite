@@ -30,7 +30,7 @@ import { createAgentBoards } from '../../agent/agent-board.mjs';
 import { attachLink, createMultiAgent } from '../../agent/multi-agent.mjs';
 import { createPresenceBridge, memberOf } from '../../agent/presence-bridge.mjs';
 import { createUserEditingBoard } from '../../agent/user-editing.mjs';
-import { tools, toolGroups } from '../../mcp-tools.mjs';
+import { tools, toolGroups } from '../../lib/mcp-tools.mjs';
 import { wsClient, waitFor } from '../_helpers/fake-ws-kit.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));

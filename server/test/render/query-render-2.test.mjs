@@ -40,9 +40,9 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
   },
 });
 
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
-const modeLib = await import('../../prerender-mode.mjs');
-const { createAgentSpareGate, snapshotConflictKey } = await import('../../queue-agent-spare.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
+const modeLib = await import('../../lib/prerender-mode.mjs');
+const { createAgentSpareGate, snapshotConflictKey } = await import('../../pipelines/queue-agent-spare.mjs');
 const { createNodeSession } = await import('../../render-node/session.mjs');
 
 const project = { id: 'p1', width: 64, height: 36, fps: 30, duration: 4, tracks: [], media: [] };
@@ -219,11 +219,13 @@ test('QR2-M-5 the editor process (interactive: false) is not affected by the mod
 
 test('QR2-M-6 source check: when the editor launches the prerender process it passes PROMPTCUT_PRERENDER_MODE (localPrerenderMode); the frame plugin builds the pipeline according to the mode, and in agent mode it starts no render node, builds no push queue, and /preload returns skipped', () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
-  const prerender = fs.readFileSync(path.join(root, 'vite-plugin-prerender.ts'), 'utf8');
+  const prerender = fs.readFileSync(path.join(root, 'vite-plugins', 'vite-plugin-prerender.ts'), 'utf8');
   assert.match(prerender, /const mode = localPrerenderMode\(process\.env\)/);
   assert.match(prerender, /PROMPTCUT_PRERENDER_MODE: mode,/);
   assert.match(prerender, /error: s\.error, mode \}/, '/api/prerender/info includes mode');
-  const frames = fs.readFileSync(path.join(root, 'vite-plugin-frames.ts'), 'utf8');
+  const frames = fs.readFileSync(path.join(root, 'vite-plugins', 'vite-plugin-frames.ts'), 'utf8')
+    + '\n'
+    + fs.readFileSync(path.join(root, 'pipelines', 'frame-service.mjs'), 'utf8');
   assert.match(frames, /const prerenderMode = isPrerender \? prerenderModeOf\(process\.env\) : "full";/);
   assert.match(frames, /mode: prerenderMode,/);
   assert.match(frames, /if \(servesPrerender\) void startArtifactPush/);

@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { collectStreamResult, pushResult } from '../../artifact-transfer.mjs';
+import { collectStreamResult, pushResult } from '../../pipelines/artifact-transfer.mjs';
 
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const sha16 = (b) => sha256(b).slice(0, 16);

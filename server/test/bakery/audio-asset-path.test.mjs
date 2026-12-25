@@ -41,12 +41,12 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createAssetHarness, ROOT } from '../_helpers/fake-asset-service.mjs';
-import { AssetSourceError, createAssetSourceResolver, hasAudioStreamAsync, probeAudioChannelsAsync } from '../../audio-source.mjs';
-import { measureLoudness } from '../../audio-loudness.mjs';
-import { measureJs } from '../../audio-measure-js.mjs';
-import { filePcmArgs, timelinePcmArgs, decodePcm } from '../../audio-pcm.mjs';
-import { createAudioSandbox } from '../../audio-sandbox.mjs';
-import { findFfmpeg } from '../../ai-visual.mjs';
+import { AssetSourceError, createAssetSourceResolver, hasAudioStreamAsync, probeAudioChannelsAsync } from '../../lib/audio-source.mjs';
+import { measureLoudness } from '../../lib/audio-loudness.mjs';
+import { measureJs } from '../../lib/audio-measure-js.mjs';
+import { filePcmArgs, timelinePcmArgs, decodePcm } from '../../lib/audio-pcm.mjs';
+import { createAudioSandbox } from '../../lib/audio-sandbox.mjs';
+import { findFfmpeg } from '../../lib/ai-visual.mjs';
 
 const harness = createAssetHarness();
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-audio-asset-path-'));
@@ -95,7 +95,7 @@ test('AR-1 resolver: unreachable, refused, 404 and 2xx are told apart', async ()
 test('AR-2 media record → URL on the asset service; the path in the request body is not used to read from disk', async () => {
   let mod;
   try {
-    mod = await import(harness.compileTs(path.join(ROOT, 'server', 'vite-plugin-audio.ts')));
+    mod = await import(harness.compileTs(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-audio.ts')));
   } catch (e) {
     assert.fail('failed to transpile vite-plugin-audio.ts:' + (e?.message || e));
   }

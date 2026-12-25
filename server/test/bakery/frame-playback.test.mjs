@@ -4,9 +4,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { PNG } from 'pngjs';
-import { PlaybackMovStore } from '../../frame-mov.mjs';
-import { FramePlayback, planPlaybackBatch } from '../../frame-playback.mjs';
-import { FramePipeline } from '../../frame-pipeline.mjs';
+import { PlaybackMovStore } from '../../pipelines/frame-mov.mjs';
+import { FramePlayback, planPlaybackBatch } from '../../lib/frame-playback.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
 
 const png = n => { const p = new PNG({ width: 16, height: 8 }); p.data.fill(n); return PNG.sync.write(p); };
 test('sparse MOV starts transparent at full duration and publishes only complete immutable samples', async () => {

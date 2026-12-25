@@ -31,12 +31,12 @@ export {
 } from '../../shared/kernel/creativity.mjs';
 export const ROLES_DIR = new URL('../../src/ai/roles/', import.meta.url);
 
-/** Card translation, review, and syntax check: pure functions in `server/vite-plugin-cards.ts` (the same copy used by the desktop app when creating cards) */
+/** Card translation, review, and syntax check: pure functions in `server/pipelines/card-authoring.ts` (the same copy used by the desktop app when creating cards) */
 let cardLibPromise = null;
 export function loadCardLib(loadModule = null) {
-  cardLibPromise ??= import(new URL('../vite-plugin-cards.ts', import.meta.url).href).catch(async (err) => {
+  cardLibPromise ??= import(new URL('../pipelines/card-authoring.ts', import.meta.url).href).catch(async (err) => {
     if (typeof loadModule !== 'function') throw err;
-    return loadModule('/server/vite-plugin-cards.ts');
+    return loadModule('/server/pipelines/card-authoring.ts');
   });
   return cardLibPromise;
 }

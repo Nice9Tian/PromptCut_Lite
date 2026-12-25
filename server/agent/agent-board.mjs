@@ -36,7 +36,7 @@
  * and sessions.
  */
 import { diffScopes, overlappingScopes, splitScopes, scopeOverlaps } from './ssr-host.mjs';
-import { tr } from '../i18n.mjs';
+import { tr } from '../lib/i18n.mjs';
 
 export const BOARD_DEFAULTS = Object.freeze({
   /** Maximum auto-delivery chain depth; beyond this, messages stay in the mailbox until the user speaks to it next time */

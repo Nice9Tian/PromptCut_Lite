@@ -22,8 +22,8 @@ import path from 'node:path';
 delete process.env.PROMPTCUT_CARD_OVERRIDES;
 delete process.env.PROMPTCUT_DATA_DIR;
 
-const cards = await import('../../vite-plugin-cards.ts');
-const { readEffective } = await import('../../card-overrides.mjs');
+const cards = await import('../../vite-plugins/vite-plugin-cards.ts');
+const { readEffective } = await import('../../lib/card-overrides.mjs');
 
 const dirs = [];
 after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });

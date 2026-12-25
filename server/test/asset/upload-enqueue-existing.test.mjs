@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { createUploadQueue, enqueueLocalMedia } from '../../upload-queue.mjs';
+import { createUploadQueue, enqueueLocalMedia } from '../../lib/upload-queue.mjs';
 
 const h = (c) => c.repeat(64);
 const V_ORIG = h('a'), V_SMALL = h('b'), IMG = h('c'), GONE = h('d'), GONE_SMALL = h('e');
@@ -144,7 +144,7 @@ test('UQE-9 /api/media/upload-queue/cancel endpoint: withdraws in-flight and que
     },
   }));
 
-  const { mediaMiddleware } = await import('../../vite-plugin-media.ts');
+  const { mediaMiddleware } = await import('../../vite-plugins/vite-plugin-media.ts');
   const m = mediaMiddleware(dir);
   const server = http.createServer((req, res) => { void m(req, res, () => { res.statusCode = 404; res.end('no route'); }); });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

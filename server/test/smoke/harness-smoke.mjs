@@ -3,7 +3,7 @@ import { createTextEditorTool } from 'promptcut-harness/tools/textEditor';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { sessionHistoryDir } from '../../app-temp.mjs';
+import { sessionHistoryDir } from '../../lib/app-temp.mjs';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);

@@ -11,7 +11,7 @@
  * within 7 days are deleted by the system.
  */
 import { TEXT_LIMITS, isCloneIdShape } from './presets.mjs';
-import { tr } from '../i18n.mjs';
+import { tr } from '../lib/i18n.mjs';
 
 const TIMEOUT_MS = 45_000;
 

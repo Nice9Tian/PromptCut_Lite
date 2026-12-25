@@ -1,32 +1,32 @@
 diff --git a/vite.config.ts b/vite.config.ts
-index 27c7a00462bdd7e7352639d3415d2be05b813a91..8fc7acb9bd57f8f3b354dcc484ae9c77effa0ca1 100644
+index a8f7f3ea3b3641bb9535e9e118d51102f3059dc5..76ba9df8904c89a0e2b66e81c4fb19adc8a8526a 100644
 --- a/vite.config.ts
 +++ b/vite.config.ts
 @@ -1,14 +1,11 @@
- import { framesPlugin } from "./server/vite-plugin-frames";
- import { mirrorPlugin } from "./server/vite-plugin-mirror";
- import { costsPlugin } from "./server/vite-plugin-costs";
+ import { framesPlugin } from "./server/vite-plugins/vite-plugin-frames";
+ import { mirrorPlugin } from "./server/vite-plugins/vite-plugin-mirror";
+ import { costsPlugin } from "./server/vite-plugins/vite-plugin-costs";
 -import { defineConfig, type Plugin, type Rollup, type UserConfig } from "vite";
 +import { defineConfig, type Plugin, type UserConfig } from "vite";
  import react from "@vitejs/plugin-react";
  import tailwindcss from "@tailwindcss/vite";
- import { localePlugin } from "./server/vite-plugin-locale";
- import { apiGuardPlugin } from "./server/vite-plugin-api-guard";
--import { hostedGatePlugin } from "./server/vite-plugin-hosted-gate";
--import { cloudSeamsPlugin } from "./server/vite-plugin-cloud-seams";
--import { onlinePrunePlugin } from "./server/vite-plugin-online-prune";
- import { exportPlugin } from "./server/vite-plugin-export";
- import { exportsListPlugin } from "./server/vite-plugin-exports-list";
- import vitePluginAi from "./server/vite-plugin-ai";
-@@ -31,39 +28,15 @@ import { audioPlugin } from "./server/vite-plugin-audio";
- import { stagePortsPlugin } from "./server/vite-plugin-stage-ports";
- import { docservicePlugin } from "./server/vite-plugin-docservice";
- import { rawEolPlugin } from "./server/raw-eol.mjs";
--import { lanOpenPlugin } from "./server/vite-plugin-lan-open";
--import { onlineCatalogPlugin } from "./server/online-catalog.mjs";
- import { watchIgnored, DEP_SCAN_ENTRIES } from "./server/vite-scan-ignore.mjs";
--import { stageEntryHtml, STAGE_ENTRY_FILE } from "./server/stage-entry.mjs";
- import { createFrameAncestorsMiddleware } from "./server/embed-csp.mjs";
+ import { localePlugin } from "./server/vite-plugins/vite-plugin-locale";
+ import { apiGuardPlugin } from "./server/vite-plugins/vite-plugin-api-guard";
+-import { hostedGatePlugin } from "./server/vite-plugins/vite-plugin-hosted-gate";
+-import { cloudSeamsPlugin } from "./server/vite-plugins/vite-plugin-cloud-seams";
+-import { onlinePrunePlugin } from "./server/vite-plugins/vite-plugin-online-prune";
+ import { exportPlugin } from "./server/vite-plugins/vite-plugin-export";
+ import { exportsListPlugin } from "./server/vite-plugins/vite-plugin-exports-list";
+ import vitePluginAi from "./server/vite-plugins/vite-plugin-ai";
+@@ -31,39 +28,15 @@ import { audioPlugin } from "./server/vite-plugins/vite-plugin-audio";
+ import { stagePortsPlugin } from "./server/vite-plugins/vite-plugin-stage-ports";
+ import { docservicePlugin } from "./server/vite-plugins/vite-plugin-docservice";
+ import { rawEolPlugin } from "./server/lib/raw-eol.mjs";
+-import { lanOpenPlugin } from "./server/vite-plugins/vite-plugin-lan-open";
+-import { onlineCatalogPlugin } from "./server/lib/online-catalog.mjs";
+ import { watchIgnored, DEP_SCAN_ENTRIES } from "./server/lib/vite-scan-ignore.mjs";
+-import { stageEntryHtml, STAGE_ENTRY_FILE } from "./server/lib/stage-entry.mjs";
+ import { createFrameAncestorsMiddleware } from "./server/lib/embed-csp.mjs";
  import { buildFrameAncestorsCsp, parseEmbedOrigins } from "./src/editor/embedOrigin";
  import path from "node:path";
 -import fs from "node:fs";
@@ -197,7 +197,7 @@ index 27c7a00462bdd7e7352639d3415d2be05b813a91..8fc7acb9bd57f8f3b354dcc484ae9c77
 -});
 -
 -const onlineConfig = async (): Promise<UserConfig> => {
--  const { frameCode, captureCode } = await import("./server/frame-code.mjs");
+-  const { frameCode, captureCode } = await import("./server/lib/frame-code.mjs");
 -  const codeVersion = frameCode(process.cwd());
 -  // Stream generation on this page (task brief `render-refactor-task.md` "Jia-2", `src/online/pageStreamPlan.ts`):
 -  // track stream keys contain the screenshot code fingerprint; for the page to compute the same key as

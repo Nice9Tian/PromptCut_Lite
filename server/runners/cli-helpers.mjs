@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { resolveCli, cliCommand, cliEnv } from './cli-runtime.mjs';
-import { tr } from '../i18n.mjs';
+import { tr } from '../lib/i18n.mjs';
 
 export const resolveExe = resolveCli;
 
