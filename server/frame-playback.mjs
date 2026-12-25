@@ -1,4 +1,4 @@
-import { STREAM_SEGMENT_FRAMES, streamSegmentOf } from '../src/render/streamSegments.mjs';
+import { STREAM_SEGMENT_FRAMES, streamSegmentOf } from '../shared/render/streamSegments.mjs';
 
 /** Deadline planning is independent of Chrome and of the client clock. Costs
  * are wall milliseconds; rate is timeline seconds per wall second. */

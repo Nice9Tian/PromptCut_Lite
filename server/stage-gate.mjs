@@ -56,6 +56,7 @@ export const STAGE_ALLOW = [
   // Stage page itself (pages and modules provided by the dev server; packaged desktop apps also run
   // this dev server)
   { methods: READ, exact: "/", who: "stage iframe", why: "Stage document `/?stage=1&id=…`; the hot-reload client liveness probe also hits this one" },
+  { methods: READ, prefix: "/shared/", who: "stage iframe", why: "Pure shared data models, math helpers, and wire protocols imported by stage and kernel modules" },
   { methods: READ, prefix: "/src/", who: "stage iframe", why: "Source code of page scripts, styles, cards and parts (including user cards in the overlay layer, which are mapped under /src/cards/user/)" },
   { methods: READ, prefix: "/server/", who: "stage iframe", why: "Index of a few modules shared by both sides and the motion graphics asset catalog that page scripts reference (all code shipped with the package, no data)" },
   { methods: READ, prefix: "/node_modules/", who: "stage iframe", why: "Prebuilt dependencies (React, particles, Lottie, etc.)" },

@@ -4,7 +4,7 @@
  * Detection runs on the server (TransNetV2, with scdet as the fallback); this side only waits and
  * stores.
  */
-import { readSseStream } from "../editor/io/stt";
+import { readSseStream } from "../../shared/sseStream";
 import type { PerceptionMediaRef } from "./perceptionMedia";
 import type { Shots } from "../kernel/project";
 import { tr } from "../i18n/index.ts";

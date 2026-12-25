@@ -4,7 +4,7 @@
  * The server is in server/vite-plugin-voice.ts; the API Key exists only on the server, and this side
  * sees only its last four characters.
  */
-import type { UploadedMedia } from "../editor/io/mediaUpload";
+import type { UploadedMedia } from "../../shared/uploadedMedia";
 import { tr } from "../i18n/index.ts";
 
 export type Provider = "minimax" | "kling" | "vidu";

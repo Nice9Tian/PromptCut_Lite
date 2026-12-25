@@ -37,7 +37,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { isStreamOrigin, streamSegmentFirstFrame, streamSegmentLastFrame } from '../src/render/streamSegments.mjs';
+import { isStreamOrigin, streamSegmentFirstFrame, streamSegmentLastFrame } from '../shared/render/streamSegments.mjs';
 
 export { EXPORT_FRAMES_PRIORITY, isExportFramesTask, isExportOnlyPlan, exportIndexOf } from './render-node/export-plan.mjs';
 

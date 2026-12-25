@@ -25,7 +25,7 @@ src = src.split("from 'typescript'").join(`from '${pathToFileURL(require_.resolv
 // point back to original files under server/ after transpiling to the temporary directory
 // (same for subdirectories: `./hosted-render/source-gate.mjs`)
 src = src.replace(/from '\.\/([\w/-]+\.mjs)'/g, (_m, f) => `from '${pathToFileURL(path.join(ROOT, 'server', f)).href}'`);
-src = src.replace(/from '(\.\.\/src\/[^']+\.mjs)'/g, (_m, f) => `from '${pathToFileURL(path.resolve(ROOT, 'server', f)).href}'`);
+src = src.replace(/from '(\.\.\/(?:src|shared)\/[^']+\.mjs)'/g, (_m, f) => `from '${pathToFileURL(path.resolve(ROOT, 'server', f)).href}'`);
 const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
 fs.writeFileSync(path.join(OUT, 'plugin.mjs'), js);
 const {

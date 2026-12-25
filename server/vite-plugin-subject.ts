@@ -31,7 +31,7 @@ import { pythonInput, resolveMediaSource } from "./perception-source.mjs";
 // Sampling upper limit shares the same constant with the frontend: previously the server had 200 while
 // kernel had no limit, so the default path "calculate automatically when times is omitted" inevitably
 // hit this 400 on long assets.
-import { MAX_SUBJECT_TIMES } from "../src/kernel/project";
+import { MAX_SUBJECT_TIMES } from "../shared/kernel/projectTypes";
 import { tr } from "./i18n.mjs";
 
 export type SafeSide = "left" | "right" | "top" | "bottom";

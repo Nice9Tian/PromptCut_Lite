@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
-import type { ClipEmphasis } from "./emphasis.ts";
 import type { FrameModeInput } from "./frameMode.mjs";
+import type { ClipFrame, ClipMotion, PartInstance, Clip } from "../../shared/kernel/projectTypes.ts";
+export type { ClipFrame, ClipMotion, PartInstance, Clip };
 
 /**
  * 控件的公共字段。
@@ -223,134 +224,9 @@ export interface CardDef<P = Record<string, unknown>> {
 }
 
 /**
- * 让一张卡跟着画面里的目标走。
- *
- * 存的是**位移**而不是绝对位置：舞台按 `xy[f] - xy[anchor]` 平移整个 clip 层，
- * 所以卡片仍然待在设计时摆的地方，只是跟着目标一起挪。这样就不需要知道卡片
- * 在它那一层里把自己画在了哪儿 —— 那是卡片组件内部的事，外面看不见。
- *
- * 坐标是**舞台像素**，写入时就从素材原始像素换算好了。之所以在写入时换算而不是
- * 播放时换算：素材以后可能被替换或改分辨率，那时这条轨迹本来就该重新追，
- * 留着换算参数只会让人以为它还准。
+ * ClipFrame, ClipMotion, PartInstance, Clip live in `shared/kernel/projectTypes.ts` and are
+ * re-exported at the top of this file.
  */
-/**
- * 一个节点在父坐标系里的框。
- *
- * 卡片级的父坐标系就是舞台(原点左上角、单位像素),所以卡片的 frame 既是「组内相对」
- * 也是「画面绝对」。将来部件级的 frame 相对的是所在卡片的框,画面绝对位置由
- * kernel/layout.ts 逐级合成出来、**从不落盘** —— 只存一种坐标,另一种永远推导,
- * 两边才不会漂。
- *
- * 位置指的是**锚点**所在的位置,不是左上角:anchor [0.5,0.5] + x,y = 960,540 就是居中。
- * 缩放和旋转也绕锚点。没有 frame = 铺满父坐标系(向后兼容,老项目一个字节不变)。
- */
-export interface ClipFrame {
-  /** 锚点所在的父坐标系位置(像素) */
-  x: number;
-  y: number;
-  /** 框的尺寸(像素)。省略 = 父坐标系的尺寸。注意这是卡片的**画布**,大多数卡按 1920×1080 设计,
-   *  缩小画布不等于缩小内容 —— 要整体缩小用 scale */
-  w?: number;
-  h?: number;
-  /** x,y 定位的是框内哪个点:[0,0] 左上、[0.5,0.5] 中心、[1,1] 右下。默认 [0,0] */
-  anchor?: [number, number];
-  /** 默认 1,绕锚点 */
-  scale?: number;
-  /** 度,顺时针,默认 0,绕锚点。这是**平面内**的旋转(绕 z 轴) */
-  rotate?: number;
-
-  /*
-   * ── 三维(可选,不填就完全是老行为,老项目一个字节不变)────────────────
-   *
-   * 单位和 2D 那几项一致:角度是度,`translateZ` 是**舞台像素**,朝观众为正
-   * (和 CSS 的 `translateZ(+)`、和 src/kernel/space3d.ts 的世界 z 同向)。
-   *
-   * 透视强度不在这里 —— 它是**整个舞台**的属性(一个画面只有一台相机),
-   * 存在 project.camera3dFov 上。卡片只说自己在空间里怎么摆,不说别人怎么看它。
-   *
-   * 旋转的正方向照抄 CSS,不自己发明(否则 frameCss 里就得取反,而那种取反没人记得住)。
-   * 两个方向都实测过:perspective 600 下转 40°,近的那条边投影出来更长。
-   */
-  /** 绕水平轴翻转(度)。正值 = **顶边往里倒、底边朝观众抬起来** */
-  rotateX?: number;
-  /** 绕垂直轴翻转(度)。正值 = **右边往里转、左边朝观众转过来** */
-  rotateY?: number;
-  /** 沿深度方向平移(舞台像素),正值朝观众 */
-  translateZ?: number;
-}
-
-export interface ClipMotion {
-  /** 轨迹来自哪段素材、哪一个查询点。只用于说明来源，播放时用不到 */
-  mediaId: string;
-  pointIndex: number;
-  /** 逐帧位移（舞台像素），已经减掉锚点。第 0 项必为 [0, 0] */
-  offsets: [number, number][];
-  /** 每帧目标是否可见。跟丢的帧按 whenHidden 处理 */
-  visible: boolean[];
-  /** 轨迹每帧对应的时间步长（秒）。素材帧率和项目帧率不一定一样 */
-  frameStep: number;
-  /**
-   * 目标不可见时怎么办。
-   * hold = 停在最后一次看见的位置（短暂遮挡时最不打眼）；
-   * hide = 整张卡不渲染（目标真的走了、卡片指着空气时用这个）。
-   */
-  whenHidden: "hold" | "hide";
-}
-
-/**
- * 组合卡里的一个部件实例:引用部件库里的哪个部件、它的参数、相对父框的框、进场时机、子实例。
- * 只存局部框,画面绝对位置由 kernel/parts.ts 的 placeParts 逐级合成。
- * 树的增删改移走 kernel/parts.ts 的纯函数;Agent 走 add_part / set_part / remove_part / move_part。
- */
-export interface PartInstance {
-  /** 实例 id,一棵树内唯一 */
-  id: string;
-  /** 部件库里的部件 id(src/parts) */
-  partId: string;
-  /** 全量参数(写入时就和部件 defaults 合并好) */
-  params: Record<string, unknown>;
-  /** 相对父框(根实例的父框是组合卡画布)。没有 = 铺满父框 */
-  frame?: ClipFrame;
-  /** 相对父实例进场的毫秒数;根实例相对 clip 起点 */
-  enterMs?: number;
-  /** 给人看的名字,没有就用部件名 */
-  label?: string;
-  children?: PartInstance[];
-}
-
-/** 时间轴上的一张卡 */
-export interface Clip {
-  id: string;
-  /** Output node in the project's common card graph, when present. */
-  nodeId?: string;
-  cardId: string;
-  start: number; // 秒
-  end: number; // 秒
-  params: Record<string, unknown>;
-  /** 仅渲染时间轴派生值，不另存配方；事件型卡片的原始时间偏移（秒）。 */
-  sourceOffset?: number;
-  /** 绑定到一条运动轨迹。没绑就是 undefined，卡片位置固定 */
-  motion?: ClipMotion;
-  /** 卡片在舞台上的框(位置/尺寸/锚点/缩放/旋转)。没有就铺满舞台。见 ClipFrame */
-  frame?: ClipFrame;
-  /**
-   * 淡入 / 淡出时长(秒)。两段素材在时间上重叠、各自带上淡出淡入,就是交叉溶解——
-   * 转场不是独立的对象,而是「重叠 + 淡化」的结果,所以不用往模型里塞 transition 类型。
-   * 同一条序列内不允许重叠,所以交叉溶解必然发生在两条序列之间。
-   * 卡片 clip 也吃这三个字段(Stage 按 cardOpacityAt 算),以前只有视频层吃。
-   */
-  fadeIn?: number;
-  fadeOut?: number;
-  /** 整体不透明度(0-1,默认 1)。音频段用它当音量。 */
-  opacity?: number;
-  /**
-   * 强调:沿着画面里不透明部分的边缘加阴影或描边(kernel/emphasis.ts)。
-   * 走 CSS 的 drop-shadow,按 alpha 通道算 —— 描的是文字 / 图形的边,不是那个方框。
-   */
-  emphasis?: ClipEmphasis;
-  /** 组合卡(cardId "composite")的部件实例树。别的卡没有这个字段 */
-  parts?: PartInstance[];
-}
 
 export interface Timeline {
   width: number;

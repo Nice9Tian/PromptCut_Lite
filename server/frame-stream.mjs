@@ -61,19 +61,19 @@ import { directCaptureMode, directSegmentCapture, newDirectRecord, rgbaAlphaBox 
 import { belowSegmentCapture, newBelowRecord } from './bakery/capture-below.mjs';
 import { prepareFrameMedia } from './bakery/frame-media.mjs';
 import { findFfmpeg, openStreamSegmentEncoder, pickStreamEncoder, STREAM_ENCODERS, streamFilterIdentity, STREAM_SEGMENT_FRAMES } from './bakery/ffmpeg.mjs';
-import { reachableMediaIds } from '../src/kernel/cutIdentity.mjs';
-import { flatPlanProject, isolatedFlatProject } from '../src/kernel/cutFlatten.mjs';
-import { stripOuterFrameExpr } from '../src/kernel/frameExpr.mjs';
-import { mountFrameOf } from '../src/render/frameWindow.mjs';
-import { resolveFrameSize } from '../src/kernel/frameSize.mjs';
+import { reachableMediaIds } from '../shared/kernel/cutIdentity.mjs';
+import { flatPlanProject, isolatedFlatProject } from '../shared/kernel/cutFlatten.mjs';
+import { stripOuterFrameExpr } from '../shared/kernel/frameExpr.mjs';
+import { mountFrameOf } from '../shared/render/frameWindow.mjs';
+import { resolveFrameSize } from '../shared/kernel/frameSize.mjs';
 import { cardStreamIdentity } from './card-identity.mjs';
 import { resultKeyOf } from './render-node/fingerprint.mjs';
 import { expandProject, streamNeed, multiProjectNode } from './render-node/expand.mjs';
 import { planStreamSegments } from './frame-playback.mjs';
-import { belowLayersOf, streamInputSig } from '../src/render/streamInputSig.mjs';
-import { isStreamOrigin, streamSegmentFirstFrame, streamSegmentFrameCount, streamSegmentLastFrame, streamSegmentOf, streamSegmentSpan } from '../src/render/streamSegments.mjs';
-import { belowStreamEligible, belowTargets, BELOW_STREAM_RULES, cardNodeOf, graphCardWithInputs, soloStreamKind, streamEligible } from '../src/render/streamPlanRules.mjs';
-import { groupStreams, peakConcurrency, stageStreamPixels, streamCodedPixels, streamCost, STREAM_COUNT_BUDGET } from '../src/render/streamBudget.mjs';
+import { belowLayersOf, streamInputSig } from '../shared/render/streamInputSig.mjs';
+import { isStreamOrigin, streamSegmentFirstFrame, streamSegmentFrameCount, streamSegmentLastFrame, streamSegmentOf, streamSegmentSpan } from '../shared/render/streamSegments.mjs';
+import { belowStreamEligible, belowTargets, BELOW_STREAM_RULES, cardNodeOf, graphCardWithInputs, soloStreamKind, streamEligible } from '../shared/render/streamPlanRules.mjs';
+import { groupStreams, peakConcurrency, stageStreamPixels, streamCodedPixels, streamCost, STREAM_COUNT_BUDGET } from '../shared/render/streamBudget.mjs';
 
 import { StreamStore, readySegmentRanges, denseSegmentRanges, handleStreamRequest } from './asset-store/stream-store.mjs';
 export { StreamStore, readySegmentRanges, denseSegmentRanges, publicManifest, handleStreamRequest } from './asset-store/stream-store.mjs';

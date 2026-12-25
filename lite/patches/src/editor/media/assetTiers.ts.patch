@@ -1,5 +1,5 @@
 diff --git a/src/editor/media/assetTiers.ts b/src/editor/media/assetTiers.ts
-index 79cb42ca90ec7011f346c2b8a7f0baf3638278dd..146d3b86ab7dd7e1b95df2bdb95d95afed2960bf 100644
+index 714428dbb2b6cdea29867ad093c40b44144f638d..efec86b21d0707e0a9bdc2a2c18c9c122c83a3ba 100644
 --- a/src/editor/media/assetTiers.ts
 +++ b/src/editor/media/assetTiers.ts
 @@ -30,7 +30,6 @@ import { withoutConfirmedMissing } from "../../audio/missingMaterialRecord";
@@ -10,7 +10,7 @@ index 79cb42ca90ec7011f346c2b8a7f0baf3638278dd..146d3b86ab7dd7e1b95df2bdb95d95af
  import {
    TIERS_KNOWN_LOCAL, TIERS_KNOWN_REMOTE, missingOriginals, originalHashOf, prefetchOrder, smallHashOf, type MissingOriginal,
  } from "../../render/mediaTier";
-@@ -635,9 +634,6 @@ export function startUploadTarget(link: LinkLike | null, base: string | null, de
+@@ -597,9 +596,6 @@ export function startUploadTarget(link: LinkLike | null, base: string | null, de
    // with no connection (left the shared project), whatever was recorded is dropped
    uploadTargetLocal = !!link && !base;
    if (!link || !base) deferredImports.clear();

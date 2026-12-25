@@ -10,20 +10,8 @@
  * 纯字符串计算,不碰 DOM:舞台(render/Stage.tsx)、预览的素材层、导出逐帧截图
  * 用的是同一份 filter,所以预览什么样导出就什么样。
  */
-export type EmphasisKind = "shadow" | "outline";
-
-export interface ClipEmphasis {
-  kind: EmphasisKind;
-  /** CSS 颜色;阴影默认黑、描边默认白 */
-  color?: string;
-  /** 舞台像素。阴影 = 模糊半径,描边 = 线宽 */
-  size?: number;
-  /** 0~1,叠在颜色本身的透明度上 */
-  opacity?: number;
-  /** 阴影的偏移(舞台像素);描边用不到 */
-  dx?: number;
-  dy?: number;
-}
+import type { EmphasisKind, ClipEmphasis } from "../../shared/kernel/projectTypes.ts";
+export type { EmphasisKind, ClipEmphasis };
 
 export const EMPHASIS_LABEL: Record<EmphasisKind, string> = { shadow: "阴影", outline: "描边" };
 

@@ -1,13 +1,13 @@
 diff --git a/server/vite-plugin-cards.ts b/server/vite-plugin-cards.ts
-index cd82b16b650b8c29db47a0ec022c2e058fd9dd0f..d637cab10726589c7626331cb909fc97be0d2428 100644
+index aa0c6f40b91f8b60651edcc79f78086325eb6fd2..d9e59b5aa8b683e96a62608501e652e4f2f27da3 100644
 --- a/server/vite-plugin-cards.ts
 +++ b/server/vite-plugin-cards.ts
-@@ -16,33 +16,9 @@ import {
+@@ -16,31 +16,7 @@ import {
    setCardHasher, setCardIdentifier, emitCardSourceChange,
  } from './card-overrides.mjs';
  import { createCardSync, isSyncablePath, sourceHash } from './card-sync.mjs';
 -import { accountCardProtocols, accountDocUrlAllowed, cardSyncConnect } from './account-card-link.mjs';
- import { cardCodePreimage, localImportsOf, CARD_CODE_ID_HEX } from '../src/render/cardCodeIdentity.mjs';
+ import { cardCodePreimage, localImportsOf, CARD_CODE_ID_HEX } from '../shared/render/cardCodeIdentity.mjs';
 -// Sync file source gate: checkpoint stays in this file (cardOverridesLoader), passing all through
 -// by default; injects strict review rules for hosted rendering when cloud build extension table
 -// is present
@@ -32,11 +32,8 @@ index cd82b16b650b8c29db47a0ec022c2e058fd9dd0f..d637cab10726589c7626331cb909fc97
 -  }
 -})();
  import { remotionStyleErrors } from './remotion-style-check.mjs';
--import { remotionLockSuffix } from '../src/online/cardRuntime/remotionLock.mjs';
-+import { remotionLockSuffix } from '../src/render/remotionLock.mjs';
+ import { remotionLockSuffix } from '../shared/remotionLock.mjs';
  import { tr } from './i18n.mjs';
- 
- /* ────────────────────────────────────────────────────────────────────
 @@ -1514,8 +1490,6 @@ export function userOverlayModuleCode(root: string): string {
   */
  function cardOverridesLoader(): Plugin {
@@ -85,7 +82,7 @@ index cd82b16b650b8c29db47a0ec022c2e058fd9dd0f..d637cab10726589c7626331cb909fc97
 -     * new source map is produced (`map: null` = reuse original), keeping `inspect_card_dom` line numbers
 -     * unaffected. Other files remain strictly as-is: cards created before the framework existed cannot
 -     * reference it, and built-in cards are not in the user card directory.
-+     * `src/render/remotionLock.mjs`). Appended strictly at the end without altering a single character
++     * `shared/remotionLock.mjs`). Appended strictly at the end without altering a single character
 +     * before it, so no new source map is produced (`map: null` = reuse original), keeping `inspect_card_dom`
 +     * line numbers unaffected. Other files remain strictly as-is: cards created before the framework existed
 +     * cannot reference it, and built-in cards are not in the user card directory.

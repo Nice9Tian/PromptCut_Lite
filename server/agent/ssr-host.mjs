@@ -19,7 +19,7 @@
  */
 const REGISTRIES = ['/src/cards/index.ts', '/src/parts/index.ts'];
 
-export { diffScopes, overlappingScopes, splitScopes, scopeOverlaps, parkedCutsIndex, cutLookView } from '../../src/kernel/agentScopes.mjs';
+export { diffScopes, overlappingScopes, splitScopes, scopeOverlaps, parkedCutsIndex, cutLookView } from '../../shared/kernel/agentScopes.mjs';
 export {
   CREATIVITY_HINT,
   CREATIVITY_LABEL,
@@ -28,7 +28,7 @@ export {
   effectiveCreativity,
   normalizeCreativity,
   projectCreativity,
-} from '../../src/kernel/creativity.mjs';
+} from '../../shared/kernel/creativity.mjs';
 export const ROLES_DIR = new URL('../../src/ai/roles/', import.meta.url);
 
 /** Card translation, review, and syntax check: pure functions in `server/vite-plugin-cards.ts` (the same copy used by the desktop app when creating cards) */

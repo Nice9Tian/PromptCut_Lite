@@ -3,6 +3,14 @@
  * in static dependency chains of pages (editor page and stage page, entry point `src/main.tsx`).
  * Run: node --test src/pageNodeImports.test.mjs
  *
+ * Why (M7 probe P6, lead session ruling): when a page imports `server/render-node/*.mjs` (session,
+ * filtering, and fine-grained task arrangement for pure browser nodes), if even a single module
+ * on the chain statically imports `node:crypto`, the **online build will not fail** (tree-shaken
+ * away, leaving only a warning), but **the development server suffers a full-page white screen**
+ * (`Module "node:crypto" has been externalized for browser compatibility`, nothing executes after
+ * `main.tsx`). Such dependencies quietly crop up with a single line of import, and only this test
+ * can catch them.
+ *
  * Approach: starting from `src/main.tsx`, follow **static** import / re-export (`import type` and
  * `export type` do not count; `import()` is on-demand loading and is not followed), traverse all
  * in-repo modules that will be loaded (following both `src/` and `server/`); flag as red whenever
@@ -51,9 +59,13 @@ test("the page's static dependency chain has no Node built-in modules (otherwise
   const queue = [ENTRY];
   const bad = [];
   let visited = 0;
+  let serverModules = 0;
+  let sharedModules = 0;
   while (queue.length) {
     const file = queue.shift();
     visited++;
+    if (rel(file).startsWith("server/")) serverModules++;
+    if (rel(file).startsWith("shared/")) sharedModules++;
     let text;
     try { text = fs.readFileSync(file, "utf8"); } catch { continue; }
     for (const spec of staticSpecs(text)) {
@@ -70,5 +82,7 @@ test("the page's static dependency chain has no Node built-in modules (otherwise
     }
   }
   assert.ok(visited > 100, `reached page modules: ${visited}`);
+  assert.equal(serverModules, 0, "the page must not statically import any module under server/ (shared browser/server modules live under shared/)");
+  assert.ok(sharedModules > 0, "the page statically reaches modules under shared/, ensuring shared/ is covered by the Node built-in check");
   assert.deepEqual(bad, [], `Node built-in modules appear in the page's static dependency chain:\n${bad.join("\n")}`);
 });

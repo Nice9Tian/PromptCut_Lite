@@ -1,47 +1,10 @@
-import type { Project, Track, TrackClip } from "./project.ts";
+import type { Project, Track, TrackClip, Transition, TransitionKind } from "../../shared/kernel/projectTypes.ts";
+export type { Transition, TransitionKind };
 
 /**
  * A transition = a record + the fades of the segments it manages, and it **binds those segments into
  * a group**.
- *
- * Transitions used to not be objects: two overlapping segments each with a fade counted as a
- * crossfade, and anyone could casually move one of the segments away, and the dissolve would quietly
- * fall apart (fadeIn / fadeOut still remained there, and the picture would fade for no apparent
- * reason). Now:
- *
- *   - Adding a transition = putting a record into `project.transitions` and writing the fadeIn /
- *     fadeOut at both ends;
- *   - Clips with a record have their **relative timing locked**: they cannot be moved individually,
- *     resized or split. Translating the whole group together is allowed (that does not change the
- *     relative relationship);
- *   - To adjust one on its own, delete the transition first. On deletion the fades are cleared, and
- *     the later segment is moved back to its original position as far as possible.
- *
- * A segment can have a fade-in, a fade-out and crossfades with the segments before and after at the
- * same time; a crossfade strings two segments into a group, so A-B-C joined by two dissolves is one
- * group of three segments (groupOf walks the connected components).
- *
- * This file is pure functions: it only reads Project and returns conclusions, and does not touch the
- * store or modify anything.
  */
-export type TransitionKind = "crossfade" | "fadeIn" | "fadeOut";
-
-export interface Transition {
-  id: string;
-  kind: TransitionKind;
-  /** Crossfade: the earlier segment; fade-in / fade-out: that segment */
-  aId: string;
-  /** Only crossfades have it: the later segment */
-  bId?: string;
-  /** Seconds */
-  dur: number;
-  /**
-   * To create the overlap, a crossfade pulls the later segment forward and, when necessary, moves it to
-   * another track.
-   * This records where it was originally, so that it can be put back when the transition is deleted.
-   */
-  prevB?: { start: number; trackId: string };
-}
 
 export const MIN_TRANSITION_DUR = 0.1;
 export const MAX_TRANSITION_DUR = 10;

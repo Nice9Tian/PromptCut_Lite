@@ -20,12 +20,12 @@ globalThis.window = globalThis;
 const listeners = new Set();
 let storeState = { project: { id: "p", tracks: [], duration: 10, fps: 30, width: 1280, height: 720 }, t: 0, playing: false };
 const setStore = (patch) => { storeState = { ...storeState, ...patch }; for (const l of [...listeners]) l(); };
-mock.module(srcUrl("store/project.ts"), { exports: {
-  getState: () => storeState,
-  subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
-} });
 
 const mirror = await import(srcUrl("render/dataMirror.ts"));
+mirror.bindDataMirrorStore({
+  getState: () => storeState,
+  subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+});
 /**
  * Mirrors started by each test case are cleaned up when the case finishes (including assertion
  * failures), so the next case does not see state from the previous one

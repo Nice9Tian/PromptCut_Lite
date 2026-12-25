@@ -37,7 +37,7 @@
 import { DocSync, type LocalBackup, type ServerMsg } from "../../store/docsync";
 import type { Project } from "../../kernel/project";
 // @ts-expect-error untyped .mjs (shared by browser and Node, uses only WebSocket and timers)
-import { createDocEndpoint as createDocEndpointUntyped } from "../../../server/render-node/session-link.mjs";
+import { createDocEndpoint as createDocEndpointUntyped } from "../../../shared/render-node/session-link.mjs";
 import { tr } from "../../i18n/index.ts";
 
 /** Any message sent by the document service */

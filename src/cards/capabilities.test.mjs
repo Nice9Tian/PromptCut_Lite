@@ -31,7 +31,7 @@ import { reviewedCard, reviewedCanvas, cardCapabilities, cardFrameMode, normaliz
 import { reviewedCapabilities, reviewedClassification, CARD_WRITINGS, CARD_SURFACES, CANVAS_SURFACES, REVIEWED_COMPOSITING, CARD_COMPOSITINGS } from "../../server/vision-project.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const TABLE = JSON.parse(fs.readFileSync(path.join(ROOT, "src/cards/capabilities.json"), "utf8"));
+const TABLE = JSON.parse(fs.readFileSync(path.join(ROOT, "shared/cards/capabilities.json"), "utf8"));
 
 /**
  * Allowed fields for each entry in the table. Whether it is a canvas card is derived from

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnCli, resolveExe, lineSplitter, probeVersion } from './index.mjs';
+import { spawnCli, resolveExe, lineSplitter, probeVersion } from './cli-helpers.mjs';
 import { execFileSync } from 'node:child_process';
 
 import { tools } from '../mcp-tools.mjs';

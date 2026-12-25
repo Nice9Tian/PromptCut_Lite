@@ -1,4 +1,4 @@
-import { spawnCli, resolveExe, lineSplitter, probeVersion } from './index.mjs';
+import { spawnCli, resolveExe, lineSplitter, probeVersion } from './cli-helpers.mjs';
 import { execFileSync } from 'node:child_process';
 import { cliCommand, cliEnv } from './cli-runtime.mjs';
 import { pairingSession } from '../agent/call-pairing.mjs';

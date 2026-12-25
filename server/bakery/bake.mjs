@@ -9,7 +9,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { captureSnapshot } from './capture-snapshot.mjs';
 import { captureFrame, forgetCaptureClip, applyCaptureClip } from './capture-frame.mjs';
-import { framesInWindow } from '../../src/render/frameWindow.mjs';
+import { framesInWindow } from '../../shared/render/frameWindow.mjs';
 import { waitFrameReady } from './frame-ready.mjs';
 import { prepareFrameMedia } from './frame-media.mjs';
 import { resolveScreenshotTimeoutMs, withCdpTimeout } from './cdp-timeout.mjs';

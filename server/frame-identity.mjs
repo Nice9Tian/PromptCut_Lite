@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { activeCutRenderMeta, reachableCutContents, reachableMediaIds } from '../src/kernel/cutIdentity.mjs';
+import { activeCutRenderMeta, reachableCutContents, reachableMediaIds } from '../shared/kernel/cutIdentity.mjs';
 export function stableJson(value) {
   if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
   if (value && typeof value === 'object') return '{' + Object.keys(value).sort().filter(k => value[k] !== undefined).map(k => JSON.stringify(k) + ':' + stableJson(value[k])).join(',') + '}';

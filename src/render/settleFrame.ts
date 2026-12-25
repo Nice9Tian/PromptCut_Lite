@@ -40,22 +40,8 @@ export interface SettleItem {
 }
 
 /** Result of catching up one frame on stop (response from stage RPC `settleLayers`, recorded into diagnostics by parent page) */
-export interface SettleResult {
-  /** false: interrupted by a new seek / playback / project switch, or stage cannot perform it (`reason`) */
-  ok: boolean;
-  reason?: "superseded" | "role" | "no-project" | "rpc";
-  sec: number;
-  /** Time limit for this run; null = no time limit */
-  timeoutMs: number | null;
-  /** Wall-clock time from start of catch-up to completion */
-  ms: number;
-  /** Drawn layers and elapsed time from start when drawn */
-  drawn: { clipId: string; ms: number }[];
-  /** Layers not yet drawn when time limit expired that maintain fallback; unrendered layers when interrupted are also recorded here */
-  timedOut: string[];
-  /** Layers that do not catch up (user cards and media effect cards that cannot run on this page: prerender output pasted, or hourglass if none) */
-  skipped: string[];
-}
+import type { SettleResult } from "../kernel/windowHooks";
+export type { SettleResult };
 
 /** Time limit given by parent page: non-positive (including omitted) means no time limit (null); clamped to upper bound if exceeded */
 export function clampSettleTimeout(ms: unknown): number | null {

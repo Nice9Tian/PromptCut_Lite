@@ -1,8 +1,8 @@
 // mcp-tools.mjs is pure data with no node dependency, so the frontend can import it directly; it
 // has no .d.ts, so the little shape that is used is declared here in place.
 // @ts-expect-error .mjs without type declarations
-import { tools as RAW_TOOL_SPECS } from "../../server/mcp-tools.mjs";
-import { modelToolName, pageToolName } from "../../server/tools/ui-names.mjs";
+import { tools as RAW_TOOL_SPECS } from "../../shared/mcp-tools.mjs";
+import { modelToolName, pageToolName } from "../../shared/tools/ui-names.mjs";
 import { webOpen, webView, webClick, webType, webScroll, webRead, webHandoff, webClose } from "./web";
 import { requestAgentBrowser, closeAgentBrowser } from "./agentBrowserStore";
 import * as agentBus from "./agentBus";
@@ -11,8 +11,8 @@ import { TOOL_ROUTES } from "../mcp/routes.mjs";
 import { getState } from "../store/project";
 import { prerenderUrl } from "../render/prerender";
 import { flushDataMirror, startDataMirror } from "../render/dataMirror";
-import { beginAgentTool, endAgentTool } from "../editor/userEditing";
-import { pageOpIdsSince, pageOpMark } from "../editor/sync/syncManager";
+import { beginAgentTool, endAgentTool } from "../store/agentToolState";
+import { pageOpIdsSince, pageOpMark } from "../store/agentSyncBridge";
 import { trackJobs, trackResults } from "../mcp/common";
 import { tr as trText } from "../i18n/index.ts";
 
@@ -50,7 +50,7 @@ function missingRequired(tool: string, args: unknown): string[] {
 
 export interface EditorApi {
   soundPresets(): any;
-  soundGenerate(args: import("../editor/io/soundGeneration").GenerateSoundOptions): Promise<any>;
+  soundGenerate(args: import("../audio/soundRequest").GenerateSoundOptions): Promise<any>;
   soundStatus(args?: { jobId?: string }): any;
   soundCancel(args: { jobId: string }): any;
   backgroundJobStatus(args: { jobId: string }): any;

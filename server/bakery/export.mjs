@@ -22,7 +22,7 @@ import { mixAudioInChrome } from './audio-mix.mjs';
 // cycle of export-frames ↔ export-unified; the cycle is now resolved (export-unified only depends
 // on chrome / bake / shards / ffmpeg), statically imported here.
 import { exportUnified } from './export-unified.mjs';
-import { reachableCutContents } from '../../src/kernel/cutIdentity.mjs';
+import { reachableCutContents } from '../../shared/kernel/cutIdentity.mjs';
 
 const MISSING_MATERIAL_FONT_CANDIDATES = Object.freeze({
   win32: (windir) => [

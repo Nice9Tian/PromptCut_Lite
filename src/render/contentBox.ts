@@ -98,16 +98,8 @@ export function canvasBox(el: HTMLCanvasElement): DOMRect | null {
   return canvasRect(el, canvasPixels(el));
 }
 
-/** Drawn region in canvas pixels; step is sampling stride. null = entirely blank or pixels unreadable */
-export interface CanvasPixels {
-  l: number;
-  t: number;
-  r: number;
-  b: number;
-  step: number;
-  w: number;
-  h: number;
-}
+import type { CanvasPixels } from "../kernel/windowHooks";
+export type { CanvasPixels };
 
 /**
  * Reads canvas pixels once and boxes the region with drawn content (canvas pixel coordinates).

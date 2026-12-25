@@ -1,17 +1,20 @@
 diff --git a/src/main.tsx b/src/main.tsx
-index 92166cc497bf69c407bcb986a601e602c283ddbc..3e4c23a79281ae93d04e9e73d17e635d7cb6e640 100644
+index c6b9bb0cb8520b78b8074c2f2a0d9cd0a2450bb5..3e4c23a79281ae93d04e9e73d17e635d7cb6e640 100644
 --- a/src/main.tsx
 +++ b/src/main.tsx
-@@ -2,8 +2,6 @@
+@@ -2,11 +2,6 @@
  import "./polyfillRandomUUID";
  // The render surface's clock must be installed before motion, so this line must come first (see render/stageClockEntry.ts)
  import "./render/stageClockEntry";
 -// The /api guard and invite code reading for online browser mode: must run before any other module is evaluated (C10a, see online/pageBoot.ts)
 -import "./online/pageBoot";
+-// Cloud AI provider: must be registered synchronously at the entry point before React renders.
+-import { registerAiCloudProviderFromTable } from "./ai/extensionsBrowser";
+-registerAiCloudProviderFromTable();
  import { createRoot } from "react-dom/client";
  import { installLocaleHeader } from "./i18n/index.ts";
  import "./index.css";
-@@ -15,24 +13,10 @@ import AudioMixView from "./AudioMixView";
+@@ -18,24 +13,10 @@ import AudioMixView from "./AudioMixView";
  import StageView from "./StageView";
  import ThumbStageView from "./ThumbStageView";
  import { installFocusZoomReset } from "./ui/focusZoomReset";

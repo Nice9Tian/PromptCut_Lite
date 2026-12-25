@@ -26,6 +26,8 @@ import { ensurePlaceholderStyle, exportSyncedMountFor, geometryFor, isCatchingUp
 import { resolveCardParams } from "./mediaTier";
 import type { PlaceholderReason } from "./placeholder/contract";
 import { CutSegmentScene } from "./CutSegmentScene";
+import type { ProxyRender, StreamPlaneGroup, StagePlaneProps } from "./sceneContext";
+export type { ProxyRender, StreamPlaneGroup, StagePlaneProps };
 import { cutOf, envelopeAt } from "../kernel/cutSegments";
 import { FLAT_SEP } from "../kernel/cutFlatten.mjs";
 import { resolveClipFrameAt } from "../kernel/frameExpr.mjs";
@@ -46,81 +48,7 @@ const DirectCard = memo(function DirectCard({ def, params, ...props }: CardProps
   return <C {...props} params={resolveCardParams({ ...def.defaults, ...params })} />;
 });
 
-/**
- * Solid mode: replaces each card with a color block during browsing. Provides a query function for
- * "how this card should be drawn", and Stage is only responsible for positioning: where colors come
- * from and when sampling occurs is handled by render/solidMode.ts.
- *
- * Omitted = real render, DOM is **verbatim identical** to before (export follows this exact path).
- */
-export type ProxyRender = (clipId: string) => { color: string; box: { left: number; top: number; width: number; height: number } | null };
-
-/**
- * A stream group in G1: length 1 = single-card stream (or below-dependent stream, depending on
- * `plane`), > 1 = group stream (in painter's order, the last being the topmost card in the group).
- * `key` / `ranges` are needed by `streamPlayer` (stream key and ready segment numbers at that layer
- * in the ready index); `Stage` only looks at `clipIds` and `plane`.
- */
-export interface StreamPlaneGroup {
-  clipIds: string[];
-  /**
-   * `"stage"`: a stream produced for only one card but in stage coordinates (below-dependent stream,
-   * `docs/plan/prerender-products-contract.md` section 5.4). Canvas is mounted under the stage root
-   * rather than in a wrapper layer (the same kind of plane as group streams), with layer order taken
-   * from that card's layer.
-   */
-  plane?: "stage";
-  key?: string;
-  ranges?: Array<[number, number]>;
-  /**
-   * The first frame of this stream itself (project frame number); `streamPlayer` uses it to convert
-   * frame numbers to segment numbers, while `Stage` ignores it.
-   */
-  originFrame?: number;
-  /**
-   * Which card's layer the group stream plane mounts at (the **topmost currently active card** in
-   * the group). Computed and populated by `StageView` for the current time: the live path has one
-   * single-clip `Stage` per clip, and an individual `Stage` does not know whether other clips are
-   * currently present. If omitted, defaults to the topmost card in the group.
-   */
-  host?: string;
-}
-
-/**
- * The six optional props for Stage (E7). **Passing none = behavior is verbatim identical to today**
- * (the export page and legacy follow this path). The mechanism uniformly follows solid mode from
- * `solidMode.ts`: components remain mounted forever, wrapper layers add a class, stylesheets hide
- * subtrees, and what needs to be displayed is a sibling plane inside the wrapper layer: without
- * changing keys or swapping child node types.
- */
-export interface StagePlaneProps {
-  /**
-   * HTML snapshots for C3 / C4, keyed by clipId. Mounting = wrapper layer adds `.pc-snapshot` +
-   * a sibling snapshot plane.
-   */
-  snapshots?: ReadonlyMap<string, string>;
-  /**
-   * Heavy cards during playback (E7 item 5): hides subtrees, and freezes `t` passed to the component
-   * at the moment suppression begins.
-   */
-  suppressed?: ReadonlySet<string>;
-  /**
-   * Stream plane groups for G1 (always empty before R8, render positions and props in place first).
-   */
-  streamPlanes?: readonly StreamPlaneGroup[];
-  /**
-   * K3: per-clip remount generation. The key and `playToken` passed to the component use "whole-stage
-   * playToken + this", **and default to whole-stage playToken when omitted**.
-   */
-  remountGen?: ReadonlyMap<string, number>;
-  /**
-   * K5 path 1: clips currently catching up frames using subtree virtual time → their current **global
-   * stage milliseconds**.
-   */
-  settling?: ReadonlyMap<string, number>;
-  /** E0 `setTime({ awaiting })`: snapshot for this frame has not arrived yet, keep hidden and wait */
-  awaiting?: ReadonlySet<string>;
-}
+/** ProxyRender, StreamPlaneGroup, and StagePlaneProps live in src/render/sceneContext.ts and are re-exported above. */
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
 

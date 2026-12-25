@@ -361,7 +361,7 @@ test('GA-06 the guide no longer says outdated things', () => {
 /* ------------------------------------------------------------------ GA-07 */
 
 test('GA-07 the parts of the tool descriptions and Agent prompts that explain how to write cards agree with the guide', () => {
-  const tools = read('server/tools/cards.mjs');
+  const tools = read('shared/tools/cards.mjs');
   const descriptionOf = (name) => {
     const at = tools.indexOf(`name: "${name}",`);
     assert.ok(at >= 0, `cannot find ${name} in server/tools/cards.mjs`);

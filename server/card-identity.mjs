@@ -1,6 +1,6 @@
 import { digest } from './frame-identity.mjs';
-import { CARD_RUNTIME_ABI, selectedCardStyle, validateCardGraph } from '../src/kernel/cardGraph.mjs';
-import { resolveFrameSize } from '../src/kernel/frameSize.mjs';
+import { CARD_RUNTIME_ABI, selectedCardStyle, validateCardGraph } from '../shared/kernel/cardGraph.mjs';
+import { resolveFrameSize } from '../shared/kernel/frameSize.mjs';
 
 /** Per-node content identity intentionally excludes timeline placement and IDs.
  * All upstream versions and input time transforms are included transitively.

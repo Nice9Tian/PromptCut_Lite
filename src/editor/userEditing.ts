@@ -15,6 +15,8 @@
  */
 import { useEffect } from "react";
 import { getState, subscribe, onLocalCommit } from "../store/project";
+import { beginAgentTool, endAgentTool, agentToolRunning } from "../store/agentToolState";
+export { beginAgentTool, endAgentTool, agentToolRunning };
 import type { Project } from "../kernel/project";
 import { createEditingTracker, type EditingEntity } from "./userEditingCore";
 import { publishEditing } from "./sync/presence";
@@ -55,14 +57,7 @@ const send = (entities: EditingEntity[]) => {
 
 const tracker = createEditingTracker({ send });
 
-/** A tool that the Agent had the page run is executing (may be nested): during this time this
- *  page's changes do not count as the user touching it */
-let agentToolDepth = 0;
-export function beginAgentTool() { agentToolDepth += 1; }
-export function endAgentTool() { agentToolDepth = Math.max(0, agentToolDepth - 1); }
-/** Whether any tool that the Agent had the page run is currently executing (saving has to wait
- *  for it to finish writing, `io/localWrites.ts`) */
-export function agentToolRunning(): boolean { return agentToolDepth > 0; }
+/** beginAgentTool / endAgentTool / agentToolRunning live in src/store/agentToolState.ts and are re-exported above. */
 
 /** Between two projects, which of these clips changed objects (immutable updates: a modified
  *  clip is always a new object) */
@@ -95,7 +90,7 @@ export function startUserEditing(): () => void {
         if (sel !== lastSel) { lastSel = sel; tracker.setSelection(sel); }
       }),
       onLocalCommit((prev, next) => {
-        if (agentToolDepth > 0) return;
+        if (agentToolRunning()) return;
         const ids = changedClips(prev, next, getState().selection);
         if (ids.length) tracker.touch(ids);
       }),

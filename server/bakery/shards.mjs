@@ -7,7 +7,7 @@
 
 import path from 'path';
 import fs from 'fs/promises';
-import { planShardRanges } from '../../src/render/shardPlan.mjs';
+import { planShardRanges } from '../../shared/render/shardPlan.mjs';
 import { openBakery } from './chrome.mjs';
 import { bakeFrames } from './bake.mjs';
 

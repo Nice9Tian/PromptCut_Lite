@@ -14,10 +14,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { audioPlanOf } from "../../src/kernel/audioPlan.mjs";
-import { ffmpegVarispeed } from "../../src/kernel/clipTime.mjs";
-import { audioProjectOf } from "../../src/kernel/cutAudio.mjs";
-import { audioFxOfClip } from "../../src/kernel/audioFx.mjs";
+import { audioPlanOf } from "../../shared/kernel/audioPlan.mjs";
+import { ffmpegVarispeed } from "../../shared/kernel/clipTime.mjs";
+import { audioProjectOf } from "../../shared/kernel/cutAudio.mjs";
+import { audioFxOfClip } from "../../shared/kernel/audioFx.mjs";
 
 export const MISSING_MATERIAL_WAV = fileURLToPath(new URL("../../src/audio/assets/missing-material.wav", import.meta.url));
 

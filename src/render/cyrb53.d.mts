@@ -1,1 +1,1 @@
-export function cyrb53(str: string, seed?: number): string;
+export * from '../../shared/render/cyrb53.d.mts';

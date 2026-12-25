@@ -1,10 +1,10 @@
 import { QUEUE_DEFAULTS, taskIdOf, lockKeyOf, backfillPlanTaskOf, isBackfillPlan, clipsPlanTaskOf, isClipsPlan, isListPlan, STREAM_DENSITY_SPARSE } from '../render-queue/index.mjs';
 import { snapshotTier } from '../snapshot-tier.mjs';
 import { resultKeyOf } from './fingerprint.mjs';
-import { isStreamOrigin, streamSegmentFrameCount, STREAM_SEGMENT_FRAMES } from '../../src/render/streamSegments.mjs';
+import { isStreamOrigin, streamSegmentFrameCount, STREAM_SEGMENT_FRAMES } from '../../shared/render/streamSegments.mjs';
 import { EXPORT_FRAMES_PRIORITY } from './export-plan.mjs';
-import { reviewedCard } from '../../src/kernel/frameMode.mjs';
-import { frame3d } from '../../src/render/streamPlanRules.mjs';
+import { reviewedCard } from '../../shared/kernel/frameMode.mjs';
+import { frame3d } from '../../shared/render/streamPlanRules.mjs';
 
 /**
  * `plan` task → fine-grained tasks (design section 2, Q1, contract B.4).

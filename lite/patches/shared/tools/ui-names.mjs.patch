@@ -1,0 +1,14 @@
+diff --git a/shared/tools/ui-names.mjs b/shared/tools/ui-names.mjs
+index ca3ed076e525746996685f5e1fc7096109cb8697..4029b0cf891d5f2706328b8044e65685f7022b39 100644
+--- a/shared/tools/ui-names.mjs
++++ b/shared/tools/ui-names.mjs
+@@ -19,8 +19,7 @@
+  *     the fly (old chat history still has old names; model calling old names executes normally);
+  *   - **Internal operation name sent to the page** (SSE `call`, `tool` in reverse channel
+  *     requests): keeps old name, 0.7.18 desktop app recognizes it normally as initiator page; the
+- *     page side recognizes both (`src/ai/mcpExecutor.ts`, `src/ai/cloud/pageRequests.ts` convert
+- *     back to old name on entry).
++ *     page side recognizes both (`src/ai/mcpExecutor.ts` converts back to old name on entry).
+  *
+  * This file does not reference `src/` (standalone entry points for Agent services may only
+  * reference `src/` via loading seams); the page side imports this file directly.

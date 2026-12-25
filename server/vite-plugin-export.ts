@@ -1,4 +1,4 @@
-import { confirmedMissing } from "../src/audio/missingMaterialRecord";
+import { confirmedMissing } from "../shared/audio/missingMaterialRecord";
 import type { Plugin, ViteDevServer, Connect } from "vite";
 import type { ServerResponse } from "http";
 import path from "path";
@@ -9,7 +9,7 @@ import { spawn } from "child_process";
 import type { AddressInfo } from "net";
 import { exportBegin, exportEnd } from "./render-pool-state.mjs";
 import { exportOriginalsGate } from "./export-originals";
-import { hashFromUrl, originalHashOf } from "../src/render/mediaTier";
+import { hashFromUrl, originalHashOf } from "../shared/render/mediaOriginals";
 import { EXPORT_KEEP, claimExportDir, pruneExportDir, sweepExportRoot } from "./storage-leftovers.mjs";
 import { tr as trText } from "./i18n.mjs";
 

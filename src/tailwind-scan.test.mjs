@@ -34,7 +34,7 @@ const ENTRY = path.join(SRC, "index.css");
  */
 const CODE_OR_STYLE = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".css"]);
 /** Guarded scope */
-const GUARDED = ["src/", "server/"];
+const GUARDED = ["shared/", "src/", "server/"];
 
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
 
@@ -75,7 +75,7 @@ test("Files under src/ and server/ scanned by Tailwind are only code and styles"
 test("The source containing UI class names is still scanned (the exclusion list has not gone too far)", () => {
   const set = new Set(scanned);
   assert.ok(set.has("index.html"), "index.html is not in the scan");
-  const tracked = execFileSync("git", ["ls-files", "-z", "--", "src", "server"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+  const tracked = execFileSync("git", ["ls-files", "-z", "--", "shared", "src", "server"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
     .split("\0")
     .filter((f) => f.endsWith(".tsx") && !f.startsWith("server/test/"));
   assert.ok(tracked.some((f) => f.startsWith("server/catalog/magicui/")), "No card source found under server/catalog/magicui, check the premise of this test");

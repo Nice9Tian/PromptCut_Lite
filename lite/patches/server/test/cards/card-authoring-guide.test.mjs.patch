@@ -1,5 +1,5 @@
 diff --git a/server/test/cards/card-authoring-guide.test.mjs b/server/test/cards/card-authoring-guide.test.mjs
-index 1ba5b14829cc01e634cf1c5bac96a40ed9b4e7f3..1ac272de68469ba660dce4d1ba9d9c6bde2a4b05 100644
+index 7a496aeda5315d54471547c373fd6d58a278c327..eaa8022c4ae38648d0b7fa6dbf054654df2671c6 100644
 --- a/server/test/cards/card-authoring-guide.test.mjs
 +++ b/server/test/cards/card-authoring-guide.test.mjs
 @@ -382,8 +382,6 @@ test('GA-07 the parts of the tool descriptions and Agent prompts that explain ho

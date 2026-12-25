@@ -1,6 +1,7 @@
 // Keep this Vite macro unconditional: conditional import.meta.glob is not
 // transformed into the eager raw module table.
 const globbed = import.meta.glob([
+  '/shared/kernel/**/*.{ts,tsx,mjs,css}', '/shared/render/**/*.{ts,tsx,mjs,css}',
   '/src/cards/**/*.{ts,tsx,mjs,css}', '/src/parts/**/*.{ts,tsx,mjs,css}',
   '/src/render/**/*.{ts,tsx,mjs,css}', '/src/kernel/**/*.{ts,tsx,mjs,css}',
   '!/src/**/*.test.{ts,tsx,mjs,js}',
