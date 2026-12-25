@@ -16,10 +16,30 @@
  * the SKILL gate, and write identity are all checked on the editor side.
  */
 import * as readline from 'node:readline';
-import { tools } from './mcp-tools.mjs';
+import { resolveMcpProfile, selectToolsForProfile, tools } from './mcp-tools.mjs';
 import { injectCardParams, injectPartParams } from './card-params-schema.mjs';
 import { GUIDE_TOOL, SKILL_INSTRUCTIONS, desktopSessionKey, discoverEditor, newProcessSession, skillGuide, threadOf, vendorOf } from './agent/desktop-mcp.mjs';
 import { tr } from './i18n.mjs';
+
+function cliArgValue(argv, name) {
+  const i = argv.indexOf(name);
+  if (i >= 0 && i + 1 < argv.length) return argv[i + 1];
+  const eq = argv.find((a) => a.startsWith(`${name}=`));
+  return eq ? eq.slice(name.length + 1) : null;
+}
+
+/** Active MCP tool exposure profile (`--profile <spec>` or `PROMPTCUT_MCP_PROFILE`, default `'full'`) */
+let activeProfile = cliArgValue(process.argv.slice(2), '--profile') || process.env.PROMPTCUT_MCP_PROFILE || 'full';
+try {
+  resolveMcpProfile(activeProfile, { strict: true });
+} catch {
+  activeProfile = 'full';
+}
+
+function exposedToolNames(profileSpec) {
+  const selected = selectToolsForProfile(profileSpec, tools).map((t) => t.name);
+  return CLI_CALLER ? selected : [GUIDE_TOOL.name, ...selected];
+}
 
 /** Whether this process was launched by an AI panel CLI tool (otherwise a desktop app session) */
 const CLI_CALLER = process.env.PROMPTCUT_CALLER === 'cli' || !!process.env.PROMPTCUT_AGENT;
@@ -173,6 +193,10 @@ function sendResponse(id, result) {
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, result }) + '\n');
 }
 
+function sendNotification(method, params) {
+  process.stdout.write(JSON.stringify({ jsonrpc: "2.0", method, ...(params ? { params } : {}) }) + '\n');
+}
+
 function sendError(id, code, message) {
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id, error: { code, message } }) + '\n');
 }
@@ -198,7 +222,7 @@ async function handleMessage(line) {
     client = vendorOf(req.params?.clientInfo);
     sendResponse(req.id, {
       protocolVersion: clientProtocolVersion,
-      capabilities: { tools: {} },
+      capabilities: { tools: { listChanged: true } },
       serverInfo: { name: "promptcut", version: "0.2.0" },
       ...(CLI_CALLER ? {} : { instructions: SKILL_INSTRUCTIONS }),
     });
@@ -211,7 +235,7 @@ async function handleMessage(line) {
   }
 
   if (req.method === 'tools/list') {
-    let pubTools = tools.map(t => ({
+    let pubTools = selectToolsForProfile(activeProfile, tools).map(t => ({
       name: t.name,
       description: t.description,
       inputSchema: t.inputSchema
@@ -219,34 +243,41 @@ async function handleMessage(line) {
     // Desktop sessions get one additional local tool: full SKILL instructions (readable even if editor is not running)
     if (!CLI_CALLER) pubTools.unshift({ ...GUIDE_TOOL });
 
+    const needsCardSchema = pubTools.some((t) => t.name === 'add_clip' || t.name === 'update_clip');
+    const needsPartSchema = pubTools.some((t) => t.name === 'add_part' || t.name === 'set_part' || t.name === 'add_composite');
+
     // Fetch cards to dynamically update the schema for add_clip and update_clip
-    try {
-      // Needs full version here to generate anyOf schema for params based on controls;
-      // list_cards without arguments returns a summary (without controls).
-      const res = await callBridge('list_cards', { detail: 'full' }, undefined, undefined, undefined, { schemaOnly: true });
-      if (res.ok) {
-        const out = await res.json();
-        if (out.ok && out.result) {
-          // Shares the same construction with direct API (server/card-params-schema.mjs),
-          // to prevent the two paths from presenting different schemas to the model: this was how they diverged
-          // before: real fields were injected here, while direct API was always an empty free-form object shell.
-          injectCardParams(pubTools, out.result);
+    if (needsCardSchema) {
+      try {
+        // Needs full version here to generate anyOf schema for params based on controls;
+        // list_cards without arguments returns a summary (without controls).
+        const res = await callBridge('list_cards', { detail: 'full' }, undefined, undefined, undefined, { schemaOnly: true });
+        if (res.ok) {
+          const out = await res.json();
+          if (out.ok && out.result) {
+            // Shares the same construction with direct API (server/card-params-schema.mjs),
+            // to prevent the two paths from presenting different schemas to the model: this was how they diverged
+            // before: real fields were injected here, while direct API was always an empty free-form object shell.
+            injectCardParams(pubTools, out.result);
+          }
         }
+      } catch(e) {
+        // Ignore if bridge is not available, we just return the generic schema
       }
-    } catch(e) {
-      // Ignore if bridge is not available, we just return the generic schema
     }
 
     // Same for parts: params of add_part / set_part and parts of add_composite are replaced with real
     // schemas branching on partId
-    try {
-      const res = await callBridge('list_parts', { detail: 'full' }, undefined, undefined, undefined, { schemaOnly: true });
-      if (res.ok) {
-        const out = await res.json();
-        if (out.ok && out.result) injectPartParams(pubTools, out.result);
+    if (needsPartSchema) {
+      try {
+        const res = await callBridge('list_parts', { detail: 'full' }, undefined, undefined, undefined, { schemaOnly: true });
+        if (res.ok) {
+          const out = await res.json();
+          if (out.ok && out.result) injectPartParams(pubTools, out.result);
+        }
+      } catch (e) {
+        // Falls back to a free-form object if unavailable
       }
-    } catch (e) {
-      // Falls back to a free-form object if unavailable
     }
 
     sendResponse(req.id, { tools: pubTools });
@@ -258,7 +289,45 @@ async function handleMessage(line) {
     const args = req.params.arguments || {};
 
     if (!CLI_CALLER && tool === GUIDE_TOOL.name) {
-      sendResponse(req.id, { content: [{ type: "text", text: skillGuide({ vendorLabel: client.label }) }] });
+      if (typeof args.activateProfile === 'string' && args.activateProfile.trim()) {
+        let nextSpec = args.activateProfile.trim();
+        try {
+          resolveMcpProfile(nextSpec, { strict: true });
+        } catch (e) {
+          sendResponse(req.id, {
+            content: [{ type: "text", text: e.message }],
+            isError: true,
+          });
+          return;
+        }
+        const beforeNames = exposedToolNames(activeProfile);
+        activeProfile = nextSpec;
+        const afterNames = exposedToolNames(activeProfile);
+        const changed = beforeNames.length !== afterNames.length || beforeNames.some((n, i) => n !== afterNames[i]);
+        if (changed) sendNotification('notifications/tools/list_changed');
+        sendResponse(req.id, {
+          content: [{
+            type: "text",
+            text: skillGuide({
+              vendorLabel: client.label,
+              section: args.section,
+              activeProfile,
+              activeToolCount: afterNames.length,
+            }),
+          }],
+        });
+        return;
+      }
+      sendResponse(req.id, {
+        content: [{
+          type: "text",
+          text: skillGuide({
+            vendorLabel: client.label,
+            section: args.section,
+            ...(activeProfile !== 'full' ? { activeProfile, activeToolCount: exposedToolNames(activeProfile).length } : {}),
+          }),
+        }],
+      });
       return;
     }
 

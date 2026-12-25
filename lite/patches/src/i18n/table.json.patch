@@ -1,5 +1,5 @@
 diff --git a/src/i18n/table.json b/src/i18n/table.json
-index 5ddbeb392f20580b18809c97d6da492571e0886b..2f70e2c1945cd3e86b3071bfd386c29017e90a10 100644
+index d35d56474ff9572674f2f383a30b572c27b39d1d..0c4c11413fc3941e17bedc7b8b463301548d441e 100644
 --- a/src/i18n/table.json
 +++ b/src/i18n/table.json
 @@ -7539,6 +7539,10 @@

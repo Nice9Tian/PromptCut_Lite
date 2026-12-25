@@ -562,7 +562,11 @@ export function createAgentExecutor({
     if (rest.view !== undefined && rest.view !== null && rest.view !== 'camera' && rest.view !== 'space') {
       throw new Error(`view must be "camera" or "space", received ${JSON.stringify(rest.view)}`);
     }
+    if (rest.quality !== undefined && rest.quality !== null && rest.quality !== 'preview' && rest.quality !== 'full') {
+      throw new Error(`quality must be "preview" or "full", received ${JSON.stringify(rest.quality)}`);
+    }
     const view = rest.view === 'space' ? 'space' : rest.view === 'camera' ? 'camera' : undefined;
+    const quality = rest.quality === 'full' ? 'full' : rest.quality === 'preview' ? 'preview' : undefined;
     // cutId (user decision, 2026-10-21): viewing inactive cuts does not require switching.
     // Render receives project view with "that cut treated as active"; view is only used for this image
     // output, does not write replica, does not commit, does not change activeCutId; render side sees
@@ -570,13 +574,15 @@ export function createAgentExecutor({
     const look = seeFramesView(snap.project, cutId);
     const times = Array.isArray(rest.times) ? rest.times.filter((x) => typeof x === 'number').slice(0, 10) : [];
     const body = times.length
-      ? { project: look.project, times, clipId: rest.clipId, ...(view ? { view } : {}) }
-      : { project: look.project, t: typeof rest.t === 'number' ? rest.t : (rest.clipId ? undefined : (look.active ? playhead() : look.parkedT)), clipId: rest.clipId, ...(view ? { view } : {}) };
+      ? { project: look.project, times, clipId: rest.clipId, ...(view ? { view } : {}), ...(quality ? { quality } : {}) }
+      : { project: look.project, t: typeof rest.t === 'number' ? rest.t : (rest.clipId ? undefined : (look.active ? playhead() : look.parkedT)), clipId: rest.clipId, ...(view ? { view } : {}), ...(quality ? { quality } : {}) };
     // cutLook: image output must render using this view (account mode therefore does not hand off
     // to member devices: member page renders against its own project, cannot view other cuts)
     const data = await prerenderPost('/api/vision/snapshot', body, { timeoutMs: toolDef?.timeoutMs || 180_000, ...(look.active ? {} : { cutLook: true }) });
     if (!data?.ok) throw new Error(data?.error || 'Failed to render the frame');
-    let result = times.length ? { ok: true, frames: data.frames, note: data.note, ...(data.view ? { view: data.view } : {}), __images: data.__images } : data;
+    let result = times.length
+      ? { ok: true, frames: data.frames, note: data.note, ...(data.view ? { view: data.view } : {}), ...(data.quality ? { quality: data.quality } : {}), __images: data.__images }
+      : data;
     result = { ...result, cut: look.cut };
     const images = [];
     if (data.__image?.base64) images.push({ mime: data.__image.mime, base64: data.__image.base64, label: typeof data.t === 'number' ? `t=${data.t}s` : '' });

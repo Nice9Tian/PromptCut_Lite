@@ -1,8 +1,8 @@
 diff --git a/docs/semantics/product-purpose.md b/docs/semantics/product-purpose.md
-index 5cb9daf14a1cf46590cb0650e9319c601b6009e3..80872e2d56d78ab300b3c2f98ced1d669cfb6475 100644
+index 935384c7c6bd4a3104d0f9141027879bfe392534..07486d31e96cc1bcfad848e355faf4729fe0f921 100644
 --- a/docs/semantics/product-purpose.md
 +++ b/docs/semantics/product-purpose.md
-@@ -15,7 +15,6 @@ PromptCut 是一个 AI 视频剪辑工作台。它让用户能够用自然语言
+@@ -20,7 +20,6 @@ PromptCut 是一个面向程序化动效卡片与时间轴编排的 AI 视频剪
  1. 对 Agent 不友好：Agent 难以操作现有软件完成剪辑。
  2. 专业软件门槛高：操作复杂，计算负担重。
  3. 轻量软件自由度低。
@@ -10,7 +10,7 @@ index 5cb9daf14a1cf46590cb0650e9319c601b6009e3..80872e2d56d78ab300b3c2f98ced1d66
  
  ## 核心目的
  
-@@ -25,14 +24,10 @@ PromptCut 是一个 AI 视频剪辑工作台。它让用户能够用自然语言
+@@ -30,14 +29,10 @@ PromptCut 是一个面向程序化动效卡片与时间轴编排的 AI 视频剪
  
  以人指挥 Agent 为主要工作方式。同时保留用户手动操作的能力，包括直接剪辑和调整参数，供用户在需要时介入或修正。两种方式可以并行，共同构成人与 Agent 协作剪辑。
  

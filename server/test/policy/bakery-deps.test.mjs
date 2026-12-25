@@ -31,14 +31,9 @@ const BAKERY = path.join(SERVER, 'bakery');
  *     unlinks (unlinking incorrectly deletes user media, so it must stay in the baseline);
  *   - `probe-coord-mail.test.mjs` tests HTTP mailbox between two Agents in
  *     `scripts/probes/probe-coord.mjs` (authentication and long polling);
- *   - `m8-kit.test.mjs` tests criteria, KV conventions, and proxy control commands for M8 probe
- *     shared utilities in `scripts/probes/m8/` (M8 acceptance criteria rely on them, must stay in
- *     the baseline).
  *   - `m7-judge.test.mjs` tests criteria for M7 acceptance probes D1-D2-D12 in
  *     `scripts/probes/m7-judge.mjs` (grouped by emitted key, mid-flight takeover is informational
  *     only).
- *   - `m8-scale.test.mjs` tests task table, node ledger, and K1 / K2 / I1 / I2 criteria in
- *     `cloud/scripts/probes/m8-scale-probe.mjs` (M8 scale retest criteria rely on them).
  *   - `m8-no-lan.test.mjs` tests netstat parsing and counting in `scripts/probes/m8/no-lan.mjs` (M8
  *     "remote connection" requirement of "no LAN connection throughout" relies on it).
  *   - `no-user-dirs.test.mjs` tests media mirroring in `scripts/lib/user-dirs.mjs` and
@@ -53,16 +48,8 @@ const BAKERY = path.join(SERVER, 'bakery');
  *     overwrite shared %TEMP%\promptcut\port.json, must stay in the baseline);
  *   - `asset-lan-discover.test.mjs` tests `scripts/probes/asset-lan-discover.mjs` (`asset-lan-probe`
  *     finds asset service address for local projects via LAN discovery);
- *   - `m8-judges.test.mjs` tests evaluation logic for `cloud-untouched` and `real:tasks` in
- *     `cloud/scripts/probes/m8/lib.mjs`.
  *   - `maint-3-claim-gate-judge.test.mjs` tests `scripts/probes/claim-gate-judge.mjs` (claim gate
  *     end-to-end probe criteria: multiple claims, Agent tasks not queued behind prerender).
- *   - `reopen-installed-lib.test.mjs` tests `cloud/scripts/probes/reopen-installed-lib.mjs`
- *     (evaluation of whether a launch counts in real install acceptance probe, checking installed
- *     builds against manifests);
- *   - `reopen-installed-state.test.mjs` tests `cloud/scripts/probes/reopen-installed-state.mjs`
- *     (backup, diff, and restore of install state) and `cloud/scripts/probes/reopen-sealed.mjs`
- *     (passphrase handoff between probes transferring only public keys and ciphertext).
  *   - `test-suite-policy.test.mjs` tests abnormal test process rerun evaluation in
  *     `scripts/test-suite-policy.mjs` and `scripts/test-event-reporter.mjs`.
  *   - `probe-timings.test.mjs` tests `scripts/probes/probe-timings.mjs` (shared duration logging
@@ -112,14 +99,13 @@ test('server/** does not import modules under scripts/', () => {
 });
 
 test('The server files on the list that are allowed to import scripts/ still exist', () => {
-  // Community edition (public repo) does not include closed-source cloud/, nor internal release
-  // acceptance checks (scripts/acceptance/ and the four unit tests testing it, see section 3 of
+  // Community edition (public repo) does not include internal release acceptance checks
+  // (scripts/acceptance/ and the four unit tests testing it, see section 3 of
   // docs/plan/community-boundary.md); those items are naturally absent there, not considered stale
   const INTERNAL_ACCEPTANCE = new Set(['server/test/four-stage-acceptance.test.mjs', 'server/test/four-stage-acceptance-v18.test.mjs', 'server/test/probe-timings.test.mjs', 'server/test/wait-writes-quiet.test.mjs']);
-  const hasCloud = fs.existsSync(path.join(ROOT, 'cloud'));
   const hasAcceptance = fs.existsSync(path.join(ROOT, 'scripts', 'acceptance'));
   for (const name of ALLOWED_SCRIPT_IMPORTERS) {
-    if ((!hasCloud && name.startsWith('cloud/')) || (!hasAcceptance && INTERNAL_ACCEPTANCE.has(name))) continue;
+    if (!hasAcceptance && INTERNAL_ACCEPTANCE.has(name)) continue;
     assert.ok(fs.existsSync(path.join(ROOT, name)), `${name} no longer exists, please remove it from the list`);
   }
 });

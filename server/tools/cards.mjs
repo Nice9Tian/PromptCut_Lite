@@ -13,8 +13,17 @@ export const cardsTools = [
   },
   {
     name: "card_authoring_guide",
-    description: "Get the full text of the card-building rules (two styles, remotion-style / motion-style, and the rules of each, the CardDef contract, control types, hard constraints, available dependencies, complete examples). New cards are written only in these two styles, declared with the required frameMode: \"direct\" is remotion style, \"stateful\" is motion style, with no preference for either. **You must call it first** before using create_card to create a new card; do not write from memory.",
-    inputSchema: { type: "object", properties: {} },
+    description: "Get the card-building rules (two styles, remotion-style / motion-style, and the rules of each, the CardDef contract, control types, hard constraints, available dependencies, complete examples). New cards are written only in these two styles, declared with the required frameMode: \"direct\" is remotion style, \"stateful\" is motion style, with no preference for either. Pass optional `section` (e.g. \"summary\", \"remotion\", \"motion\", \"carddef\", \"effects\", \"workflow\") to load a compact slice instead of the full guide. **You must call it first** before using create_card to create a new card; do not write from memory.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        section: {
+          type: "string",
+          enum: ["summary", "remotion", "motion", "carddef", "effects", "parts", "controls", "constraints", "workflow", "captions", "audio", "catalog", "full"],
+          description: "Optional guide section to load on demand. Omit or pass \"full\" for the complete guide + catalog; pass \"summary\" for overview + section byte index."
+        }
+      }
+    },
     side: "agent"
   },
   {

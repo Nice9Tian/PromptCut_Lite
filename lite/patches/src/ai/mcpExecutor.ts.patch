@@ -1,5 +1,5 @@
 diff --git a/src/ai/mcpExecutor.ts b/src/ai/mcpExecutor.ts
-index 666af0953c86bfbc8d588b16c645625bb81d4829..d312fe64f5c19a89f9a7b6089629bc403362ee5e 100644
+index 2095cd8a5db2e2cb670195b51efe08ecc40fadc3..8a5fdacc19e27acb21bb17f73ebadf164e1c7265 100644
 --- a/src/ai/mcpExecutor.ts
 +++ b/src/ai/mcpExecutor.ts
 @@ -12,7 +12,7 @@ import { getState } from "../store/project";

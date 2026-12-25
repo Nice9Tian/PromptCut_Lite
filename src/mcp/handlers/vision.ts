@@ -24,7 +24,11 @@ export const visionHandlers = {
     if (args?.view !== undefined && args?.view !== null && args.view !== "camera" && args.view !== "space") {
       throw new Error(`view must be "camera" or "space", received ${JSON.stringify(args.view)}`);
     }
+    if (args?.quality !== undefined && args?.quality !== null && args.quality !== "preview" && args.quality !== "full") {
+      throw new Error(`quality must be "preview" or "full", received ${JSON.stringify(args.quality)}`);
+    }
     const view = args?.view === "space" ? "space" : args?.view === "camera" ? "camera" : undefined;
+    const quality = args?.quality === "full" ? "full" : args?.quality === "preview" ? "preview" : undefined;
     const look = cutLookView(state.project, args?.cutId);
     const project = look.project;
     const playheadT = look.active ? state.t : (look.parkedT ?? 0);
@@ -43,6 +47,7 @@ export const visionHandlers = {
           t: t ?? (args?.clipId ? undefined : playheadT),
           clipId: args?.clipId,
           ...(view ? { view } : {}),
+          ...(quality ? { quality } : {}),
         }),
         signal: AbortSignal.timeout(180000),
       });
@@ -64,12 +69,12 @@ export const visionHandlers = {
       const res = await fetch(await prerenderUrl("/api/vision/snapshot"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ project, times, clipId: args?.clipId, ...(view ? { view } : {}) }),
+        body: JSON.stringify({ project, times, clipId: args?.clipId, ...(view ? { view } : {}), ...(quality ? { quality } : {}) }),
         signal: AbortSignal.timeout(180000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || `Failed to render frame (HTTP ${res.status})`);
-      return { ok: true, frames: data.frames, note: data.note, ...(data.view ? { view: data.view } : {}), __images: data.__images, cut: look.cut };
+      return { ok: true, frames: data.frames, note: data.note, ...(data.view ? { view: data.view } : {}), ...(data.quality ? { quality: data.quality } : {}), __images: data.__images, cut: look.cut };
     }
     return snap(typeof args?.t === "number" ? args.t : undefined);
   },
@@ -151,6 +156,10 @@ export const visionHandlers = {
     }
     const { scenes: all, fallback } = scenesOf(shots, media.duration ?? 0);
     if (!all.length) throw new Error(`${media.name} has no picture to view (duration is 0?)`);
+    if (args?.quality !== undefined && args?.quality !== null && args.quality !== "preview" && args.quality !== "full") {
+      throw new Error(`quality must be "preview" or "full", received ${JSON.stringify(args.quality)}`);
+    }
+    const quality = args?.quality === "full" ? "full" : args?.quality === "preview" ? "preview" : undefined;
     const plan = planSequences(all, args);
     // Request sheets one by one, at most 3 in parallel: each is an ffmpeg invocation, opening all at
     // once would crush the machine
@@ -165,7 +174,7 @@ export const visionHandlers = {
           const r = await fetch(await prerenderUrl("/api/vision/sheet"), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ media: { id: media.id, name: media.name, kind: media.kind, url: media.url, path: media.path }, start: sc.start, end: sc.end, grid: plan.grid }),
+            body: JSON.stringify({ media: { id: media.id, name: media.name, kind: media.kind, url: media.url, path: media.path }, start: sc.start, end: sc.end, grid: plan.grid, ...(quality ? { quality } : {}) }),
           });
           const d = await r.json().catch(() => ({}));
           if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
@@ -252,9 +261,15 @@ export const visionHandlers = {
     if (!res.ok || !data.ok) throw new Error(data.error || `Cannot read the DOM tree (HTTP ${res.status})`);
     return data;
   },
-  cardAuthoringGuide: async () => {
-    const res = await fetch(apiUrl("/api/cards/guide"));
-    if (!res.ok) throw new Error(`Cannot get the card authoring guide (HTTP ${res.status})`);
+  cardAuthoringGuide: async (args?: { section?: string }) => {
+    const qs = typeof args?.section === "string" && args.section.trim()
+      ? `?section=${encodeURIComponent(args.section.trim())}`
+      : "";
+    const res = await fetch(apiUrl(`/api/cards/guide${qs}`));
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      throw new Error(data?.error || `Cannot get the card authoring guide (HTTP ${res.status})`);
+    }
     return { guide: await res.text() };
   },
 } satisfies Partial<EditorApi>;

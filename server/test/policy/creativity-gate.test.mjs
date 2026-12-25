@@ -38,7 +38,7 @@ import { loadSsrHost } from '../../agent/ssr-host.mjs';
 import { checkCreativity, requiredCreativity, TOOL_CREATIVITY } from '../../agent/creativity-gate.mjs';
 import { createAgentSessions } from '../../agent/agent-sessions.mjs';
 import { undeclaredArgs, undeclaredArgsError } from '../../agent/strict-args.mjs';
-import { projectCreativity, effectiveCreativity, normalizeCreativity, creativityAllows, CREATIVITY_LEVELS } from '../../../src/kernel/creativity.mjs';
+import { projectCreativity, effectiveCreativity, normalizeCreativity, creativityAllows, creativityRank, CREATIVITY_LEVELS } from '../../../src/kernel/creativity.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const toolDef = (name) => tools.find((t) => t.name === name);
@@ -195,8 +195,12 @@ test('CR-6 three tiers × lookup table', () => {
     assert.equal(checkCreativity(tool, args, 'medium', ctx).ok, medium, `${tool} ${JSON.stringify(args)} @medium`);
     assert.equal(checkCreativity(tool, args, 'high', ctx).ok, high, `${tool} ${JSON.stringify(args)} @high`);
   }
-  // High tier allows all: every tool on the manifest
-  for (const t of tools) assert.equal(checkCreativity(t.name, {}, 'high', ctx).ok, true, `${t.name} @high`);
+  // Max tier allows every tool on the manifest; high allows every tool with {} except set_camera3d (xhigh)
+  for (const t of tools) {
+    assert.equal(checkCreativity(t.name, {}, 'max', ctx).ok, true, `${t.name} @max`);
+    const expectedHigh = t.name !== 'set_camera3d';
+    assert.equal(checkCreativity(t.name, {}, 'high', ctx).ok, expectedHigh, `${t.name} @high`);
+  }
   // Tools in the table actually exist (comparison table will not silently break on rename)
   for (const name of Object.keys(TOOL_CREATIVITY)) assert.ok(toolDef(name), `${name} in the lookup table is not an existing tool`);
 });
@@ -278,9 +282,20 @@ test('CR-10 an old project missing the field is treated as "high"; an unrecogniz
   assert.equal(effectiveCreativity(null, undefined), 'high');
   assert.equal(effectiveCreativity('low', undefined), 'low');
   assert.equal(normalizeCreativity('HIGH'), null);
-  assert.deepEqual([...CREATIVITY_LEVELS], ['low', 'medium', 'high']);
+  assert.deepEqual([...CREATIVITY_LEVELS], ['low', 'medium', 'high', 'xhigh', 'max']);
+  assert.equal(creativityRank('low'), 0);
+  assert.equal(creativityRank('medium'), 1);
+  assert.equal(creativityRank('high'), 2);
+  assert.equal(creativityRank('xhigh'), 3);
+  assert.equal(creativityRank('max'), 4);
+  assert.equal(creativityRank('bogus'), 2, 'Unrecognized level must resolve to default high (rank 2), not max');
+  assert.equal(creativityRank(undefined), 2);
   assert.equal(creativityAllows('medium', 'low'), true);
   assert.equal(creativityAllows('medium', 'high'), false);
+  assert.equal(creativityAllows('high', 'xhigh'), false);
+  assert.equal(creativityAllows('xhigh', 'high'), true);
+  assert.equal(creativityAllows('xhigh', 'max'), false);
+  assert.equal(creativityAllows('max', 'max'), true);
   // Legacy project + chat without override: create_card allowed (factory default "high")
   const s = createAgentSessions();
   s.register('c', { type: 'cli' });
@@ -305,4 +320,69 @@ test('CR-11 measure_audio_js is allowed only at "high"; the low and medium tiers
   assert.equal(checkCreativity('measure_audio_js', args, 'high').ok, true);
   for (const level of CREATIVITY_LEVELS) assert.equal(checkCreativity('measure_audio', { clipId: 'c1' }, level).ok, true, `measure_audio @${level}`);
   assert.equal(toolDef('measure_audio_js')?.side, 'agent');
+});
+
+/* ------------------------------------------------------------------ CR-12 Upper tiers (xhigh / max) */
+
+test('CR-12 upper creativity tiers gate 3D/Three.js at xhigh and custom shaders / multi-step pixel maps at max', () => {
+  const ctx = exists(['my-card']);
+  const threeSrc = "import * as THREE from 'three';\nexport default { id: 'cube', frameMode: 'direct' };";
+  const r3fSrc = "import { Canvas } from '@react-three/fiber';\nexport default { id: 'r3f' };";
+  const shaderSrc = "const mat = new ShaderMaterial({ fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); }' });";
+  const webglSrc = "const gl = canvas.getContext('webgl2'); gl.createShader(gl.FRAGMENT_SHADER);";
+  const effectKindSrc = "export default { id: 'fx', kind: 'effect', frameMode: 'direct' };";
+
+  /** [tool, args, low, medium, high, xhigh, max] */
+  const matrix = [
+    // 2D vs 3D cuts
+    ['add_cut', { name: '2D Cut', kind: '2d' }, true, true, true, true, true],
+    ['add_cut', { name: '3D Cut', kind: '3d' }, false, false, false, true, true],
+    ['set_cut_kind', { cutId: 'cut-1', kind: '2d' }, true, true, true, true, true],
+    ['set_cut_kind', { cutId: 'cut-1', kind: '3d' }, false, false, false, true, true],
+    // 3D camera settings
+    ['set_camera3d', { enabled: true, fovDeg: 45 }, false, false, false, true, true],
+    // 2D vs 3D camera choreography
+    ['add_camera', { start: 0, end: 4, params: { x: 100, y: 0, zoom: 1.2, rotate: 5 } }, true, true, true, true, true],
+    ['add_camera', { start: 0, end: 4, z: 1200 }, false, false, false, true, true],
+    ['add_camera', { start: 0, end: 4, params: { ry: '15 * p', fovDeg: 50 } }, false, false, false, true, true],
+    ['update_camera', { cameraId: 'cam-1', x: 50, zoom: 1.1 }, true, true, true, true, true],
+    ['update_camera', { cameraId: 'cam-1', rx: -10 }, false, false, false, true, true],
+    ['update_camera', { cameraId: 'cam-1', params: { rz: 8 } }, false, false, false, true, true],
+    // 2D vs 3D spatial boards
+    ['set_position', { clipId: 'c1', x: 960, y: 540, scale: 0.8, rotate: 10 }, true, true, true, true, true],
+    ['set_position', { clipId: 'c1', rotateY: 25 }, false, false, false, true, true],
+    ['set_position', { clipId: 'c1', translateZ: -300 }, false, false, false, true, true],
+    ['set_position', { clipId: 'c1', frameExpr: { rotateX: '10 * p' } }, false, false, false, true, true],
+    // Standard vs Three.js vs custom shader cards
+    ['create_card', { id: 'new-2d', source: 'export default { frameMode: "direct" };' }, false, false, true, true, true],
+    ['create_card', { id: 'new-3d', source: threeSrc }, false, false, false, true, true],
+    ['create_card', { id: 'my-card', source: r3fSrc, overwrite: true }, false, false, false, true, true],
+    ['create_card', { id: 'new-shader', source: shaderSrc }, false, false, false, false, true],
+    ['create_card', { id: 'my-card', source: webglSrc, overwrite: true }, false, false, false, false, true],
+    ['create_card', { id: 'new-fx', source: effectKindSrc }, false, false, false, false, true],
+    ['edit_card', { cardId: 'my-card', find: 'a', replace: 'const x = 1;' }, false, true, true, true, true],
+    ['edit_card', { cardId: 'my-card', find: 'a', replace: 'const v = new THREE.Vector3();' }, false, false, false, true, true],
+    ['edit_card', { cardId: 'my-card', find: 'a', replace: 'gl.shaderSource(s, src);' }, false, false, false, false, true],
+    // Single-step vs multi-step pixel maps
+    ['create_pixel_map', { name: 'single', where: 'g-r', steps: [{ where: 'g-r' }] }, false, false, true, true, true],
+    ['create_pixel_map', { name: 'multi', where: 'g-r', steps: [{ where: 'g-r' }, { where: 'b-r' }] }, false, false, false, false, true],
+    ['update_pixel_map', { pixelMapId: 'pm1', where: 'g-r', steps: [{ where: 'g-r' }] }, false, true, true, true, true],
+    ['update_pixel_map', { pixelMapId: 'pm1', steps: [{ where: 'g-r' }, { where: 'luma' }] }, false, false, false, false, true],
+  ];
+
+  for (const [tool, args, low, medium, high, xhigh, max] of matrix) {
+    assert.equal(checkCreativity(tool, args, 'low', ctx).ok, low, `${tool} ${JSON.stringify(args)} @low`);
+    assert.equal(checkCreativity(tool, args, 'medium', ctx).ok, medium, `${tool} ${JSON.stringify(args)} @medium`);
+    assert.equal(checkCreativity(tool, args, 'high', ctx).ok, high, `${tool} ${JSON.stringify(args)} @high`);
+    assert.equal(checkCreativity(tool, args, 'xhigh', ctx).ok, xhigh, `${tool} ${JSON.stringify(args)} @xhigh`);
+    assert.equal(checkCreativity(tool, args, 'max', ctx).ok, max, `${tool} ${JSON.stringify(args)} @max`);
+  }
+
+  const xhighErr = checkCreativity('set_camera3d', { fovDeg: 50 }, 'high');
+  assert.equal(xhighErr.ok, false);
+  assert.match(xhighErr.error, /requires "Extra high"/);
+  const maxErr = checkCreativity('create_card', { id: 'fx', source: shaderSrc }, 'xhigh');
+  assert.equal(maxErr.ok, false);
+  assert.match(maxErr.error, /currently at "Extra high"/);
+  assert.match(maxErr.error, /requires "Max"/);
 });

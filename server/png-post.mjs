@@ -21,6 +21,8 @@ import { composeFrame } from "./vision-compose.mjs";
 
 /** Long-edge ceiling for downscaling: enough for model to see clearly; larger only wastes context */
 export const MAX_EDGE = 768;
+/** Fast low-resolution preview tier long-edge ceiling (`#79` Phase 3) */
+export const PREVIEW_MAX_EDGE = 384;
 /** Transparent areas drawn as checkerboard so model can distinguish "transparent" from "black" */
 const CHECKER_A = [0x6b, 0x70, 0x7b];
 const CHECKER_B = [0x8b, 0x91, 0x9c];
@@ -127,7 +129,7 @@ export async function postFrame(item) {
   }
   if (item.bg) flatten(img, item.bg);
   const ratio = item.stats ? transparentRatio(img) : undefined;
-  const fin = item.shrink ? shrink(img) : { png: img, width: img.width, height: img.height };
+  const fin = item.shrink ? shrink(img, item.maxEdge || MAX_EDGE) : { png: img, width: img.width, height: img.height };
   await fs.writeFile(item.out, PNG.sync.write(fin.png));
   return { width: fin.width, height: fin.height, ...(ratio === undefined ? {} : { transparentRatio: ratio }) };
 }

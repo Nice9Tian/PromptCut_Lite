@@ -1,8 +1,8 @@
 diff --git a/server/vite-plugin-cards.ts b/server/vite-plugin-cards.ts
-index cf34833a400c2aea590dd6c3812dbd6cca0fd0e7..302fba491549584a5953c0a3fcd5d44237b951cd 100644
+index cd82b16b650b8c29db47a0ec022c2e058fd9dd0f..d637cab10726589c7626331cb909fc97be0d2428 100644
 --- a/server/vite-plugin-cards.ts
 +++ b/server/vite-plugin-cards.ts
-@@ -15,33 +15,9 @@ import {
+@@ -16,33 +16,9 @@ import {
    setCardHasher, setCardIdentifier, emitCardSourceChange,
  } from './card-overrides.mjs';
  import { createCardSync, isSyncablePath, sourceHash } from './card-sync.mjs';
@@ -37,7 +37,7 @@ index cf34833a400c2aea590dd6c3812dbd6cca0fd0e7..302fba491549584a5953c0a3fcd5d442
  import { tr } from './i18n.mjs';
  
  /* ────────────────────────────────────────────────────────────────────
-@@ -1513,8 +1489,6 @@ export function userOverlayModuleCode(root: string): string {
+@@ -1514,8 +1490,6 @@ export function userOverlayModuleCode(root: string): string {
   */
  function cardOverridesLoader(): Plugin {
    let projectRoot = process.cwd();
@@ -46,7 +46,7 @@ index cf34833a400c2aea590dd6c3812dbd6cca0fd0e7..302fba491549584a5953c0a3fcd5d442
    return {
      name: 'promptcut-card-overrides',
      enforce: 'pre',
-@@ -1533,29 +1507,11 @@ function cardOverridesLoader(): Plugin {
+@@ -1534,29 +1508,11 @@ function cardOverridesLoader(): Plugin {
        if (!o || !fs.existsSync(o)) return null;
        this.addWatchFile(o);
        const text = fs.readFileSync(o, 'utf8');
@@ -76,7 +76,7 @@ index cf34833a400c2aea590dd6c3812dbd6cca0fd0e7..302fba491549584a5953c0a3fcd5d442
        return text;
      },
      /*
-@@ -1563,11 +1519,10 @@ function cardOverridesLoader(): Plugin {
+@@ -1564,11 +1520,10 @@ function cardOverridesLoader(): Plugin {
       * barriers): for files under user card directory "declared as remotion-style and referencing the
       * framework", appends a call at the end of source code to freeze top-level objects when module loads
       * (runtime half lives in `src/kernel/remotionStyle/lock.ts`, call target is determined by
@@ -92,7 +92,7 @@ index cf34833a400c2aea590dd6c3812dbd6cca0fd0e7..302fba491549584a5953c0a3fcd5d442
       */
      transform(code, id) {
        if (/[?&](raw|url|inline|worker|sharedworker)\b/.test(id)) return null;
-@@ -1826,9 +1781,6 @@ export default function vitePluginCards(): Plugin[] {
+@@ -1827,9 +1782,6 @@ export default function vitePluginCards(): Plugin[] {
          notify: (e: object) => {
            try { server.ws.send({ type: 'custom', event: 'pc:card-sync', data: { type: 'notice', notice: e } }); } catch { /* If there is no page, skip it; still visible in the diagnostics endpoint */ }
          },
@@ -102,7 +102,7 @@ index cf34833a400c2aea590dd6c3812dbd6cca0fd0e7..302fba491549584a5953c0a3fcd5d442
          log: syncLog,
        }) : null;
        const localDocUrl = () => {
-@@ -1873,35 +1825,9 @@ export default function vitePluginCards(): Plugin[] {
+@@ -1874,35 +1826,9 @@ export default function vitePluginCards(): Plugin[] {
          req.on('end', () => {
            try {
              if (!cardSync) return sendJson(res, 200, { ok: true, enabled: false });

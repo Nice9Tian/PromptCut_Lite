@@ -215,7 +215,7 @@ test('QR-G1-6 routes are split by who asked: a GIF opened by the user goes throu
   // bake_card (model) without lane = defaults to Agent
   assert.match(routes, /bakeOne\(root, originOf\(server\), resolveMediaUrls\(project\)\.project, clipId, Number\(t\), size, bg, "square", 1, undefined, \{ signal \}\)/);
   const render = read('../../vision/render.ts');
-  assert.match(render, /service\.see_frames\(normalized, times, \{ signal: o\.signal, lane: o\.lane \?\? "agent" \}\)/);
+  assert.match(render, /service\.see_frames\(normalized, times, \{ signal: o\.signal, lane: o\.lane \?\? "agent", screenshotTimeoutMs: o\.screenshotTimeoutMs \}\)/);
   const bake = read('../../vision/bake.ts');
   assert.equal((bake.match(/lane: o\.lane \}/g) || []).length, 2, 'bakeOne / bakeClip both pass lane to renderOneFrame / renderFrames');
 });

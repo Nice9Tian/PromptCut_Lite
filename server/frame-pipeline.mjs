@@ -1329,7 +1329,7 @@ export class FramePipeline {
     session.timer.unref?.();
   }
   /** Shared public entry point. Independent requests in the same turn merge into one forward pass. */
-  async see_frames(project, times, { signal, lane = 'agent', onFrame } = {}) {
+  async see_frames(project, times, { signal, lane = 'agent', onFrame, screenshotTimeoutMs } = {}) {
     // `inter_face` is the explicit name used by the interactive client. Keep
     // `user` as a backwards-compatible alias; both must use the two hot pages.
     //
@@ -1363,7 +1363,7 @@ export class FramePipeline {
     const frames = [...new Set(times.map(t => Math.max(0, Math.min(max, Math.round(t * fps)))))];
     // Playback reservations already bound concurrency and supersede by epoch.
     // They must not cancel one another like interactive pointer requests do.
-    if (lane === 'playback') return this.readFrames(entry, frames.sort((a, b) => a - b), lane, signal, onFrame);
+    if (lane === 'playback') return this.readFrames(entry, frames.sort((a, b) => a - b), lane, signal, onFrame, undefined, screenshotTimeoutMs);
     return new Promise((resolve, reject) => {
       if (lane === 'user' && generation !== this.userGeneration) {
         reject(Object.assign(new Error('The interactive frame request expired; the stale request was skipped.'), { status: 499, cancelled: true, superseded: true }));
@@ -1376,7 +1376,7 @@ export class FramePipeline {
         this.queue = this.queue.filter(r => r.lane !== 'user');
         stale.forEach(r => r.reject(Object.assign(new Error('The interactive frame request was superseded by a newer request.'), { status: 499, cancelled: true, superseded: true })));
       }
-      this.queue.push({ entry, frames, signal: renderSignal, lane, generation, onFrame, resolve, reject });
+      this.queue.push({ entry, frames, signal: renderSignal, lane, generation, onFrame, screenshotTimeoutMs, resolve, reject });
       if (!this.timer) this.timer = setTimeout(() => {
         this.timer = null;
         const requests = this.queue.splice(0);
@@ -1422,10 +1422,12 @@ export class FramePipeline {
     for (const group of groups.values()) {
       const entry = group[0].entry;
       const frames = [...new Set(group.flatMap(r => r.frames))].sort((a, b) => a - b);
+      const timeouts = group.map(r => r.screenshotTimeoutMs).filter(v => typeof v === 'number' && v > 0);
+      const screenshotTimeoutMs = timeouts.length ? Math.min(...timeouts) : undefined;
       try {
         const result = await this.readFrames(entry, frames, lane, group.find(r => !r.signal?.aborted)?.signal, async (frame, value) => {
           for (const request of group) if (!request.signal?.aborted && request.frames.includes(frame)) await request.onFrame?.(frame, value);
-        }, lease);
+        }, lease, screenshotTimeoutMs);
         for (const request of group) {
           if (request.signal?.aborted || (lane === 'user' && request.generation !== this.userGeneration)) request.reject(Object.assign(new Error('The interactive frame request expired; the stale request was skipped.'), { status: 499, cancelled: true, superseded: true }));
           else request.resolve(new Map(request.frames.map(n => [n, result.get(n)])));
@@ -1433,7 +1435,7 @@ export class FramePipeline {
       } catch (e) { group.forEach(r => r.reject(e)); }
     }
   }
-  async readFrames(entry, frames, lane = 'agent', signal, onFrame, lease) {
+  async readFrames(entry, frames, lane = 'agent', signal, onFrame, lease, screenshotTimeoutMs) {
     // D5: when `interactive: false`, these two lanes reject immediately without entering `acquireUser`
     const refused = this.laneRefused(lane);
     if (refused) throw refused;
@@ -1445,7 +1447,7 @@ export class FramePipeline {
       const work = this.readFramesCore(entry, frames, lane, combined, session => { ownedSession = session; }, async (frame, value) => {
         if (lane === 'playback') arm(); // A healthy stream may run longer than ten seconds.
         await onFrame?.(frame, value);
-      });
+      }, undefined, screenshotTimeoutMs);
       let cancel;
       const cancelled = new Promise((_, reject) => {
         cancel = () => {
@@ -1468,11 +1470,11 @@ export class FramePipeline {
       try { return await Promise.race([work, timeout, cancelled]); }
       finally { clearTimeout(timer); signal?.removeEventListener('abort', cancel); work.catch(() => {}); }
     }
-    return this.readFramesCore(entry, frames, lane, signal, undefined, onFrame, lease);
+    return this.readFramesCore(entry, frames, lane, signal, undefined, onFrame, lease, screenshotTimeoutMs);
   }
   /** `lease`: see `flush`. When passed, use it to borrow bakery and do not release itself
    * (`runAgentTask` releases centrally) */
-  async readFramesCore(entry, frames, lane = 'agent', signal, onSession, onFrame, lease) {
+  async readFramesCore(entry, frames, lane = 'agent', signal, onSession, onFrame, lease, screenshotTimeoutMs) {
     const result = new Map();
     const htmlFrames = [];
     const missing = [];
@@ -1563,7 +1565,7 @@ export class FramePipeline {
           (entry.placeholders ||= new Map()).set(frame, absent.join('\n'));
         }
         await onFrame?.(frame, absent.length ? { ...value, source: 'preview', incomplete: true, missing: absent } : value);
-      }, transient, lane);
+      }, transient, lane, screenshotTimeoutMs);
       for (const frame of missing) {
         const buf = transient?.get(frame) || await entry.mov.get(frame);
         const absent = incompleteFor(frame);
@@ -1607,7 +1609,7 @@ export class FramePipeline {
     await bakery.loadProject(rendered, { deferCards: true });
     await bakery.page.setViewport({ width: project.width, height: project.height, deviceScaleFactor: 1 });
   }
-  async renderMovFrames(entry, frames, bakery, signal, onFrame, transient = null, lane = 'background') {
+  async renderMovFrames(entry, frames, bakery, signal, onFrame, transient = null, lane = 'background', screenshotTimeoutMs) {
     // Every write and every "already rendered" decision is checked against
     // what would produce the frame now (see renderSignature). An empty image
     // stays "waiting to render" until a second render agrees with it.
@@ -1635,6 +1637,7 @@ export class FramePipeline {
       out: entry.dir, targetFrames: missing, snapshotOnly: false, fullFrame: true,
       snapshotFrames: new Set(missing),
       writeFrames: false, signal,
+      ...(screenshotTimeoutMs ? { screenshotTimeoutMs } : {}),
       onFrame: async (frame, buf) => {
         if (requested.has(frame)) {
           if (transient) transient.set(frame, buf); else await this.writeMov(entry, frame, buf, signature(frame));
