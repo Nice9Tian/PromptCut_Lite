@@ -1,0 +1,19 @@
+diff --git a/server/vite-plugins/vite-plugin-frames.ts b/server/vite-plugins/vite-plugin-frames.ts
+index 1ecacafa7d264c7c6df806780117c3c00e5a20ca..fca9b2aea318e0899845fc5696a4c08d55e48322 100644
+--- a/server/vite-plugins/vite-plugin-frames.ts
++++ b/server/vite-plugins/vite-plugin-frames.ts
+@@ -1,5 +1,4 @@
+ import type { Plugin } from "vite";
+-import { buildExtensions } from "./vite-plugin-hosted-gate.ts";
+ import { registerFramesRoutes } from "../routes/frames.ts";
+ import { viteServerToRouteContext } from "./vite-context.ts";
+ 
+@@ -9,7 +8,7 @@ export function framesPlugin(): Plugin {
+   return {
+     name: "promptcut-frames",
+     configureServer(server) {
+-      registerFramesRoutes(viteServerToRouteContext(server, { buildExtensions }));
++      registerFramesRoutes(viteServerToRouteContext(server));
+     },
+   };
+ }
