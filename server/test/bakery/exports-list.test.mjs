@@ -207,18 +207,8 @@ test('cannot delete when in use: returns a clear error (a file opened exclusivel
 
 // ── Routes ──────────────────────────────────────────────────────────────
 
-const require_ = createRequire(import.meta.url);
-const ts = require_('typescript');
 async function loadPlugin() {
-  const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-exports-plugin-'));
-  const src = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-exports-list.ts'), 'utf8')
-    .split('from "../lib/render-pool-state.mjs"').join(`from "${pathToFileURL(path.join(ROOT, 'server', 'lib', 'render-pool-state.mjs')).href}"`)
-    .split('from "../pipelines/exports-list.mjs"').join(`from "${pathToFileURL(path.join(ROOT, 'server', 'pipelines', 'exports-list.mjs')).href}"`)
-    .split('from "../lib/i18n.mjs"').join(`from "${pathToFileURL(path.join(ROOT, 'server', 'lib', 'i18n.mjs')).href}"`);
-  const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
-  const file = path.join(OUT, 'plugin.mjs');
-  fs.writeFileSync(file, js);
-  return (await import(pathToFileURL(file).href)).exportsListPlugin;
+  return (await import('../../vite-plugins/vite-plugin-exports-list.ts')).exportsListPlugin;
 }
 
 function call(fn, method, url) {

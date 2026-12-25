@@ -17,9 +17,9 @@
  * assets referenced by clips have hashes, do not send a request and allow directly (legacy assets
  * without hashes can only be on this machine, do not intercept).
  */
-import { checkExportOriginals, missingOriginals, type ExportGateResult } from "../../shared/render/mediaOriginals";
-import { assetServiceOrigin } from "../lib/asset-client";
-import { withoutConfirmedMissing } from "../../shared/audio/missingMaterialRecord";
+import { checkExportOriginals, missingOriginals, type ExportGateResult } from "../../shared/render/mediaOriginals.ts";
+import { assetServiceOrigin } from "../lib/asset-client.ts";
+import { withoutConfirmedMissing } from "../../shared/audio/missingMaterialRecord.ts";
 
 export async function exportOriginalsGate(
   project: any,

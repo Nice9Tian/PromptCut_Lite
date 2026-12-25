@@ -1,5 +1,5 @@
 diff --git a/package.json b/package.json
-index f4eaf5c5eee954c6b5b63ec9461228f156d71c63..a3a38b077b7136d6164d59a045c1e7947e690d63 100644
+index e80b53a572a1427537282f3dd5ec644ca2cb5288..2c54cbc6c3fa18b98b7a8fd2f8b7efc4264e9d0b 100644
 --- a/package.json
 +++ b/package.json
 @@ -3,16 +3,8 @@
@@ -18,5 +18,5 @@ index f4eaf5c5eee954c6b5b63ec9461228f156d71c63..a3a38b077b7136d6164d59a045c1e794
 -    "dev:lan": "node scripts/dev-lan.mjs",
 +    "dev": "vite --port 5190 --strictPort --host 127.0.0.1",
      "test": "node scripts/test-suite.mjs",
-     "build": "tsc -b && vite build",
-     "preview": "vite preview --port 5195",
+     "build": "tsc -b && vite build && vite build --config vite.ssr.config.ts",
+     "start": "node server/prod-server.mjs",

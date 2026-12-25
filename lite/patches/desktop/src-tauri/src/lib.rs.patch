@@ -1,5 +1,5 @@
 diff --git a/desktop/src-tauri/src/lib.rs b/desktop/src-tauri/src/lib.rs
-index 1e99adcc4ae21087af99c8b3d698d7137d197b00..bb7c07db8626f8585c38fcb48d45225e36b63d23 100644
+index 07b27c609d68dd11b9cb907721d829abb1b48f07..bd0cfe5d589b1c3bcdb389893418883edc184931 100644
 --- a/desktop/src-tauri/src/lib.rs
 +++ b/desktop/src-tauri/src/lib.rs
 @@ -15,7 +15,6 @@ use tauri_plugin_opener::OpenerExt;
@@ -95,7 +95,7 @@ index 1e99adcc4ae21087af99c8b3d698d7137d197b00..bb7c07db8626f8585c38fcb48d45225e
 @@ -572,7 +535,7 @@ pub fn run() {
              let sidecar_cmd = sidecar_cmd
                  .args([
-                     "node_modules/vite/bin/vite.js",
+                     "server/prod-server.mjs",
 -                    "--port", &editor_port.to_string(),
 +                    "--port", "5210",
                      "--strictPort",

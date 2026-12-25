@@ -10,10 +10,10 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { frameService, renderProject } from "../pipelines/frame-service.mjs";
 import { postFrame } from "../lib/png-post.mjs";
-import { outRoot } from "./http";
-import { cardBitmapScratch, renderCardBitmaps } from "./card-bitmap";
-import { runExport } from "./worker-pool";
-import type { RenderJob2, Runner } from "./worker-pool";
+import { outRoot } from "./http.ts";
+import { cardBitmapScratch, renderCardBitmaps } from "./card-bitmap.ts";
+import { runExport } from "./worker-pool.ts";
+import type { RenderJob2, Runner } from "./worker-pool.ts";
 
 let counter = 0;
 

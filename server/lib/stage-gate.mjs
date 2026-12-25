@@ -56,6 +56,7 @@ export const STAGE_ALLOW = [
   // Stage page itself (pages and modules provided by the dev server; packaged desktop apps also run
   // this dev server)
   { methods: READ, exact: "/", who: "stage iframe", why: "Stage document `/?stage=1&id=…`; the hot-reload client liveness probe also hits this one" },
+  { methods: READ, prefix: "/assets/", who: "stage iframe", why: "Prebuilt JS, CSS, and font assets in dist/assets/ when running standalone production server" },
   { methods: READ, prefix: "/shared/", who: "stage iframe", why: "Pure shared data models, math helpers, and wire protocols imported by stage and kernel modules" },
   { methods: READ, prefix: "/src/", who: "stage iframe", why: "Source code of page scripts, styles, cards and parts (including user cards in the overlay layer, which are mapped under /src/cards/user/)" },
   { methods: READ, prefix: "/server/", who: "stage iframe", why: "Index of a few modules shared by both sides and the motion graphics asset catalog that page scripts reference (all code shipped with the package, no data)" },
@@ -67,12 +68,14 @@ export const STAGE_ALLOW = [
   { methods: READ, exact: "/@react-refresh", who: "stage iframe", why: "React hot-reload runtime" },
   { upgrade: true, methods: ["GET"], exact: "/", test: (_raw, headers) => /(^|,)\s*vite-(hmr|ping)\s*(,|$)/.test(String(headers["sec-websocket-protocol"] ?? "")),
     who: "stage iframe", why: "Hot-reload WebSocket (the stage follows after a card is edited); only the dev server's own subprotocol is accepted, other upgrades such as the document service are not allowed" },
+  { upgrade: true, methods: ["GET"], exact: "/__pc_ws", who: "stage iframe", why: "Standalone production server live card-sync WebSocket notification channel (read-only push notifications)" },
   // Assets
   { methods: READ, prefix: "/@media/", who: "<video>, <img>, audio media effect cards and media effect cards in the stage", why: "Asset bytes in the local content store (by hash or file name, fetched in segments); includes `/@media/<hash>/pcm`" },
   { methods: READ, exact: "/api/media/file", who: "<video> and <img> in the stage", why: "Legacy projects in the migration period fetch assets by path; the endpoint itself only serves files in the asset directory" },
   { methods: READ, prefix: "/catalog/", who: "Lottie cards, particle cards", why: "JSON registered in the motion graphics asset catalog (the endpoint only accepts registered names)" },
-  // Two read-only APIs
+  // Read-only APIs
   { methods: READ, exact: "/api/cards/scopes", who: "Card registry in the stage", why: "Ownership table of custom cards (which card belongs to which project), read-only; the POST that changes tiers is not allowed" },
+  { methods: READ, exact: "/api/cards/user-sources", who: "Card runtime in the stage", why: "Active user card TSX/TS/CSS source files for in-stage runtime compilation without Vite Dev Server, read-only" },
   { methods: READ, exact: "/api/prerender/info", who: "The layer in the stage that fetches generate snapshots and track streams", why: "Asks which port the prerender process is on, read-only (on the prerender process side, prerender-gate blocks every request except streams and snapshot bytes)" },
 ];
 

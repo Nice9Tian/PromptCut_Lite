@@ -14,22 +14,7 @@ import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 
-const require_ = createRequire(import.meta.url);
-const ts = require_('typescript');
-const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..');
-const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-api-guard-test-'));
-
-const guardUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'http-guard.mjs')).href;
-let src = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-api-guard.ts'), 'utf8')
-  .split('from "../lib/http-guard.mjs"').join(`from "${guardUrl}"`);
-// server/lib/i18n.mjs is not copied into the scratch folder: point the import back at the real file
-src = src.replace(/from (['"])(?:\.\.?\/)+(?:lib\/)?i18n\.mjs\1/g, (_m, q) => `from ${q}${pathToFileURL(path.join(ROOT, 'server', 'lib', 'i18n.mjs')).href}${q}`);
-const js = ts.transpileModule(src, {
-  compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
-}).outputText;
-const file = path.join(OUT, 'api-guard.mjs');
-fs.writeFileSync(file, js);
-const { apiGuardPlugin } = await import(pathToFileURL(file).href);
+const { apiGuardPlugin } = await import('../../vite-plugins/vite-plugin-api-guard.ts');
 
 /** Extract the middleware */
 function handlerOf() {

@@ -102,7 +102,7 @@ function mcpClient(env) {
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: my, method, params }) + '\n');
     const t0 = Date.now();
     const tick = () => {
-      const line = buf.split('\n').find((l) => l.includes(`"id":${my},`) || l.includes(`"id":${my}}`));
+      const line = buf.split('\n').slice(0, -1).find((l) => l.includes(`"id":${my},`) || l.includes(`"id":${my}}`));
       if (line) return resolve(JSON.parse(line));
       if (Date.now() - t0 > 10000) return reject(new Error(`No reply to ${method} within 10 seconds`));
       setTimeout(tick, 20);

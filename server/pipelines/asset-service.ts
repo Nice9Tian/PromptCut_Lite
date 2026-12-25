@@ -170,7 +170,6 @@
  * written in the file header of `server/asset-store/fs-store.mjs`, byte-for-byte consistent with
  * step 5.
  */
-import type { Connect } from "vite";
 import type { IncomingMessage, ServerResponse } from "http";
 import { Readable } from "stream";
 import path from "path";
@@ -918,7 +917,7 @@ export function assetServiceMiddleware(root: string, opts: AssetServiceOptions =
     reject(req, res, access.status, { ok: false, error: access.error });
     return null;
   };
-  const handler = async function assetService(req: Connect.IncomingMessage, res: ServerResponse, next: () => void) {
+  const handler = async function assetService(req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: () => void) {
     if (isAssetMergePath(req.url)) return answerMerge(req, res);
     if (!isAssetCorsPath(req.url)) return next();
     applyCors(req, res);

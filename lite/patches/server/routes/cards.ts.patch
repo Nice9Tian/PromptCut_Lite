@@ -1,0 +1,61 @@
+diff --git a/server/routes/cards.ts b/server/routes/cards.ts
+index afee77dca3c7856306bf68fdbfbedd1417281c06..0776d77bd102edb9ba09e570993e5be6d8a60ca6 100644
+--- a/server/routes/cards.ts
++++ b/server/routes/cards.ts
+@@ -16,7 +16,6 @@ import {
+   setCardHasher, setCardIdentifier, emitCardSourceChange,
+ } from '../lib/card-overrides.mjs';
+ import { createCardSync, isSyncablePath, sourceHash } from '../pipelines/card-sync.mjs';
+-import { accountCardProtocols, accountDocUrlAllowed, cardSyncConnect } from '../pipelines/account-card-link.mjs';
+ import { tr } from '../lib/i18n.mjs';
+ import type { DomNode } from '../pipelines/card-authoring.ts';
+ import {
+@@ -378,9 +377,6 @@ export function registerCardsRoutes(server: RouteServerContext): void {
+         notify: (e: object) => {
+           try { server.ws.send({ type: 'custom', event: 'pc:card-sync', data: { type: 'notice', notice: e } }); } catch { /* If there is no page, skip it; still visible in the diagnostics endpoint */ }
+         },
+-        // Connections for account cloud projects have a lifespan and must switch sessions upon ticket
+-        // expiration (`server/account-card-link.mjs`); other spaces are the same as default endpoints
+-        connect: cardSyncConnect(syncLog),
+         log: syncLog,
+       }) : null;
+       const localDocUrl = () => {
+@@ -425,35 +421,9 @@ export function registerCardsRoutes(server: RouteServerContext): void {
+         req.on('end', () => {
+           try {
+             if (!cardSync) return sendJson(res, 200, { ok: true, enabled: false });
+-            const input = JSON.parse(body || '{}');
+-            const mode = input?.mode === 'ticket' ? 'ticket' : input?.mode === 'account' ? 'account' : 'local';
+-            if (mode === 'local') {
+-              bindLocal();
+-              return sendJson(res, 200, { ok: true, enabled: true, ...cardSync.status(), notices: undefined });
+-            }
+-            const projectId = typeof input.projectId === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(input.projectId) ? input.projectId : null;
+-            if (!projectId) return sendJson(res, 400, { ok: false, error: 'projectId is invalid' });
+-            if (typeof input.url !== 'string' || !/^wss?:\/\//.test(input.url)) return sendJson(res, 400, { ok: false, error: 'When mode is ticket, provide the document service\'s ws(s):// address' });
+-            // Account project: can only connect to the account cloud document service (the ticket is a
+-            // credential for the member's own permissions and cannot be sent to an arbitrary address specified
+-            // by the bind request)
+-            if (mode === 'account' && !accountDocUrlAllowed(input.url)) return sendJson(res, 400, { ok: false, error: tr("Account projects can only connect to the account's cloud document service") });
+-            let first: string | null = typeof input.ticket === 'string' && input.ticket.length > 0 && input.ticket.length <= 2048 ? input.ticket : null;
+-            syncProjectId = projectId;
+-            cardSync.bind({
+-              projectId,
+-              url: input.url,
+-              local: false,
+-              keys: keysForCards(input.cardIds),
+-              protocols: mode === 'account'
+-                ? accountCardProtocols(() => requestPageTicket(projectId))
+-                : async () => {
+-                  const t = first ?? (await requestPageTicket(projectId)).ticket;
+-                  first = null;
+-                  return ['promptcut.v1', `promptcut.ticket.${t}`];
+-                },
+-            });
+-            sendJson(res, 200, { ok: true, enabled: true, ...cardSync.status(), notices: undefined });
++            JSON.parse(body || '{}');
++            bindLocal();
++            return sendJson(res, 200, { ok: true, enabled: true, ...cardSync.status(), notices: undefined });
+           } catch (e: any) {
+             sendJson(res, 400, { ok: false, error: e?.message || String(e) });
+           }

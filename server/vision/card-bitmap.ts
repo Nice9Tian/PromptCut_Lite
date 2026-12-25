@@ -31,7 +31,7 @@ import path from "node:path";
 import { frameService, renderProject } from "../pipelines/frame-service.mjs";
 import { bakeFrames } from "../bakery/index.mjs";
 import { dirtyStreamLease } from "../bakery/bake.mjs";
-import { outRoot } from "./http";
+import { outRoot } from "./http.ts";
 
 /** `bakeFrames` requires an output directory (it creates `<out>/frames`); this path does not write frame files, so the directory remains empty */
 export const cardBitmapScratch = (root: string) => path.join(outRoot(root), "card-bitmap-scratch");

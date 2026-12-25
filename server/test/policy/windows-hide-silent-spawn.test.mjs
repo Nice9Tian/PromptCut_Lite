@@ -31,9 +31,9 @@ const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..'
  * updated), the test will also turn red to prevent the list from rotting.
  */
 const EXEMPT = [
-  { file: 'server/vite-plugins/vite-plugin-ai.ts', match: /\bopener\b/, why: '"Open containing folder" starts File Explorer (explorer.exe): the user is meant to see this window, and windowsHide would hide it' },
-  { file: 'server/vite-plugins/vite-plugin-export.ts', match: /\bopener\b/, why: '"Open containing folder" starts File Explorer: the user is meant to see this window' },
-  { file: 'server/vite-plugins/vite-plugin-exports-list.ts', match: /\bopener\b/, why: '"Open containing folder" starts File Explorer: the user is meant to see this window' },
+  { file: 'server/routes/ai.ts', match: /\bopener\b/, why: '"Open containing folder" starts File Explorer (explorer.exe): the user is meant to see this window, and windowsHide would hide it' },
+  { file: 'server/routes/export.ts', match: /\bopener\b/, why: '"Open containing folder" starts File Explorer (explorer.exe): the user is meant to see this window' },
+  { file: 'server/routes/exports-list.ts', match: /\bopener\b/, why: '"Open containing folder" starts File Explorer (explorer.exe): the user is meant to see this window' },
   // node-pty (pty.spawn in server/runners/agy-login.mjs) was never node:child_process to begin with,
   // and the scan does not recognize it, so no entry is needed:
   // it spawns a pseudoterminal with no Windows console window to hide.

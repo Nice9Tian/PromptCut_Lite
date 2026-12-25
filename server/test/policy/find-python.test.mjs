@@ -29,12 +29,7 @@ const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..'
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-find-python-'));
 after(() => fs.rmSync(OUT, { recursive: true, force: true }));
 
-let src = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-stt.ts'), 'utf8');
-// The transpiled copy lives in a temp directory: point its imports of server/lib/*.mjs files
-// back at the real ones in server/lib/
-src = src.replace(/from (['"])\.\.\/lib\/([\w-]+\.mjs)\1/g, (_m, q, name) => `from ${q}${pathToFileURL(path.join(ROOT, 'server', 'lib', name)).href}${q}`);
-fs.writeFileSync(path.join(OUT, 'stt.mjs'), ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText);
-const { findPython, pythonCandidates, sitePackagesDirs, buildEnv, spawnPython } = await import(pathToFileURL(path.join(OUT, 'stt.mjs')).href);
+const { findPython, pythonCandidates, sitePackagesDirs, buildEnv, spawnPython } = await import('../../vite-plugins/vite-plugin-stt.ts');
 
 const PACKAGES = ['promptcut_stt', 'promptcut_shots', 'promptcut_track', 'promptcut_subject', 'promptcut_collect'];
 let seq = 0;

@@ -12,7 +12,7 @@
  * again, bake.ts migrates them into `px` via the asset service. They are no longer counted in
  * inventory and are no longer deleted here.
  */
-import { bakeStoreFor } from "./bake";
+import { bakeStoreFor } from "./bake.ts";
 
 /**
  * Existing PNG snapshots in the index: key (12-character input hash), legacy filename, byte count,

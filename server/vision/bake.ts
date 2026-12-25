@@ -20,13 +20,13 @@ import { isolateClip } from "../lib/vision-project.mjs";
 import { stripOuterFrameExpr } from "../../shared/kernel/frameExpr.mjs";
 import { activeCutEntry } from "../../shared/kernel/camera.mjs";
 import { cardCodeHash } from "../lib/card-overrides.mjs";
-import { assetServiceOrigin } from "../lib/asset-client";
+import { assetServiceOrigin } from "../lib/asset-client.ts";
 import { BAKE_INDEX_DIR, createBakeStore } from "../pipelines/bake-store.mjs";
-import { outRoot } from "./http";
-import { enqueue } from "./render-queue";
-import { renderFrames, renderOneFrame } from "./render";
-import type { FrameResult, RenderOpts } from "./render";
-import type { Runner } from "./worker-pool";
+import { outRoot } from "./http.ts";
+import { enqueue } from "./render-queue.ts";
+import { renderFrames, renderOneFrame } from "./render.ts";
+import type { FrameResult, RenderOpts } from "./render.ts";
+import type { Runner } from "./worker-pool.ts";
 
 /**
  * The second at which clips are moved to start during prerendering (starting line).

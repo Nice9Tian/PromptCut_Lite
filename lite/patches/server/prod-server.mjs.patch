@@ -1,0 +1,42 @@
+diff --git a/server/prod-server.mjs b/server/prod-server.mjs
+index 45cd67499c6c503dbb649d4c7ec7902c4276067c..75a9033634c7bafd8f106e0ad9b604a3ed972cad 100644
+--- a/server/prod-server.mjs
++++ b/server/prod-server.mjs
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env node
+ /**
+- * Standalone lightweight production HTTP/WebSocket server entrypoint for PromptCut.
++ * Standalone lightweight production HTTP/WebSocket server entrypoint for PromptCut Lite.
+  *
+  * Replaces Vite Dev Server in packaged desktop apps and production deployments:
+  *   node server/prod-server.mjs --port 5210 --strictPort --host 127.0.0.1
+@@ -8,7 +8,6 @@
+  */
+ import path from "node:path";
+ import { fileURLToPath, pathToFileURL } from "node:url";
+-import { hostedGatePlugin, buildExtensions } from "./vite-plugins/vite-plugin-hosted-gate.ts";
+ import { startProdServer, parseProdServerArgs } from "./routes/prod-server.mjs";
+ 
+ export { startProdServer, parseProdServerArgs };
+@@ -24,20 +23,9 @@ const isDirect = (() => {
+ 
+ export async function runProdServerCli(argv = process.argv.slice(2)) {
+   const cli = parseProdServerArgs(argv);
+-  const gate = hostedGatePlugin();
+   const handle = await startProdServer({
+     ...cli,
+-    buildExtensions,
+-    beforeRoutes: typeof gate?.configureServer === "function"
+-      ? async (ctx) => {
+-          await gate.configureServer({
+-            config: { root: ctx.root, logger: ctx.logger, server: { port: ctx.serverPort } },
+-            middlewares: ctx.middlewares,
+-            httpServer: ctx.httpServer,
+-            ws: ctx.ws,
+-          });
+-        }
+-      : undefined,
++    includeLanOpen: false,
+   });
+ 
+   let shuttingDown = false;

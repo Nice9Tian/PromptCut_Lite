@@ -1,24 +1,23 @@
 diff --git a/vite.prerender.config.ts b/vite.prerender.config.ts
-index ffed6a9e147ddbf68ebe905c8cc77fa1aea880fe..3cd96416d0d6418dede8e0ed069d0312396eedf4 100644
+index dab53e4b03de451745fb5ff7cd9bc9c134f55569..42197d3ebd0891fa3a525d4765e2fab9452b8323 100644
 --- a/vite.prerender.config.ts
 +++ b/vite.prerender.config.ts
-@@ -5,8 +5,6 @@ import { defineConfig, type Plugin } from "vite";
+@@ -1,8 +1,6 @@
+ import { defineConfig } from "vite";
  import react from "@vitejs/plugin-react";
  import tailwindcss from "@tailwindcss/vite";
- import { apiGuardPlugin } from "./server/vite-plugins/vite-plugin-api-guard";
 -import { hostedGatePlugin } from "./server/vite-plugins/vite-plugin-hosted-gate";
 -import { cloudSeamsPlugin } from "./server/vite-plugins/vite-plugin-cloud-seams";
- import { exportPlugin } from "./server/vite-plugins/vite-plugin-export";
- import { mediaPlugin } from "./server/vite-plugins/vite-plugin-media";
- import { assetProxyPlugin } from "./server/lib/asset-client";
-@@ -96,9 +94,7 @@ export default defineConfig({
-   // under out/frame-library as entry points (`server/vite-scan-ignore.mjs`)
+ import { cardOverridesLoader } from "./server/vite-plugins/vite-plugin-cards";
+ import { prerenderRoutesBridgePlugin } from "./server/vite-plugins/vite-plugin-routes-bridge";
+ import { prerenderGatePlugin } from "./server/lib/prerender-gate.mjs";
+@@ -20,9 +18,7 @@ export default defineConfig({
+   clearScreen: false,
    optimizeDeps: { entries: DEP_SCAN_ENTRIES },
-   // Cross-origin guard must precede all endpoints (middleware is registered in configureServer call order)
--  // hostedGatePlugin is only active in host render service worker processes (page request gate,
--  // egress proxy, `server/hosted-render/vite-gate.mjs`); empty elsewhere
--  plugins: [cloudSeamsPlugin(), prerenderGatePlugin(), hostedGatePlugin(), corsForEditor(), apiGuardPlugin(), react(), tailwindcss(), exportPlugin(), mirrorPlugin(), costsPlugin(), framesPlugin(), mediaRoutes(), vitePluginCards(), rawEolPlugin(), visionPlugin()],
-+  plugins: [prerenderGatePlugin(), corsForEditor(), apiGuardPlugin(), react(), tailwindcss(), exportPlugin(), mirrorPlugin(), costsPlugin(), framesPlugin(), mediaRoutes(), vitePluginCards(), rawEolPlugin(), visionPlugin()],
-   server: {
-     // Every pass of a render page is a fresh page, so HMR is unnecessary; source changes are still
-     // transformed anew (watcher remains enabled)
+   plugins: [
+-    cloudSeamsPlugin(),
+     prerenderGatePlugin(),
+-    hostedGatePlugin(),
+     cardOverridesLoader(),
+     prerenderRoutesBridgePlugin({ includeLocale: false, includePrerenderGate: false }),
+     rawEolPlugin(),

@@ -4,7 +4,7 @@ PromptCut 的 Tauri v2 桌面壳。把编辑器和它依赖的全部运行时—
 
 ## 为什么要把 Node 打包进去
 
-PromptCut 的后端逻辑写在 `vite.config.ts` 的几个插件中间件里（AI 桥、导出、语音转文字）。`vite build` 产出的是纯静态文件，没有这些接口。运行时必须真起一个 Vite dev server，所以安装包里自带了完整的 Node 和项目源码副本，由 Rust 壳以 sidecar 方式启动。
+PromptCut 的后端逻辑位于 Vite 无关的 `server/routes/*` 层（AI 桥、文档服务、资产服务、导出、语音转文字、卡片管理等）。桌面安装包运行轻量级独立 Node HTTP/WS 服务器 `server/prod-server.mjs`，直接托管预构建的 `dist/` 静态资源与 `dist/server/ssr-host-bundle.mjs`（不再在生产环境运行 Vite Dev Server，构建/打包依赖 Vite/Rolldown 等已在 `prepare-runtime` 阶段裁剪掉）；运行时用户自建卡片（`src/cards/user/*.tsx`）通过页面内自包含的 `cardRuntime`（`sucrase` + Tailwind CSS + `/__pc_ws` 实时同步）编译与热更新。Rust 壳以 sidecar 方式启动 Node 运行 `server/prod-server.mjs`。
 
 ## 构建环境
 
@@ -25,7 +25,7 @@ cd desktop
 # 1. 安装 Tauri CLI
 npm install
 
-# 2. 组装 runtime/（复制 app 源码 + npm ci + vite build + Chrome + ffmpeg + node sidecar）
+# 2. 组装 runtime/（复制 app + npm ci + vite build + SSR bundle + 裁剪构建依赖 + Chrome + ffmpeg + node sidecar）
 npm run prepare-runtime
 
 # 3. 组装内置 Python（另一个任务负责的脚本）
@@ -428,7 +428,7 @@ desktop/
     icons/icon-source.svg         图标源文件
     binaries/                     (git ignored) node sidecar
     runtime/                      (git ignored) 运行时组件
-      app/                        PromptCut 源码副本 + node_modules + dist
+      app/                        预构建 dist/ + dist/server/ssr-host-bundle.mjs + server/prod-server.mjs + 裁剪后的运行时 node_modules
       chrome/                     Chrome for Testing
       ffmpeg/                     ffmpeg.exe + ffprobe.exe
       python/                     内置 Python

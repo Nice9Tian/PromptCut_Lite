@@ -1,0 +1,20 @@
+diff --git a/vite.ssr.config.ts b/vite.ssr.config.ts
+index 66e9e1b8234504a415de222f95d1415ab94f6859..a5bc6a033efb0d1360abc36930b0ca5a756ffaa9 100644
+--- a/vite.ssr.config.ts
++++ b/vite.ssr.config.ts
+@@ -5,7 +5,6 @@
+  */
+ import { defineConfig, type Plugin } from "vite";
+ import react from "@vitejs/plugin-react";
+-import { cloudSeamsPlugin } from "./server/vite-plugins/vite-plugin-cloud-seams.ts";
+ import { cardOverridesLoader } from "./server/vite-plugins/vite-plugin-cards.ts";
+ import { rawEolPlugin } from "./server/lib/raw-eol.mjs";
+ 
+@@ -141,7 +140,6 @@ export default defineConfig({
+     __PC_CARD_RUNTIME_DEPS__: JSON.stringify({ sucrase: "ssr", tailwindcss: "ssr" }),
+   },
+   plugins: [
+-    cloudSeamsPlugin(),
+     cardOverridesLoader(),
+     rawEolPlugin(),
+     ssrHostEntryPlugin(),

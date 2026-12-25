@@ -534,7 +534,7 @@ pub fn run() {
 
             let sidecar_cmd = sidecar_cmd
                 .args([
-                    "node_modules/vite/bin/vite.js",
+                    "server/prod-server.mjs",
                     "--port", "5210",
                     "--strictPort",
                     "--host", "127.0.0.1",

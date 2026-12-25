@@ -1,14 +1,14 @@
 diff --git a/src/ExportView.tsx b/src/ExportView.tsx
-index e921cb1a2950a38049b99d2b543f15d726150828..2d81244dff68096ebb1b529dc6e93c11fa93dfad 100644
+index d6c496389083a84a8a492adbac7dd85e046c0517..e31c479794766a99245bc31fac40ce31138e23f4 100644
 --- a/src/ExportView.tsx
 +++ b/src/ExportView.tsx
 @@ -7,8 +7,7 @@ import type { Timeline } from "./kernel/types";
  import { flattenOverlay, type Project } from "./kernel/project";
  import { flatPlanProject, withFlatNodes } from "./kernel/cutFlatten.mjs";
  import { themeStyle } from "./themes";
--import { allCards, getCard, setSyncedUserCards, unknownCardClipIds, userCardSources, type SyncedUserCard } from "./kernel/registry";
+-import { allCards, getCard, setSyncedUserCards, unknownCardClipIds, userCardSources, waitForCardsReady, type SyncedUserCard } from "./kernel/registry";
 -import { setExportSyncedMount } from "./render/placeholderHost";
-+import { allCards, getCard, unknownCardClipIds, userCardSources } from "./kernel/registry";
++import { allCards, getCard, unknownCardClipIds, userCardSources, waitForCardsReady } from "./kernel/registry";
  import { cardSourceVersion } from "./render/cardSourceVersion.mjs";
  import { builtinCardSourceFiles } from "./render/cardSourceFiles.mjs";
  import { projectCardGraph } from "./kernel/cardGraph.mjs";
@@ -72,7 +72,7 @@ index e921cb1a2950a38049b99d2b543f15d726150828..2d81244dff68096ebb1b529dc6e93c11
    const renderProject = useMemo(() => !project || !frameClipIds ? project : ({ ...project,
      tracks: project.tracks.map(tr => ({ ...tr, clips: tr.clips.filter(c => (!c.cardId && !c.nodeId) || frameClipIds.has(c.id)) })),
    }), [project, frameClipIds]);
-@@ -386,11 +347,6 @@ export default function ExportView() {
+@@ -390,11 +351,6 @@ export default function ExportView() {
         * It goes through install itself, the same path as reloading the page, so there are not two
         * sets of behavior.
         */
@@ -83,8 +83,8 @@ index e921cb1a2950a38049b99d2b543f15d726150828..2d81244dff68096ebb1b529dc6e93c11
 -      };
        window.__pcLoadProject = async (raw: unknown, options?: { deferCards?: boolean }) => {
          window.__pcReady = false;
-         const next = raw && Array.isArray((raw as Project).tracks)
-@@ -403,288 +359,6 @@ export default function ExportView() {
+         await waitForCardsReady({ refresh: true });
+@@ -408,288 +364,6 @@ export default function ExportView() {
      });
    }, []);
  

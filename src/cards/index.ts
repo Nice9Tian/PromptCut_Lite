@@ -1,4 +1,4 @@
-import { registerCards, resetCards, allCards, setUserCardSources, getCard, userCardSources, noteCardsUpdated } from "../kernel/registry";
+import { registerCards, resetCards, allCards, setUserCardSources, getCard, userCardSources, noteCardsUpdated, registerCardsReadyWaiter } from "../kernel/registry";
 import { configureCardAudio } from "../audio/cardAudio";
 import { cardSourceVersion } from "../render/cardSourceVersion.mjs";
 import { builtinCardSourceFiles } from "../render/cardSourceFiles.mjs";
@@ -53,21 +53,43 @@ setUserCardSources(userCardFiles, userCardFileOf, userCardDependencies);
  * files: the keys of files are bare file names with `./` and `.tsx` stripped, while
  * cardSourceVersion resolves by /src/… paths).
  */
-configureCardAudio({
-  getCard,
-  sourceVersionOf: (id: string) => {
-    const card = getCard(id);
-    if (!card) return `missing:${id}`;
-    const user = userCardSources();
-    const file = user.fileOf[id];
-    const source = file && user.files[file] !== undefined
-      ? `user:${cardSourceVersion(card, { ...builtinCardSourceFiles, ...user.dependencies }, `/src/cards/user/${file}.tsx`)}`
-      : `builtin:${cardSourceVersion(card, builtinCardSourceFiles)}`;
-    // Run the whole source closure text through a synchronous non-cryptographic hash (key() is
-    // synchronous, there is no node:crypto in src/, and crypto.subtle.digest is a Promise)
-    return cyrb53(source);
-  },
-});
+const configureDesktopCardAudio = () => {
+  configureCardAudio({
+    getCard,
+    sourceVersionOf: (id: string) => {
+      const card = getCard(id);
+      if (!card) return `missing:${id}`;
+      const user = userCardSources();
+      const file = user.fileOf[id];
+      const source = file && user.files[file] !== undefined
+        ? `user:${cardSourceVersion(card, { ...builtinCardSourceFiles, ...user.dependencies }, `/src/cards/user/${file}.tsx`)}`
+        : `builtin:${cardSourceVersion(card, builtinCardSourceFiles)}`;
+      // Run the whole source closure text through a synchronous non-cryptographic hash (key() is
+      // synchronous, there is no node:crypto in src/, and crypto.subtle.digest is a Promise)
+      return cyrb53(source);
+    },
+  });
+};
+configureDesktopCardAudio();
+
+// Standalone desktop production build (no Vite Dev Server, not online build): load and hot-reload
+// user cards via the self-contained desktop cardRuntime helper.
+// Dead-code-eliminated in online builds and in Vite dev.
+if (!import.meta.env.DEV && import.meta.env.VITE_PC_ONLINE !== "1" && typeof window !== "undefined") {
+  let rtPromise: Promise<typeof import("../online/cardRuntime/desktopRuntime")> | null = null;
+  const loadDesktopRt = () => (rtPromise ??= import("../online/cardRuntime/desktopRuntime").then((m) => {
+    void m.startDesktopCardRuntime({
+      builtinCards: [...magicuiCards, ...nativeCards, ...assetCards, ...probeCards],
+      onReloaded: configureDesktopCardAudio,
+    });
+    return m;
+  }));
+  registerCardsReadyWaiter(async (opts) => {
+    const m = await loadDesktopRt();
+    await m.ensureDesktopCardsReady(opts);
+  });
+  void loadDesktopRt();
+}
 
 /*
  * The boundary of hot updates (C6.6 integration 3b): as soon as a card file changes, the hot update

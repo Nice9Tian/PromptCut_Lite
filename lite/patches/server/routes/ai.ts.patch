@@ -1,0 +1,27 @@
+diff --git a/server/routes/ai.ts b/server/routes/ai.ts
+index 2244baefb42cbb7066facd571040a131721f884b..e89287096c1059a2c37e2d6dfd1f284115932ecb 100644
+--- a/server/routes/ai.ts
++++ b/server/routes/ai.ts
+@@ -6,7 +6,7 @@ import os from 'node:os';
+ import { spawn } from 'node:child_process';
+ import { overLimit } from '../lib/http-guard.mjs';
+ import { stagePortsOf } from '../lib/stage-ports.mjs';
+-import { createAgentInstance } from '../agent/service/instance.mjs';
++import { createAgentInstance } from '../agent/instance.mjs';
+ /*
+  * Must use static import: during vite bundling configuration, prerender-client.mjs statically
+  * imported by other plugins is bundled into the same bundle, and the state (prerender address,
+@@ -83,10 +83,9 @@ export function registerAiRoutes(server: RouteServerContext): void {
+       });
+ 
+       /*
+-       * The Agent service implementation is in server/agent/service/instance.mjs (contract
+-       * docs/plan/cloud-agent-contract.md Section 2.1): page channels, project replicas, tool call
+-       * entry points, chat, and interfaces for multi-Agent and desktop sessions are all there; here
+-       * its routes are mounted as-is onto the editor process.
++       * The Agent service implementation is in server/agent/instance.mjs: page channels, project
++       * replicas, tool call entry points, chat, and interfaces for multi-Agent and desktop sessions
++       * are all there; here its routes are mounted as-is onto the editor process.
+        * What remains in this file are interfaces belonging exclusively to the desktop: driver manifest,
+        * installation and login, diagnostics, machine code, configuration, quota panel, and port.json
+        * above.

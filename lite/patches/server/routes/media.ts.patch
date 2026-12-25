@@ -1,8 +1,26 @@
-diff --git a/server/vite-plugins/vite-plugin-media.ts b/server/vite-plugins/vite-plugin-media.ts
-index 88dd4c9f8f06500090e6549eed5b4611eaccce1b..c675e8baf3e04a1b2bdb0811e18717873a8d44ea 100644
---- a/server/vite-plugins/vite-plugin-media.ts
-+++ b/server/vite-plugins/vite-plugin-media.ts
-@@ -696,61 +696,6 @@ export function mediaMiddleware(root: string, options: ProjectMediaOptions = {})
+diff --git a/server/routes/media.ts b/server/routes/media.ts
+index d96cc9759be1058667cb3cd669d27a7cdf0d7531..3a0a2b29cbd7ebac139164b8f588817a051255ca 100644
+--- a/server/routes/media.ts
++++ b/server/routes/media.ts
+@@ -60,17 +60,6 @@ export interface MediaIndexEntry {
+   contentType?: string;
+ }
+ 
+-/**
+- * Authorization popup landing page for cloud drive connector A2.
+- *
+- * It is not located under `/api/media/` because this URL must match verbatim the redirect URI
+- * registered in the Google Console: changing the prefix would require updating the console at the
+- * same time, and console changes "may take 5 minutes to a few hours to take effect". Therefore, the
+- * middleware's main entry point intentionally lets it through; see the prefix filter in `media()`
+- * below.
+- */
+-export const OAUTH_CALLBACK_PATH = "/oauth2callback";
+-
+ function mediaOwnership(root: string): any {
+   const context = mediaContext.getStore();
+   if (!projectScope(root)) return null;
+@@ -696,61 +685,6 @@ export function mediaMiddleware(root: string, options: ProjectMediaOptions = {})
        }
      }
  
@@ -11,7 +29,7 @@ index 88dd4c9f8f06500090e6549eed5b4611eaccce1b..c675e8baf3e04a1b2bdb0811e1871787
 -    // If env vars are not set, return configured: false; UI grays out the entry with an explanation,
 -    // without throwing an error.
 -    if (req.method === "GET" && req.url.split("?")[0] === "/api/media/storage/config") {
--      const { buildExtensions }: any = await import("./vite-plugin-hosted-gate");
+-      const buildExtensions: any = (globalThis as Record<symbol, any>)[Symbol.for("promptcut.build-extensions")] ?? {};
 -      const storageConfig = buildExtensions.mediaStorage?.storageConfig;
 -      if (typeof storageConfig !== "function") return next();
 -      res.setHeader("Content-Type", "application/json");
@@ -23,7 +41,7 @@ index 88dd4c9f8f06500090e6549eed5b4611eaccce1b..c675e8baf3e04a1b2bdb0811e1871787
 -    // This address must match byte-for-byte with the redirect URI registered in Google Console;
 -    // the prefix filter at the main entry point above must also let it through.
 -    if (req.method === "GET" && req.url.split("?")[0] === OAUTH_CALLBACK_PATH) {
--      const { buildExtensions }: any = await import("./vite-plugin-hosted-gate");
+-      const buildExtensions: any = (globalThis as Record<symbol, any>)[Symbol.for("promptcut.build-extensions")] ?? {};
 -      const callbackHtml = buildExtensions.mediaStorage?.callbackHtml;
 -      if (typeof callbackHtml !== "function") return next();
 -      res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -37,10 +55,10 @@ index 88dd4c9f8f06500090e6549eed5b4611eaccce1b..c675e8baf3e04a1b2bdb0811e1871787
 -    // Tokens and auth codes are pass-through only: not written to disk, not logged, not in responses.
 -    if (req.method && req.url.split("?")[0].startsWith("/api/media/storage/")) {
 -      const route = req.url.split("?")[0].slice("/api/media/storage/".length);
--      const { buildExtensions }: any = await import("./vite-plugin-hosted-gate");
+-      const buildExtensions: any = (globalThis as Record<symbol, any>)[Symbol.for("promptcut.build-extensions")] ?? {};
 -      const mod: any = buildExtensions.mediaStorage;
 -      if (!mod) return next();
--      const { assetServiceOrigin }: any = await import("../lib/asset-client");
+-      const { assetServiceOrigin }: any = await import("../lib/asset-client.ts");
 -      const ctx = { origin: assetServiceOrigin, root, ownership: null };
 -      const send = (body: unknown, status = 200) => {
 -        res.statusCode = status;
@@ -64,9 +82,9 @@ index 88dd4c9f8f06500090e6549eed5b4611eaccce1b..c675e8baf3e04a1b2bdb0811e1871787
      // POST /api/media/tiers/backfill { items: [{ hash, name? }] }: backfill small-size assets when
      // opening project (C6.6 design doc section 9 item 2):
      // videos with this original-size asset in local content store are queued for background transcoding,
-@@ -938,12 +883,7 @@ export function mediaMiddleware(root: string, options: ProjectMediaOptions = {})
+@@ -938,12 +872,7 @@ export function mediaMiddleware(root: string, options: ProjectMediaOptions = {})
    };
-   return async function media(req: Connect.IncomingMessage, res: ServerResponse, next: () => void) {
+   return async function media(req: RouteIncomingMessage, res: ServerResponse, next: () => void) {
      const pathname = String(req.url ?? "").split("?")[0];
 -    // `/oauth2callback` is not in the first two prefixes, but must be handled here: it is the
 -    // authorization popup landing page for cloud drive connector A2; the address must match

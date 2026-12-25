@@ -1,5 +1,5 @@
 diff --git a/server/test/mcp/skill-mcp.test.mjs b/server/test/mcp/skill-mcp.test.mjs
-index 1dcfb8254550d01698a004987d66a92bd62be6ae..a5e1925fc8dcc617317d010e7008b22dc15c1ad9 100644
+index 3666b308131de49b8f03e7997d296700f25855b0..b36e02c81744df8d4844f2adb07909386d6fd4ff 100644
 --- a/server/test/mcp/skill-mcp.test.mjs
 +++ b/server/test/mcp/skill-mcp.test.mjs
 @@ -447,8 +447,8 @@ test('SM-12 the SKILL gate is by caller type (same logic as vite-plugin-ai.ts: r

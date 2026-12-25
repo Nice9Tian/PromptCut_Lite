@@ -17,6 +17,7 @@
 import "../cards";
 import type { Project } from "../kernel/project";
 import { findClip } from "../kernel/project";
+import { waitForCardsReady } from "../kernel/registry";
 import { cardJson } from "../kernel/cardGraph.mjs";
 import { cardAudioIdentity, cardAudioSourceOffset, clipHasEmbeddedAudio, resolveCardAudioRendition } from "../kernel/cardAudioRendition.mjs";
 import { requireCardAudioHooks, renderEmbeddedCardWav } from "./cardAudio";
@@ -45,6 +46,7 @@ let held: Uint8Array | null = null;
 
 export async function renderClipCardAudio(project: Project, clipId: string, options: { force?: boolean; maxBytes?: number } = {}): Promise<HostedCardAudioResult> {
   held = null;
+  await waitForCardsReady({ refresh: true });
   const hooks = requireCardAudioHooks();
   const hit = findClip(project, clipId);
   if (!hit || !clipHasEmbeddedAudio(project, hit.clip, hooks.getCard)) throw new Error("Cannot find a motion graphics card with embedded audio");

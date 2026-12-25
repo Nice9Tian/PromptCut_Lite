@@ -149,6 +149,11 @@ test('WebSocket upgrade: only the hot-reload one is recognized; other upgrades s
   assert.equal(stageRequestAllowed('GET', '/', proto('xvite-hmr')), false);
   assert.equal(stageRequestAllowed('GET', '/src/main.tsx', proto('vite-hmr')), false);
   assert.equal(stageRequestAllowed('GET', '/', proto('promptcut.v1, vite-hmr')), true, 'the hot-reload one is in the subprotocol list');
+  assert.equal(stageRequestAllowed('GET', '/__pc_ws', { upgrade: true, headers: {} }), true, 'standalone prod-server /__pc_ws WebSocket is allowed');
+  assert.equal(stageRequestAllowed('GET', '/__pc_ws', { upgrade: false, headers: {} }), false, 'non-upgrade GET to /__pc_ws is not allowed');
+  assert.equal(stageRequestAllowed('GET', '/assets/index-abc.js'), true, 'prebuilt dist/assets/* bundle is allowed');
+  assert.equal(stageRequestAllowed('GET', '/api/cards/user-sources'), true, 'read-only user card sources endpoint is allowed');
+  assert.equal(stageRequestAllowed('POST', '/api/cards/user-sources'), false, 'POST to user-sources is rejected');
   // Conversely: the hot reload rule does not allow regular POST to slip in
   assert.equal(stageRequestAllowed('POST', '/', HMR), false);
 });
@@ -156,6 +161,7 @@ test('WebSocket upgrade: only the hot-reload one is recognized; other upgrades s
 test('Every /api route written in the server source, except those named in the allowlist, is not allowed from a stage port', () => {
   const files = [
     ...fs.readdirSync(path.join(ROOT, 'server', 'vite-plugins')).filter((f) => /^vite-plugin-.*\.ts$/.test(f)).map((f) => path.join(ROOT, 'server', 'vite-plugins', f)),
+    ...fs.readdirSync(path.join(ROOT, 'server', 'routes')).filter((f) => /\.ts$/.test(f)).map((f) => path.join(ROOT, 'server', 'routes', f)),
     path.join(ROOT, 'server', 'pipelines', 'asset-service.ts'),
     path.join(ROOT, 'server', 'lib', 'asset-client.ts'),
     path.join(ROOT, 'server', 'vision', 'routes.ts'),
@@ -163,7 +169,7 @@ test('Every /api route written in the server source, except those named in the a
   const routes = new Set();
   for (const file of files) for (const m of fs.readFileSync(file, 'utf8').matchAll(/["'`](\/api\/[A-Za-z0-9/_-]+)/g)) routes.add(m[1]);
   assert.ok(routes.size > 100, `too few routes found (${routes.size}), the scanning pattern has probably stopped working`);
-  const readable = new Set(['/api/media/file', '/api/cards/scopes', '/api/prerender/info']);
+  const readable = new Set(['/api/media/file', '/api/cards/scopes', '/api/cards/user-sources', '/api/prerender/info']);
   const leaked = [];
   for (const route of routes) {
     for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE']) {
@@ -179,14 +185,9 @@ test('Every /api route written in the server source, except those named in the a
 
 /** Transpile the plugin (same approach as `api-guard.test.mjs`), replace sibling modules with absolute paths */
 async function loadPlugin() {
-  const ts = createRequire(import.meta.url)('typescript');
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-stage-gate-test-'));
-  let src = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-stage-ports.ts'), 'utf8');
-  for (const name of ['stage-ports.mjs', 'http-guard.mjs', 'stage-gate.mjs']) src = src.split(`from "../lib/${name}"`).join(`from "${pathToFileURL(path.join(ROOT, 'server', 'lib', name)).href}"`);
-  const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
-  const file = path.join(out, 'stage-ports.mjs');
-  fs.writeFileSync(file, js);
-  return { ...(await import(pathToFileURL(file).href)), dir: out };
+  const mod = await import('../../vite-plugins/vite-plugin-stage-ports.ts');
+  return { ...mod, dir: out };
 }
 
 /** Send a request, return status code, response headers, and body */
