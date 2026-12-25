@@ -10,7 +10,7 @@ test('incompressible archives stay on disk and large portable snapshots are omit
   const script = `
     import assert from 'node:assert/strict';
     import { randomBytes, createHash } from 'node:crypto';
-    import { FramePipeline } from ${JSON.stringify(new URL('../../frame-pipeline.mjs', import.meta.url).href)};
+    import { FramePipeline } from ${JSON.stringify(new URL('../../pipelines/frame-pipeline.mjs', import.meta.url).href)};
     const options = { root: ${JSON.stringify(root)}, origin: () => '' };
     const project = { id: 'disk', width: 1920, height: 1080, fps: 30, duration: 90, media: [], tracks: [] };
     const hashes = new Map();
@@ -53,7 +53,7 @@ test('cold stage and newly discovered controls survive sampling and saving under
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'promptcut-memory-'));
   const script = `
     import assert from 'node:assert/strict';
-    import { FramePipeline } from ${JSON.stringify(new URL('../../frame-pipeline.mjs', import.meta.url).href)};
+    import { FramePipeline } from ${JSON.stringify(new URL('../../pipelines/frame-pipeline.mjs', import.meta.url).href)};
     const service = new FramePipeline({ root: ${JSON.stringify(root)}, origin: () => '' });
     const entry = await service.entry({ id: 'cold', width: 1920, height: 1080, fps: 30, duration: 90, media: [], tracks: [] });
     const sample = '<article>' + 'x'.repeat(1024 * 1024) + '旅行</article>';

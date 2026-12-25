@@ -49,20 +49,21 @@ function compile(srcRel, outName, replaces = []) {
   return pathToFileURL(file).href;
 }
 
-const media = await import(compile('server/vite-plugin-media.ts', 'media.mjs', [
-  ['"./media-tiers.mjs"', `"${serverUrl('media-tiers.mjs')}"`],
-  ['"./upload-queue.mjs"', `"${serverUrl('upload-queue.mjs')}"`],
-  ['"./bandwidth-gate.mjs"', `"${serverUrl('bandwidth-gate.mjs')}"`],
-  ['"./bakery/ffmpeg.mjs"', `"${serverUrl('bakery/ffmpeg.mjs')}"`],
-  ['"./asset-store/client.mjs"', `"${serverUrl('asset-store/client.mjs')}"`],
-  ['"./media-pull.mjs"', `"${serverUrl('media-pull.mjs')}"`],
+const media = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs', [
+  ['"../lib/media-store.mjs"', `"${serverUrl('lib/media-store.mjs')}"`],
+  ['"../pipelines/media-tiers.mjs"', `"${serverUrl('pipelines/media-tiers.mjs')}"`],
+  ['"../lib/upload-queue.mjs"', `"${serverUrl('lib/upload-queue.mjs')}"`],
+  ['"../lib/bandwidth-gate.mjs"', `"${serverUrl('lib/bandwidth-gate.mjs')}"`],
+  ['"../bakery/ffmpeg.mjs"', `"${serverUrl('bakery/ffmpeg.mjs')}"`],
+  ['"../asset-store/client.mjs"', `"${serverUrl('asset-store/client.mjs')}"`],
+  ['"../lib/media-pull.mjs"', `"${serverUrl('lib/media-pull.mjs')}"`],
 ]));
-const asset = await import(compile('server/asset-service.ts', 'asset-service.mjs', [
-  ['from "./http-guard.mjs"', `from "${serverUrl('http-guard.mjs')}"`],
-  ['from "./vite-plugin-media"', 'from "./media.mjs"'],
-  ['from "./asset-store/index.mjs"', `from "${serverUrl('asset-store/index.mjs')}"`],
+const asset = await import(compile('server/pipelines/asset-service.ts', 'asset-service.mjs', [
+  ['from "../lib/http-guard.mjs"', `from "${serverUrl('lib/http-guard.mjs')}"`],
+  ['from "../lib/media-store.mjs"', `from "${serverUrl('lib/media-store.mjs')}"`],
+  ['from "../asset-store/index.mjs"', `from "${serverUrl('asset-store/index.mjs')}"`],
 ]));
-const tiers = await import(serverUrl('media-tiers.mjs'));
+const tiers = await import(serverUrl('pipelines/media-tiers.mjs'));
 
 function serviceHandler(root) {
   const a = asset.assetServiceMiddleware(root);
@@ -260,7 +261,7 @@ async function fakeEditor(incomplete) {
   return { origin, asked };
 }
 
-const { exportOriginalsGate } = await import(serverUrl('export-originals.ts'));
+const { exportOriginalsGate } = await import(serverUrl('pipelines/export-originals.ts'));
 
 test('C66-I3-01 exportOriginalsGate: asks only for original-size assets that are referenced by clips and carry a hash; missing ones are listed with a "waiting for the uploader" notice; if it cannot ask, they count as not all arrived', async () => {
   const ed = await fakeEditor([H('3')]);
@@ -288,7 +289,7 @@ test('C66-I3-02 prerender process POST /api/export: if the original-size assets 
   process.env.PROMPTCUT_EDITOR_URL = ed.origin;
   process.env.PROMPTCUT_EXPORT_DIR = exportDir;
   after(() => { delete process.env.PROMPTCUT_EDITOR_URL; delete process.env.PROMPTCUT_EXPORT_DIR; });
-  const { exportPlugin } = await import(serverUrl('vite-plugin-export.ts'));
+  const { exportPlugin } = await import(serverUrl('vite-plugins/vite-plugin-export.ts'));
   let handler = null;
   exportPlugin().configureServer({ config: { root: OUT, server: { port: 1 } }, middlewares: { use: (fn) => { handler = fn; } }, httpServer: null });
   assert.equal(typeof handler, 'function');

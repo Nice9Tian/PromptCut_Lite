@@ -1,5 +1,5 @@
 diff --git a/server/docservice/shared-service.mjs b/server/docservice/shared-service.mjs
-index 467d51b5b2429ad011723713292d44f1c89cdaab..f68878b0f70381517263fd3cce7dc1c6e354ec10 100644
+index 2985fcf790618b4d6be80362cdf86d69d966a532..2c8c9ef98eb4cc204b062133f9c9d42e580f7267 100644
 --- a/server/docservice/shared-service.mjs
 +++ b/server/docservice/shared-service.mjs
 @@ -1,424 +1,133 @@
@@ -83,10 +83,10 @@ index 467d51b5b2429ad011723713292d44f1c89cdaab..f68878b0f70381517263fd3cce7dc1c6
 -import { serviceGate, AGENT_WRITE_TYPES } from './service-gate.mjs';
 -import { serviceAdmission } from '../auth/service-identity.mjs';
 -import { offeredProtocols } from './auth.mjs';
--import { tr } from '../i18n.mjs';
+-import { tr } from '../lib/i18n.mjs';
 +import { endpointsModule } from './modules/endpoints.mjs';
 +import { createHandshakeAuth, isLoopbackAddress } from './auth.mjs';
-+import { isLocalOrigin, remoteTagOf } from '../http-guard.mjs';
++import { isLocalOrigin, remoteTagOf } from '../lib/http-guard.mjs';
  
 -/**
 - * @param {object} options

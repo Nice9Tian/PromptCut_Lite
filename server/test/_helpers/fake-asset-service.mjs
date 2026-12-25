@@ -75,8 +75,8 @@ export function createAssetHarness() {
   }
 
   async function asset() {
-    mediaMod ||= await import(compileTs(path.join(ROOT, 'server', 'vite-plugin-media.ts')));
-    assetMod ||= await import(compileTs(path.join(ROOT, 'server', 'asset-service.ts')));
+    mediaMod ||= await import(compileTs(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-media.ts')));
+    assetMod ||= await import(compileTs(path.join(ROOT, 'server', 'pipelines', 'asset-service.ts')));
     return assetMod;
   }
   async function blobStores() {

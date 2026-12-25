@@ -21,8 +21,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { timelineMeasureArgs, parseEbur128 } from '../../audio-measure.mjs';
-import { findFfmpeg } from '../../ai-visual.mjs';
+import { timelineMeasureArgs, parseEbur128 } from '../../lib/audio-measure.mjs';
+import { findFfmpeg } from '../../lib/ai-visual.mjs';
 
 const graphOf = args => args[args.indexOf('-filter_complex') + 1];
 

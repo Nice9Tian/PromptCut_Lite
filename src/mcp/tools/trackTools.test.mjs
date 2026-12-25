@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
-import { tools } from "../../../server/mcp-tools.mjs";
+import { tools } from "../../../server/lib/mcp-tools.mjs";
 
 function fixture() {
   return [

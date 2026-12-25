@@ -27,11 +27,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { PNG } from 'pngjs';
 import { describeEnvironment, envFingerprintOf, gpuClassOf, chromeMajorOf, normalizeOs, resultKeyOf } from '../../render-node/fingerprint.mjs';
-import { CardFrameCache, cardControlPngPath } from '../../card-cache.mjs';
-import { planStreams, StreamStore } from '../../frame-stream.mjs';
-import { SnapshotStore, snapshotDir } from '../../snapshot-store.mjs';
+import { CardFrameCache, cardControlPngPath } from '../../pipelines/card-cache.mjs';
+import { planStreams, StreamStore } from '../../pipelines/frame-stream.mjs';
+import { SnapshotStore, snapshotDir } from '../../pipelines/snapshot-store.mjs';
 import { planTaskOf, splitPlan } from '../../render-node/split.mjs';
-import { FramePipeline } from '../../frame-pipeline.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
 
 const sha256 = text => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 // Two formulas from contract B.1, implemented independently

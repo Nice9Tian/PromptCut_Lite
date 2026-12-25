@@ -27,11 +27,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
-import { planStreams, queueStreamOf } from '../../frame-stream.mjs';
-import { CardFrameCache } from '../../card-cache.mjs';
-import { frameIdentity } from '../../frame-identity.mjs';
-import { cardEntryCode } from '../../card-code.mjs';
-import { FramePipeline } from '../../frame-pipeline.mjs';
+import { planStreams, queueStreamOf } from '../../pipelines/frame-stream.mjs';
+import { CardFrameCache } from '../../pipelines/card-cache.mjs';
+import { frameIdentity } from '../../lib/frame-identity.mjs';
+import { cardEntryCode } from '../../lib/card-code.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
 import { splitPlan, planTaskOf } from '../../render-node/split.mjs';
 import { expandProject, streamNeed, subsetCardSources } from '../../render-node/expand.mjs';
 import { projectCardGraph } from '../../../src/kernel/cardGraph.mjs';
@@ -165,7 +165,7 @@ test('MSK5 an old key that does not match only causes a recompute, never a wrong
   assert.notEqual(stale.streamKey, fresh.streamKey, 'the result key (the directory in the stream store) also differs: old output cannot be found under the new key');
   // Runner: only new keys exist in this stream version; tasks with old keys are rejected, returning
   // plan-mismatch (task treated as failed, queue re-splits and re-computes according to new key)
-  const { createPrerenderExecutor } = await import('../../prerender-executor.mjs');
+  const { createPrerenderExecutor } = await import('../../pipelines/prerender-executor.mjs');
   const entry = entryOf(p, { unknown: ['mid'] });
   const pipeline = {
     envFingerprint: FP,

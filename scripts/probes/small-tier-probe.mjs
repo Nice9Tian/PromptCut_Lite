@@ -38,8 +38,8 @@ const check = (cond, label, extra) => { if (!cond) fails.push(label + (extra ===
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const { FramePipeline } = await import('../../server/frame-pipeline.mjs');
-const { createPushQueue } = await import('../../server/artifact-push.mjs');
+const { FramePipeline } = await import('../../server/pipelines/frame-pipeline.mjs');
+const { createPushQueue } = await import('../../server/pipelines/artifact-push.mjs');
 const { webpSize, SMALL_SUFFIX } = await import('../../server/bakery/small-bitmap.mjs');
 
 const PROJECT = {

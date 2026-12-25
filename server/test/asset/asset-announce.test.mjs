@@ -19,7 +19,7 @@ import { wsClient, byType, waitFor, randomToken } from '../_helpers/fake-ws-kit.
 
 let mod = null;
 let loadError = null;
-try { mod = await import('../../asset-announce.mjs'); } catch (err) { loadError = err; }
+try { mod = await import('../../pipelines/asset-announce.mjs'); } catch (err) { loadError = err; }
 function need() {
   if (loadError) throw new Error(`cannot load server/asset-announce.mjs: ${loadError.message}`);
   return mod;

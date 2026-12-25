@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import {
   listExports, summarizeExports, deleteExport, pruneExport, resolveExportDir, parseExportId, treeStats,
-} from '../../exports-list.mjs';
+} from '../../pipelines/exports-list.mjs';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-exports-list-test-'));
@@ -211,10 +211,10 @@ const require_ = createRequire(import.meta.url);
 const ts = require_('typescript');
 async function loadPlugin() {
   const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-exports-plugin-'));
-  const src = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugin-exports-list.ts'), 'utf8')
-    .split('from "./render-pool-state.mjs"').join(`from "${pathToFileURL(path.join(ROOT, 'server', 'render-pool-state.mjs')).href}"`)
-    .split('from "./exports-list.mjs"').join(`from "${pathToFileURL(path.join(ROOT, 'server', 'exports-list.mjs')).href}"`)
-    .split('from "./i18n.mjs"').join(`from "${pathToFileURL(path.join(ROOT, 'server', 'i18n.mjs')).href}"`);
+  const src = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-exports-list.ts'), 'utf8')
+    .split('from "../lib/render-pool-state.mjs"').join(`from "${pathToFileURL(path.join(ROOT, 'server', 'lib', 'render-pool-state.mjs')).href}"`)
+    .split('from "../pipelines/exports-list.mjs"').join(`from "${pathToFileURL(path.join(ROOT, 'server', 'pipelines', 'exports-list.mjs')).href}"`)
+    .split('from "../lib/i18n.mjs"').join(`from "${pathToFileURL(path.join(ROOT, 'server', 'lib', 'i18n.mjs')).href}"`);
   const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
   const file = path.join(OUT, 'plugin.mjs');
   fs.writeFileSync(file, js);

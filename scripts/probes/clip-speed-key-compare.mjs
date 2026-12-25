@@ -84,15 +84,15 @@ const withClips = (p, patches) => ({
 
 async function measure(root, project) {
   const imp = (p) => import(pathToFileURL(path.join(root, p)).href);
-  const { frameIdentity, trackPrefixes } = await imp('server/frame-identity.mjs');
+  const { frameIdentity, trackPrefixes } = await imp('server/lib/frame-identity.mjs');
   const { clipInputSig } = await imp('src/render/layerInputSig.mjs');
   const { projectHash } = await imp('src/render/changedClips.mjs');
   const { projectCardGraph } = await imp('src/kernel/cardGraph.mjs');
   const { flatPlanProject } = await imp('src/kernel/cutFlatten.mjs');
   const { audioPlanOf } = await imp('src/kernel/audioPlan.mjs');
-  const { mediaLayersAt } = await imp('server/vision-compose.mjs');
-  const { buildComposeArgs, composeLayers } = await imp('server/export-compose.mjs');
-  const { CardFrameCache } = await imp('server/card-cache.mjs');
+  const { mediaLayersAt } = await imp('server/lib/vision-compose.mjs');
+  const { buildComposeArgs, composeLayers } = await imp('server/lib/export-compose.mjs');
+  const { CardFrameCache } = await imp('server/pipelines/card-cache.mjs');
   const flat = flatPlanProject(project);
   const ids = flat.tracks.flatMap((t) => t.clips.map((c) => c.id));
   // Key-generating places in the current workspace pipe into withMediaRates after projectCardGraph

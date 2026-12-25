@@ -14,9 +14,9 @@
 import { spawn, spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
-import { extractArgs, mediaLayersAt } from "../vision-compose.mjs";
-import { assetServiceOrigin, mediaHttpUrl } from "../asset-client";
-import { mediaHashOf } from "../media-stamp.mjs";
+import { extractArgs, mediaLayersAt } from "../lib/vision-compose.mjs";
+import { assetServiceOrigin, mediaHttpUrl } from "../lib/asset-client.ts";
+import { mediaHashOf } from "../lib/media-stamp.mjs";
 
 /** Upper bound for ffmpeg to extract a frame: local files seek by keyframe, normally 2-3 seconds */
 export const EXTRACT_TIMEOUT_MS = 30000;

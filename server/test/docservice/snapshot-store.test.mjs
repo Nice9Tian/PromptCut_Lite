@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SnapshotStore, snapshotTier, snapshotDir, mergeRanges, rangeCount, rangeHas, SHARED_DIR, LOCAL_DIR,
-  snapshotLimit, snapshotBytes, overSnapshotLimit, DOM_SNAPSHOT_LIMIT, CANVAS_SNAPSHOT_LIMIT } from '../../snapshot-store.mjs';
+  snapshotLimit, snapshotBytes, overSnapshotLimit, DOM_SNAPSHOT_LIMIT, CANVAS_SNAPSHOT_LIMIT } from '../../pipelines/snapshot-store.mjs';
 
 const withRoot = async body => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'pc-snapshot-store-'));
@@ -189,7 +189,7 @@ test('rebuildIndex recovers the index from the frame files on disk', async () =>
  * entry: this section touches neither Chrome nor ffmpeg, not worth launching a whole pipeline for.
  */
 test('record routes control HTML into the snapshot store, shared and local side by side', async () => withRoot(async root => {
-  const { FramePipeline } = await import('../../frame-pipeline.mjs');
+  const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
   const pipeline = { root, _snapshots: new SnapshotStore(root),
     snapshots: FramePipeline.prototype.snapshots,
     snapshotTargets: FramePipeline.prototype.snapshotTargets,

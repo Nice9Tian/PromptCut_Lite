@@ -27,7 +27,7 @@
  */
 import path from 'node:path';
 import fs from 'node:fs';
-import { sandboxArgsFor, withSandboxHint } from '../chrome-sandbox.mjs';
+import { sandboxArgsFor, withSandboxHint } from '../lib/chrome-sandbox.mjs';
 
 /** Viewport is fixed to this size so image coordinate scaling is constant; see scaleOf in view.mjs */
 export const VIEWPORT = { width: 1280, height: 800 };

@@ -43,9 +43,9 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
   },
 });
 
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
-const { snapshotDir } = await import('../../snapshot-store.mjs');
-const { planStreams, STREAM_CODE_VERSION } = await import('../../frame-stream.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
+const { snapshotDir } = await import('../../pipelines/snapshot-store.mjs');
+const { planStreams, STREAM_CODE_VERSION } = await import('../../pipelines/frame-stream.mjs');
 const { resultKeyOf } = await import('../../render-node/fingerprint.mjs');
 const { splitPlan, planTaskOf } = await import('../../render-node/split.mjs');
 const F = await import('../_helpers/fake-artifact-fixtures.mjs');
@@ -57,7 +57,7 @@ const {
 const { countingAsset, countingContent } = E;
 
 let transfer = null, transferError = null;
-try { transfer = await import('../../artifact-transfer.mjs'); } catch (err) { transferError = err; }
+try { transfer = await import('../../pipelines/artifact-transfer.mjs'); } catch (err) { transferError = err; }
 let clientMod = null, clientError = null;
 try { clientMod = await import('../../asset-store/client.mjs'); } catch (err) { clientError = err; }
 function T() {

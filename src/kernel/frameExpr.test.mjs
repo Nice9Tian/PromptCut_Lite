@@ -12,7 +12,7 @@ import {
   stripOuterFrameExpr,
   resolveClipFrameAt,
 } from "./frameExpr.mjs";
-import { frameIdentity } from "../../server/frame-identity.mjs";
+import { frameIdentity } from "../../server/lib/frame-identity.mjs";
 import { assertNo3dOnMedia } from "./envelope.ts";
 
 test("resolveClipFrameAt evaluates deterministic t/d/p expressions and clamps out-of-range localT", () => {

@@ -37,14 +37,14 @@ process.env.PROMPTCUT_CODEX_CONFIG = path.join(TMP, 'guard', 'config.toml');
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const MCP = path.join(ROOT, 'server', 'mcp-server.mjs');
 const { vendorOf, desktopSessionKey, threadOf, discoverEditor, SKILL_INSTRUCTIONS, GUIDE_TOOL, skillGuide } = await import('../../agent/desktop-mcp.mjs');
-const reg = await import('../../desktop-register.mjs');
+const reg = await import('../../pipelines/desktop-register.mjs');
 const { createAgentSessions } = await import('../../agent/agent-sessions.mjs');
 const { createAgentBoards } = await import('../../agent/agent-board.mjs');
 const { createMultiAgent } = await import('../../agent/multi-agent.mjs');
 const { checkCreativity } = await import('../../agent/creativity-gate.mjs');
 const { annotateResult, createUserEditingBoard, userEditingFor } = await import('../../agent/user-editing.mjs');
 const { createDesktopActivity } = await import('../../agent/desktop-activity.mjs');
-const gate = await import('../../skill-gate.mjs');
+const gate = await import('../../lib/skill-gate.mjs');
 
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
@@ -450,7 +450,7 @@ test('SM-12 the SKILL gate is by caller type (same logic as vite-plugin-ai.ts: r
   // Main entry point moved to server/agent/instance.mjs with Agent service (contract cloud-agent-contract.md Section 2.1)
   const src = fs.readFileSync(path.join(ROOT, 'server', 'agent', 'instance.mjs'), 'utf8');
   assert.match(src, /gate\.checkGate\(tool, callerEntry\.registeredAt \? callerEntry\.type : 'unknown'\)/, 'The main entry point decides by the type in the registry');
-  assert.equal(/PROMPTCUT_HEADLESS/.test(fs.readFileSync(path.join(ROOT, 'server', 'skill-gate.mjs'), 'utf8')), false, 'No longer decides by "is it a headless instance"');
+  assert.equal(/PROMPTCUT_HEADLESS/.test(fs.readFileSync(path.join(ROOT, 'server', 'lib', 'skill-gate.mjs'), 'utf8')), false, 'No longer decides by "is it a headless instance"');
 });
 
 /* ------------------------------------------------------------------ Archive (ratchet: decrease-only) */

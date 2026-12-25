@@ -15,7 +15,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { cutLookView } from './ssr-host.mjs';
-import { DELIVERABLE_NAMES, describeExport, exportsRoot, resolveExportDir } from '../exports-list.mjs';
+import { DELIVERABLE_NAMES, describeExport, exportsRoot, resolveExportDir } from '../pipelines/exports-list.mjs';
 
 const DRAFT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const JOB_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;

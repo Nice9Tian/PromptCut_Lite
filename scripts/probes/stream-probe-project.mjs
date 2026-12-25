@@ -31,7 +31,7 @@
  * `particles.tsx`, same in export, unrelated to track streams, see report.
  */
 import '../lib/no-user-dirs.mjs'; // First import: does not inherit external PROMPTCUT_EXPORT_DIR / PROMPTCUT_DATA_DIR; outputs do not land in the user's Videos\PromptCut
-import { FramePipeline } from '../../server/frame-pipeline.mjs';
+import { FramePipeline } from '../../server/pipelines/frame-pipeline.mjs';
 
 // See file header: frosted-glass card does not enter streams in these two probes (live renders
 // pressed on streams)

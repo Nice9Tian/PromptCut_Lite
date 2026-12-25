@@ -1,5 +1,5 @@
 diff --git a/server/test/agent/agent-c65.test.mjs b/server/test/agent/agent-c65.test.mjs
-index bfb13195eb2797eab98d48ba31992d9c4c39e38c..bec7e6709b90acae7847940cc275e7c6b2b3706a 100644
+index 6a9f32d28f3046875591eeb281e60dce1d0032ec..853c8cf30838a263fa349f227a2b8ef66ea3be8c 100644
 --- a/server/test/agent/agent-c65.test.mjs
 +++ b/server/test/agent/agent-c65.test.mjs
 @@ -19,7 +19,7 @@ import http from 'node:http';

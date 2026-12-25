@@ -25,7 +25,7 @@ import {
 } from "./cuts.ts";
 import { contentEndOf, effectiveDuration } from "./duration.ts";
 import { cameraFor, DEFAULT_FOV_DEG } from "./space3d.ts";
-import { frameIdentity } from "../../server/frame-identity.mjs";
+import { frameIdentity } from "../../server/lib/frame-identity.mjs";
 
 test("cutKindOf defaults to 2d and is never guessed from 3D clips on tracks", () => {
   const p = createEmptyProject("Test");

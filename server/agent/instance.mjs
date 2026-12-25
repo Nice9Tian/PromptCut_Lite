@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { overLimit } from '../http-guard.mjs';
+import { overLimit } from '../lib/http-guard.mjs';
 import { createCallPairing } from './call-pairing.mjs';
 import { createAgentSessions, CREATIVITY_HINT, CREATIVITY_LABEL, normalizeCreativity, projectCreativity } from './agent-sessions.mjs';
 import { createDesktopActivity } from './desktop-activity.mjs';
@@ -24,7 +24,7 @@ import { attachLink, createMultiAgent } from './multi-agent.mjs';
 import { createPresenceBridge } from './presence-bridge.mjs';
 import { loadRole } from './agent-roles.mjs';
 import { annotateError, annotateResult, createUserEditingBoard, userEditingFor } from './user-editing.mjs';
-import { effectiveIsFile } from '../card-overrides.mjs';
+import { effectiveIsFile } from '../lib/card-overrides.mjs';
 import { parkedCutsIndex, cutLookView, loadSsrHost } from './ssr-host.mjs';
 import { createExportService } from './export-video.mjs';
 import { modelToolName, pageToolName } from '../tools/ui-names.mjs';
@@ -363,7 +363,7 @@ export function createAgentInstance(env) {
     const imports = Promise.all([
       import(new URL("./agent-side.mjs", import.meta.url).href),
       import(new URL("./ssr-host.mjs", import.meta.url).href),
-      import(new URL("../mcp-tools.mjs", import.meta.url).href),
+      import(new URL("../lib/mcp-tools.mjs", import.meta.url).href),
     ]);
     let imported;
     if (bindSignal) {
@@ -529,7 +529,7 @@ export function createAgentInstance(env) {
    */
   const requestSkillPreview = (tool, args, result) => {
     if (!editorRes || (result && typeof result === 'object' && result.ok === false)) return;
-    void import(new URL('../skill-gate.mjs', import.meta.url).href).then((gate) => {
+    void import(new URL('../lib/skill-gate.mjs', import.meta.url).href).then((gate) => {
       if (!gate.readState().active || !editorRes) return;
       const clipId = typeof args?.clipId === 'string' ? args.clipId : typeof result?.clip?.id === 'string' ? result.clip.id : null;
       const start = typeof args?.start === 'number' ? args.start : null;
@@ -666,7 +666,7 @@ export function createAgentInstance(env) {
   }
 
   async function callToolScoped(tool, args, agent, callId) {
-    const { tools } = await import(new URL('../mcp-tools.mjs', import.meta.url).href);
+    const { tools } = await import(new URL('../lib/mcp-tools.mjs', import.meta.url).href);
     const toolDef = tools.find((t) => t.name === tool);
 
     if (!toolDef) {
@@ -713,7 +713,7 @@ export function createAgentInstance(env) {
      */
     if (!HOSTED) { // Cloud nodes have no desktop app sessions and no SKILL mode
       const callerEntry = agentSessions.get(agent);
-      const gate = await import(new URL('../skill-gate.mjs', import.meta.url).href);
+      const gate = await import(new URL('../lib/skill-gate.mjs', import.meta.url).href);
       const verdict = gate.checkGate(tool, callerEntry.registeredAt ? callerEntry.type : 'unknown');
       if (!verdict.ok) return { ok: false, skillClosed: true, error: verdict.message, message: verdict.message };
     }
@@ -815,7 +815,7 @@ export function createAgentInstance(env) {
       if (tool === 'report_progress') {
         // Progress reports only undergo validation and normalization; the UI directly reads input in the
         // tool_call event.
-        const { validateProgressReport } = await import(new URL('../progress-report.mjs', import.meta.url).href);
+        const { validateProgressReport } = await import(new URL('../lib/progress-report.mjs', import.meta.url).href);
         const checked = validateProgressReport(args);
         if (!checked.ok) {
           return { ok: false, error: checked.error };
@@ -961,7 +961,7 @@ export function createAgentInstance(env) {
         if (typeof data.projectCreativity === 'string') projectCreativityHint = normalizeCreativity(data.projectCreativity);
         agentSessions.register(agentId, {
           type: provider === 'api' ? 'api' : 'cli',
-          vendor: provider === 'api' ? String((await import(new URL('../ai-config.mjs', import.meta.url).href)).publicConfig()?.api?.vendor || 'api') : String(provider || ''),
+          vendor: provider === 'api' ? String((await import(new URL('../lib/ai-config.mjs', import.meta.url).href)).publicConfig()?.api?.vendor || 'api') : String(provider || ''),
           role: 'main',
           creativity: normalizeCreativity(data.creativity),
         });
@@ -1021,7 +1021,7 @@ export function createAgentInstance(env) {
         const runId = Math.random().toString(36).substring(2, 9);
         res.write(`data: ${JSON.stringify({ type: 'run', runId })}\n\n`);
 
-        const { publicConfig } = await import(new URL('../ai-config.mjs', import.meta.url).href);
+        const { publicConfig } = await import(new URL('../lib/ai-config.mjs', import.meta.url).href);
         const cfg = publicConfig();
 
         // Quota circuit breaker: check usage for this route first; if it exceeds the limit, do not launch

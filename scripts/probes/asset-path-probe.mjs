@@ -60,10 +60,10 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import puppeteer from 'puppeteer';
 import { PROBE_CHROME_ARGS } from './probe-chrome.mjs';
-import { findFfmpeg } from '../../server/ai-visual.mjs';
-import { measureArgs, parseEbur128 } from '../../server/audio-measure.mjs';
-import { filePcmArgs, decodePcm } from '../../server/audio-pcm.mjs';
-import { pythonAcceptsUrl, pythonInput } from '../../server/perception-source.mjs';
+import { findFfmpeg } from '../../server/lib/ai-visual.mjs';
+import { measureArgs, parseEbur128 } from '../../server/lib/audio-measure.mjs';
+import { filePcmArgs, decodePcm } from '../../server/lib/audio-pcm.mjs';
+import { pythonAcceptsUrl, pythonInput } from '../../server/lib/perception-source.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);

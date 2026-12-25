@@ -22,16 +22,16 @@ import { PNG } from 'pngjs';
 import {
   planStreams, planListStreams, queueStreamOf, isolatedStreamProject, streamEligible, belowStreamEligible,
   soloStreamKind, graphCardWithInputs, pngAlphaBox, SEGMENT_FRAMES, SPARSE_STRIDE,
-} from '../../frame-stream.mjs';
-import { CardFrameCache } from '../../card-cache.mjs';
-import { frameIdentity } from '../../frame-identity.mjs';
+} from '../../pipelines/frame-stream.mjs';
+import { CardFrameCache } from '../../pipelines/card-cache.mjs';
+import { frameIdentity } from '../../lib/frame-identity.mjs';
 import { resultKeyOf } from '../../render-node/fingerprint.mjs';
 import { splitPlan, planTaskOf } from '../../render-node/split.mjs';
 import { checkClaimable } from '../../render-node/filter.mjs';
 import { listPlanOverrides } from '../../render-node/local-node.mjs';
 import { clipsPlanTaskOf } from '../../render-queue/messages.mjs';
-import { layerStreamsOf } from '../../artifact-transfer.mjs';
-import { localMediaGate } from '../../queue-local-media.mjs';
+import { layerStreamsOf } from '../../pipelines/artifact-transfer.mjs';
+import { localMediaGate } from '../../pipelines/queue-local-media.mjs';
 import { projectCardGraph } from '../../../src/kernel/cardGraph.mjs';
 import { streamInputSig } from '../../../src/render/streamInputSig.mjs';
 

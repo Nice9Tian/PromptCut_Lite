@@ -11,9 +11,9 @@
  */
 import test, { mock, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMirrorStore } from '../../mirror-store.mjs';
-import { FramePipeline } from '../../frame-pipeline.mjs';
-import { interactionReason, PLAYING_STALE_MS } from '../../queue-idle.mjs';
+import { createMirrorStore } from '../../lib/mirror-store.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
+import { interactionReason, PLAYING_STALE_MS } from '../../pipelines/queue-idle.mjs';
 
 /** Page keepalive interval (`PLAYHEAD_KEEPALIVE_MS` in `src/render/dataMirror.ts`) */
 const KEEPALIVE_MS = 2000;

@@ -1,5 +1,5 @@
 diff --git a/server/test/asset/asset-store-http.test.mjs b/server/test/asset/asset-store-http.test.mjs
-index 30d70d87b04eddcf45b0a92c9e626eede4d2a197..16e2cd26c9063a45e05fecc17e76cfea05f12818 100644
+index 3bdc2e0ad0fbdbdcc38bb544a1cb5341fe28f3fe..d78caa13a43b305e2c769bae5a867227dc572799 100644
 --- a/server/test/asset/asset-store-http.test.mjs
 +++ b/server/test/asset/asset-store-http.test.mjs
 @@ -1,6 +1,6 @@

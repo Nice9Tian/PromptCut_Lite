@@ -39,7 +39,7 @@ import { PNG } from 'pngjs';
 import { captureFrame } from '../../bakery/capture-frame.mjs';
 import { closeBrowserBounded } from '../../bakery/chrome.mjs';
 import { findFfmpeg, ffprobeOf } from '../../bakery/ffmpeg.mjs';
-import { rawEolPlugin } from '../../raw-eol.mjs';
+import { rawEolPlugin } from '../../lib/raw-eol.mjs';
 import { wsClient } from '../_helpers/fake-ws-kit.mjs';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..');
@@ -301,14 +301,14 @@ test('MCP export_video and get_export_status render parked cut with title overla
     { docservicePlugin },
     { projectsPlugin },
   ] = await Promise.all([
-    import('../../vite-plugin-api-guard.ts'),
-    import('../../vite-plugin-export.ts'),
-    import('../../vite-plugin-mirror.ts'),
-    import('../../vite-plugin-media.ts'),
-    import('../../vite-plugin-ai.ts'),
-    import('../../vite-plugin-cards.ts'),
-    import('../../vite-plugin-docservice.ts'),
-    import('../../vite-plugin-projects.ts'),
+    import('../../vite-plugins/vite-plugin-api-guard.ts'),
+    import('../../vite-plugins/vite-plugin-export.ts'),
+    import('../../vite-plugins/vite-plugin-mirror.ts'),
+    import('../../vite-plugins/vite-plugin-media.ts'),
+    import('../../vite-plugins/vite-plugin-ai.ts'),
+    import('../../vite-plugins/vite-plugin-cards.ts'),
+    import('../../vite-plugins/vite-plugin-docservice.ts'),
+    import('../../vite-plugins/vite-plugin-projects.ts'),
   ]);
 
   // Start a live single-process PromptCut Vite server on an ephemeral loopback port.

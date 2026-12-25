@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { encodeQr, encodeCodewords, qrSvg, MAX_VERSION } from '../../qr.mjs';
+import { encodeQr, encodeCodewords, qrSvg, MAX_VERSION } from '../../lib/qr.mjs';
 
 const BILI = 'https://account.bilibili.com/h5/account-h5/auth/scan-web?navhide=1&callback=close&qrcode_key=aa6b16028dda91ae6543bed069a249ea&from=';
 

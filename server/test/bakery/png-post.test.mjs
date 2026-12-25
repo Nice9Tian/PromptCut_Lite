@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { PNG } from "pngjs";
-import { postFrame, shrink, flatten, transparentRatio, MAX_EDGE } from "../../png-post.mjs";
+import { postFrame, shrink, flatten, transparentRatio, MAX_EDGE } from "../../lib/png-post.mjs";
 
 function png(w, h, fill) {
   const p = new PNG({ width: w, height: h });

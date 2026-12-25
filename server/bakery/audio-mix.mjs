@@ -10,7 +10,7 @@ import fs from 'fs/promises';
 import fsSync from 'node:fs';
 import { spawn } from 'child_process';
 import { MISSING_MATERIAL_WAV } from './mux-audio.mjs';
-import { sandboxArgsFor, withSandboxHint } from '../chrome-sandbox.mjs';
+import { sandboxArgsFor, withSandboxHint } from '../lib/chrome-sandbox.mjs';
 
 /** Confirmed missing audio always reads the fixed software resource, never project media/path data. */
 export function audioClipInput(entry) {

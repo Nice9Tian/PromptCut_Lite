@@ -39,11 +39,11 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { PCM_LIMITS, pcmFormat, windowOf, sampleBudgetError, filePcmArgs, timelinePcmArgs, deinterleave } from '../../audio-pcm.mjs';
-import { timelineMeasureArgs } from '../../audio-measure.mjs';
-import { measureJs, probeAudioChannels } from '../../audio-measure-js.mjs';
-import { createAudioSandbox, clampTimeout, SANDBOX_LIMITS } from '../../audio-sandbox.mjs';
-import { findFfmpeg } from '../../ai-visual.mjs';
+import { PCM_LIMITS, pcmFormat, windowOf, sampleBudgetError, filePcmArgs, timelinePcmArgs, deinterleave } from '../../lib/audio-pcm.mjs';
+import { timelineMeasureArgs } from '../../lib/audio-measure.mjs';
+import { measureJs, probeAudioChannels } from '../../lib/audio-measure-js.mjs';
+import { createAudioSandbox, clampTimeout, SANDBOX_LIMITS } from '../../lib/audio-sandbox.mjs';
+import { findFfmpeg } from '../../lib/ai-visual.mjs';
 
 /* ------------------------------------------------------------------ Pure functions */
 

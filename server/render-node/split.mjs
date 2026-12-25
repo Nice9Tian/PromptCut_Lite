@@ -1,5 +1,5 @@
 import { QUEUE_DEFAULTS, taskIdOf, lockKeyOf, backfillPlanTaskOf, isBackfillPlan, clipsPlanTaskOf, isClipsPlan, isListPlan, STREAM_DENSITY_SPARSE } from '../render-queue/index.mjs';
-import { snapshotTier } from '../snapshot-tier.mjs';
+import { snapshotTier } from '../lib/snapshot-tier.mjs';
 import { resultKeyOf } from './fingerprint.mjs';
 import { isStreamOrigin, streamSegmentFrameCount, STREAM_SEGMENT_FRAMES } from '../../shared/render/streamSegments.mjs';
 import { EXPORT_FRAMES_PRIORITY } from './export-plan.mjs';

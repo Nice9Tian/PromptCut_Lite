@@ -1,0 +1,80 @@
+diff --git a/server/vite-plugins/vite-plugin-media.ts b/server/vite-plugins/vite-plugin-media.ts
+index 88dd4c9f8f06500090e6549eed5b4611eaccce1b..c675e8baf3e04a1b2bdb0811e18717873a8d44ea 100644
+--- a/server/vite-plugins/vite-plugin-media.ts
++++ b/server/vite-plugins/vite-plugin-media.ts
+@@ -696,61 +696,6 @@ export function mediaMiddleware(root: string, options: ProjectMediaOptions = {})
+       }
+     }
+ 
+-    // GET /api/media/storage/config: public parameters from the cloud drive connector for the page
+-    // (task brief docs/plan/drive-connector-task.md section 5).
+-    // If env vars are not set, return configured: false; UI grays out the entry with an explanation,
+-    // without throwing an error.
+-    if (req.method === "GET" && req.url.split("?")[0] === "/api/media/storage/config") {
+-      const { buildExtensions }: any = await import("./vite-plugin-hosted-gate");
+-      const storageConfig = buildExtensions.mediaStorage?.storageConfig;
+-      if (typeof storageConfig !== "function") return next();
+-      res.setHeader("Content-Type", "application/json");
+-      return res.end(JSON.stringify(storageConfig()));
+-    }
+-
+-    // GET /oauth2callback: authorization popup landing page for A2: sends auth code back
+-    // to the opening page via postMessage, then closes itself.
+-    // This address must match byte-for-byte with the redirect URI registered in Google Console;
+-    // the prefix filter at the main entry point above must also let it through.
+-    if (req.method === "GET" && req.url.split("?")[0] === OAUTH_CALLBACK_PATH) {
+-      const { buildExtensions }: any = await import("./vite-plugin-hosted-gate");
+-      const callbackHtml = buildExtensions.mediaStorage?.callbackHtml;
+-      if (typeof callbackHtml !== "function") return next();
+-      res.setHeader("Content-Type", "text/html; charset=utf-8");
+-      // The auth code is in the address bar; do not let it enter any cache
+-      res.setHeader("Cache-Control", "no-store");
+-      return res.end(callbackHtml());
+-    }
+-
+-    // Four endpoints of the cloud drive connector (task brief section 5). A3 passes the one-time
+-    // token in with import; A2 connects first, then imports (without token).
+-    // Tokens and auth codes are pass-through only: not written to disk, not logged, not in responses.
+-    if (req.method && req.url.split("?")[0].startsWith("/api/media/storage/")) {
+-      const route = req.url.split("?")[0].slice("/api/media/storage/".length);
+-      const { buildExtensions }: any = await import("./vite-plugin-hosted-gate");
+-      const mod: any = buildExtensions.mediaStorage;
+-      if (!mod) return next();
+-      const { assetServiceOrigin }: any = await import("../lib/asset-client");
+-      const ctx = { origin: assetServiceOrigin, root, ownership: null };
+-      const send = (body: unknown, status = 200) => {
+-        res.statusCode = status;
+-        res.setHeader("Content-Type", "application/json");
+-        return res.end(JSON.stringify(body));
+-      };
+-      try {
+-        if (req.method === "POST" && route === "import") return send({ ok: true, ...(await mod.handleStorageImport(await readJsonBody(req), ctx)) });
+-        if (req.method === "POST" && route === "connect") return send({ ok: true, ...(await mod.handleConnect(await readJsonBody(req), ctx)) });
+-        if (req.method === "GET" && route === "connections") return send(await mod.handleConnections(ctx));
+-        if (req.method === "POST" && route === "disconnect") return send({ ok: true, ...(await mod.handleDisconnect(await readJsonBody(req), ctx)) });
+-      } catch (err: any) {
+-        return send({
+-          ok: false,
+-          error: String(err?.code || "error"),
+-          message: err instanceof Error ? err.message : String(err),
+-        }, mod.statusForCode(err?.code));
+-      }
+-    }
+-
+     // POST /api/media/tiers/backfill { items: [{ hash, name? }] }: backfill small-size assets when
+     // opening project (C6.6 design doc section 9 item 2):
+     // videos with this original-size asset in local content store are queued for background transcoding,
+@@ -938,12 +883,7 @@ export function mediaMiddleware(root: string, options: ProjectMediaOptions = {})
+   };
+   return async function media(req: Connect.IncomingMessage, res: ServerResponse, next: () => void) {
+     const pathname = String(req.url ?? "").split("?")[0];
+-    // `/oauth2callback` is not in the first two prefixes, but must be handled here: it is the
+-    // authorization popup landing page for cloud drive connector A2; the address must match
+-    // byte-for-byte with the redirect URI registered in Google Console, so the prefix cannot be changed.
+-    // Missing it causes vite's SPA fallback to catch it, rendering the entire editor in the popup,
+-    // and the auth code will never return to the page that opened it (actually hit this on 2026-10-24).
+-    if (!pathname.startsWith("/@media/") && !pathname.startsWith("/api/media/") && pathname !== OAUTH_CALLBACK_PATH) return next();
++    if (!pathname.startsWith("/@media/") && !pathname.startsWith("/api/media/")) return next();
+     let context = (req as any)[Symbol.for("promptcut.asset.request.v2")];
+     try {
+       if (!context && options.projectAccess) {

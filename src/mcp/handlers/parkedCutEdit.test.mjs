@@ -282,7 +282,7 @@ test("list_cuts with cutId: additionally returns that cut's timeline, so clip id
 });
 
 test("Tool descriptions: list_cuts / user_interface_switch_cut / update_clip state that editing existing clips in other cuts needs no switch", async () => {
-  const { tools } = await import("../../../server/mcp-tools.mjs");
+  const { tools } = await import("../../../server/lib/mcp-tools.mjs");
   const d = (n) => tools.find((t) => t.name === n).description;
   assert.match(d("list_cuts"), /does not need user_interface_switch_cut/);
   assert.match(d("list_cuts"), /without switching the active cut/);

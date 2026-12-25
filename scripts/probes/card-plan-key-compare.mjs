@@ -58,7 +58,7 @@ function checkoutBase(ref) {
 let base;
 try { base = checkoutBase(BASE_REF); } catch (error) { console.error(error); process.exit(2); }
 const BASE = base.dir;
-const load = root => import(pathToFileURL(path.join(root, 'server/card-cache.mjs')).href);
+const load = root => import(pathToFileURL(path.join(root, 'server/pipelines/card-cache.mjs')).href);
 const DEFS = { 'punch-pill': { id: 'punch-pill', defaults: { text: '' } }, 'focus-card': { id: 'focus-card', defaults: {} }, 'particles': { id: 'particles', defaults: {} }, 'odometer': { id: 'odometer', defaults: {} },
   'fx-tint': { id: 'fx-tint', kind: 'filter', defaults: {}, card() {} }, 'av-pulse': { id: 'av-pulse', frameMode: 'direct', defaults: {} } };
 const E = { kind: 'outline', color: '#ffd400', size: 8 };

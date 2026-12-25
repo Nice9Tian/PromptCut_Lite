@@ -16,7 +16,7 @@ import { normalizeOs, gpuClassOf, chromeMajorOf, envFingerprintOf, describeEnvir
 import { DEFAULT_WEIGHT_POLICY, checkClaimable, filterClaimable } from '../../render-node/filter.mjs';
 import { rankCandidates, pickCandidate } from '../../render-node/pick.mjs';
 import { planTaskOf, splitPlan } from '../../render-node/split.mjs';
-import { cardSampling } from '../../card-identity.mjs';
+import { cardSampling } from '../../lib/card-identity.mjs';
 
 const sha256 = text => crypto.createHash('sha256').update(text).digest('hex');
 // Two formulas from contract B.1, implemented independently to compute expected values

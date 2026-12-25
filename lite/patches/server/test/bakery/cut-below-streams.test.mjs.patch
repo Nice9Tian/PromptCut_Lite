@@ -1,5 +1,5 @@
 diff --git a/server/test/bakery/cut-below-streams.test.mjs b/server/test/bakery/cut-below-streams.test.mjs
-index 1af18582f9b673624b87c2d33acd9b28b033f236..7e1f4f537602bc58bebe8bf8af3ae5183d3bf343 100644
+index 6469a64b000a8dece21a7054430e077485184ad9..3d4405c82f3328e45fa963576e261d07ef37be36 100644
 --- a/server/test/bakery/cut-below-streams.test.mjs
 +++ b/server/test/bakery/cut-below-streams.test.mjs
 @@ -18,14 +18,10 @@
@@ -20,8 +20,8 @@ index 1af18582f9b673624b87c2d33acd9b28b033f236..7e1f4f537602bc58bebe8bf8af3ae518
  import { test } from 'node:test';
  import assert from 'node:assert/strict';
  import crypto from 'node:crypto';
-@@ -38,9 +34,7 @@ import { CardFrameCache } from '../../card-cache.mjs';
- import { captureCode } from '../../frame-code.mjs';
+@@ -38,9 +34,7 @@ import { CardFrameCache } from '../../pipelines/card-cache.mjs';
+ import { captureCode } from '../../lib/frame-code.mjs';
  import { splitPlan } from '../../render-node/split.mjs';
  import { clipsPlanTaskOf } from '../../render-queue/index.mjs';
 -import { resultKeyOf as serverResultKeyOf } from '../../render-node/fingerprint.mjs';

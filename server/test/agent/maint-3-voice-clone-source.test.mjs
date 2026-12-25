@@ -25,8 +25,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createAssetHarness, ROOT } from '../_helpers/fake-asset-service.mjs';
-import { AssetSourceError, createAssetSourceResolver } from '../../audio-source.mjs';
-import { findFfmpeg } from '../../ai-visual.mjs';
+import { AssetSourceError, createAssetSourceResolver } from '../../lib/audio-source.mjs';
+import { findFfmpeg } from '../../lib/ai-visual.mjs';
 
 const harness = createAssetHarness();
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-mnt3-voice-'));
@@ -35,7 +35,7 @@ after(async () => { await harness.cleanup(); fs.rmSync(TMP, { recursive: true, f
 let voice;
 let VoiceError;
 before(async () => {
-  voice = await import(harness.compileTs(path.join(ROOT, 'server', 'vite-plugin-voice.ts')));
+  voice = await import(harness.compileTs(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-voice.ts')));
   ({ VoiceError } = await import('../../voice/providers.mjs'));
 });
 

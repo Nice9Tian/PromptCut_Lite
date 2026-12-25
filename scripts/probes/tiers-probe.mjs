@@ -134,7 +134,7 @@ let ok = false;
 let browser = null;
 try {
   for (const p of [PORT_A, PORT_A + 1, PORT_A + 2, PORT_R, PORT_R + 1, PORT_R + 2]) if (!(await portFree(p))) throw new Error(`Port ${p} is in use`);
-  const { faststartState } = await import(pathToFileURL(path.join(ROOT, 'server', 'media-tiers.mjs')).href);
+  const { faststartState } = await import(pathToFileURL(path.join(ROOT, 'server', 'pipelines', 'media-tiers.mjs')).href);
 
   // ---- Assets ----
   const fx = path.join(WORK, 'fixtures');

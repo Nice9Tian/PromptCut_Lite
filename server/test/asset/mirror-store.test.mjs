@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createMirrorStore, MAX_VERSIONS } from "../../mirror-store.mjs";
+import { createMirrorStore, MAX_VERSIONS } from "../../lib/mirror-store.mjs";
 import { changedClips, projectHash } from "../../../src/render/changedClips.mjs";
 
 /**

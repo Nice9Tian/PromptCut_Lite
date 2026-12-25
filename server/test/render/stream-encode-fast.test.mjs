@@ -20,7 +20,7 @@ import {
   streamFilter, streamFilterIdentity, STREAM_ENCODERS, openStreamSegmentEncoder, endsWithCompleteMfra,
   dropStreamEncoderSpares, streamEncoderSpareCount, streamPrewarmEnabled, streamSegmentArgs, streamFilterThreads,
 } from '../../bakery/ffmpeg.mjs';
-import { encoderParamsHash, splitFmp4, segmentInfo } from '../../frame-stream.mjs';
+import { encoderParamsHash, splitFmp4, segmentInfo } from '../../pipelines/frame-stream.mjs';
 
 const ffmpegOk = spawnSync('ffmpeg', ['-version'], { windowsHide: true }).status === 0;
 after(() => dropStreamEncoderSpares());

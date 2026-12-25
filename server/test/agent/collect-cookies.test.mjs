@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import {
   SITES, siteOfUrl, toNetscape, parseNetscape, assessLogin,
   saveCookies, savedCookieStatus, forgetCookies, pickCookies, cookieFilePath,
-} from '../../collect-cookies.mjs';
+} from '../../lib/collect-cookies.mjs';
 
 const NOW = 1_800_000_000_000; // 2027-01
 const IN_A_MONTH = Math.floor(NOW / 1000) + 30 * 86400;

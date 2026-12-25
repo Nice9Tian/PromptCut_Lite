@@ -16,7 +16,7 @@ const kernel = path.join(root, "src", "kernel", "k.ts");
 fs.writeFileSync(kernel, "kernel");
 
 process.env.PROMPTCUT_CARD_OVERRIDES = over;
-const m = await import("../../card-overrides.mjs");
+const m = await import("../../lib/card-overrides.mjs");
 
 test("reads the base copy when unmodified", () => {
   assert.equal(m.readEffective(root, card), "base");

@@ -27,11 +27,11 @@ import { spawnSync } from 'node:child_process';
 import { PNG } from 'pngjs';
 import { bakeStream } from '../../bakery/bake.mjs';
 import { dropStreamEncoderSpares } from '../../bakery/ffmpeg.mjs';
-import { StreamProducer, planStreams, STREAM_CODE_VERSION, SEGMENT_FRAMES, SPARSE_STRIDE } from '../../frame-stream.mjs';
-import { CardFrameCache } from '../../card-cache.mjs';
-import { cardSnapshotIdentity, cardSampling } from '../../card-identity.mjs';
-import { captureCode, snapshotCode, invalidateFrameCode } from '../../frame-code.mjs';
-import { createReadyHub } from '../../ready-index.mjs';
+import { StreamProducer, planStreams, STREAM_CODE_VERSION, SEGMENT_FRAMES, SPARSE_STRIDE } from '../../pipelines/frame-stream.mjs';
+import { CardFrameCache } from '../../pipelines/card-cache.mjs';
+import { cardSnapshotIdentity, cardSampling } from '../../lib/card-identity.mjs';
+import { captureCode, snapshotCode, invalidateFrameCode } from '../../lib/frame-code.mjs';
+import { createReadyHub } from '../../pipelines/ready-index.mjs';
 import { packTransparentRuns } from '../../../src/render/gl/canvasGrab.ts';
 
 const ffmpegOk = spawnSync('ffmpeg', ['-version'], { windowsHide: true }).status === 0;

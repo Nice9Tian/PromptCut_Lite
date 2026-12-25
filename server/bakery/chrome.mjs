@@ -2,7 +2,7 @@ import puppeteer from 'puppeteer';
 import path from 'path';
 import fsSync from 'node:fs';
 import { launchHealthyChrome } from './chrome-health.mjs';
-import { noSandboxReason, withSandboxHint } from '../chrome-sandbox.mjs';
+import { noSandboxReason, withSandboxHint } from '../lib/chrome-sandbox.mjs';
 import {
   DEFAULT_CLOSE_TIMEOUT_MS,
   DEFAULT_SCREENSHOT_TIMEOUT_MS,

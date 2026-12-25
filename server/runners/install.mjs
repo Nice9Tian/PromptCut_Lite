@@ -1,4 +1,4 @@
-import { tr } from "../i18n.mjs";
+import { tr } from "../lib/i18n.mjs";
 // Native installers: no separate Node.js/npm dependency. Each vendor publishes the same installer
 // twice: a PowerShell script for Windows and a shell script for macOS and Linux.
 // `shell` is the interpreter the vendor's shell script asks for in its first line.

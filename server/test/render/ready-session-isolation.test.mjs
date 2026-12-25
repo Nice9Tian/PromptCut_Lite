@@ -20,8 +20,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FramePipeline } from '../../frame-pipeline.mjs';
-import { createReadyHub, DEFAULT_READY_SESSION } from '../../ready-index.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
+import { createReadyHub, DEFAULT_READY_SESSION } from '../../pipelines/ready-index.mjs';
 
 const control = (clipId, snapshotKey, tier = 'shared') => ({ clipId, snapshotKey, tier, capabilities: { frameMode: 'stateful', compositing: tier === 'shared' ? 'independent' : 'belowDependent' } });
 const fakeBatch = (clipId, key, frames = [[0, 9]], tier = 'shared') => ({ clipId, key, tier, written: true, close: async () => ({ frames }) });
@@ -399,7 +399,7 @@ test('staged cap: when over the limit, drop the key untouched the longest', () =
 });
 
 test('session parameter validation: omitted = default session, too long / non-string = rejected', async () => {
-  const { readySessionOf, READY_SESSION_ID_MAX } = await import('../../ready-index.mjs');
+  const { readySessionOf, READY_SESSION_ID_MAX } = await import('../../pipelines/ready-index.mjs');
   assert.equal(readySessionOf(undefined), DEFAULT_READY_SESSION);
   assert.equal(readySessionOf('abc'), 'abc');
   assert.equal(readySessionOf('x'.repeat(READY_SESSION_ID_MAX + 1)), null);

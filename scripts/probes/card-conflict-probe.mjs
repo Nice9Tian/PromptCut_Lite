@@ -34,7 +34,7 @@ import { createDocService } from '../../server/docservice/service.mjs';
 import { contentModule } from '../../server/docservice/modules/content.mjs';
 import { createMemoryStore } from '../../server/docservice/store/index.mjs';
 import { createWsEndpoint } from '../../server/render-node/ws-transport.mjs';
-import { createCardSync } from '../../server/card-sync.mjs';
+import { createCardSync } from '../../server/pipelines/card-sync.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : d; };
@@ -43,7 +43,7 @@ const PORT = Number(arg('--port', 5890));
 const DOC_PORT = Number(arg('--doc-port', 5896));
 const OUT = path.resolve(arg('--out', path.join(ROOT, 'out', 'conflict-merge')));
 fs.mkdirSync(OUT, { recursive: true });
-const cards = await import('../../server/vite-plugin-cards.ts');
+const cards = await import('../../server/vite-plugins/vite-plugin-cards.ts');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fails = [];
 const out = { ok: false, steps: {} };

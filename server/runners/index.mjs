@@ -48,7 +48,7 @@ export async function listProviders(opts = {}) {
   const apiEntry = providers.find(p => p.id === 'api');
   if (apiEntry && !apiEntry.auth) {
     try {
-      const aiConfig = await import('../ai-config.mjs');
+      const aiConfig = await import('../lib/ai-config.mjs');
       const cfg = aiConfig.publicConfig();
       apiEntry.auth = {
         loggedIn: cfg.api.apiKey.set,
@@ -72,7 +72,7 @@ export async function listProviders(opts = {}) {
 }
 
 import { startCliLoop } from './cli-loop.mjs';
-import { tr } from '../i18n.mjs';
+import { tr } from '../lib/i18n.mjs';
 
 export function startRun(opts) {
   if (opts.provider === 'claude') return startClaude(opts);

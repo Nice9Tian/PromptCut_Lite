@@ -217,7 +217,7 @@ try {
   const b3px = centerOf(b3.body?.result, 'B3-cut1.png');
   check('B3', b3.body?.ok && isRed(b3px) && b3.body.result?.cut?.id === 'cut-1', 'Copy path: without a cutId, it returns Cut 1 (red)', { px: b3px, cut: b3.body?.result?.cut, error: b3.body?.error });
 
-  const { tools } = await import('../../server/mcp-tools.mjs');
+  const { tools } = await import('../../server/lib/mcp-tools.mjs');
   const names = new Set(tools.map((t) => t.name));
   check('B4', !names.has('switch_cut') && names.has('user_interface_switch_cut') && !!tools.find((t) => t.name === 'see_frames')?.inputSchema?.properties?.cutId,
     'Tool manifest: no old name switch_cut, has user_interface_switch_cut; see_frames accepts cutId');

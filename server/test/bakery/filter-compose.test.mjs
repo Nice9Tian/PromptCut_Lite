@@ -8,8 +8,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildComposeArgs, composeLayers } from "../../export-compose.mjs";
-import { extractArgs, mediaLayersAt } from "../../vision-compose.mjs";
+import { buildComposeArgs, composeLayers } from "../../lib/export-compose.mjs";
+import { extractArgs, mediaLayersAt } from "../../lib/vision-compose.mjs";
 
 const FILTERS = [
   { id: "fx-s", name: "Cool tone", ops: [{ kind: "saturate", value: 0.6 }, { kind: "hue", value: -20 }, { kind: "brightness", value: 1 }] },

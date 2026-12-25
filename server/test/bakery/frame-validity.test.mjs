@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PNG } from 'pngjs';
-import { isFullyTransparentPng } from '../../frame-validity.mjs';
+import { isFullyTransparentPng } from '../../lib/frame-validity.mjs';
 
 const rgba = (width, height, paint = () => {}) => {
   const png = new PNG({ width, height });

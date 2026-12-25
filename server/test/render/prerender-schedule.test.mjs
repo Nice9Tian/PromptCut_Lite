@@ -8,9 +8,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FramePipeline } from '../../frame-pipeline.mjs';
-import { declaredHeavy, prerenderSetOf, prerenderSetOfPlan } from '../../prerender-set.mjs';
-import { createReadyHub } from '../../ready-index.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
+import { declaredHeavy, prerenderSetOf, prerenderSetOfPlan } from '../../lib/prerender-set.mjs';
+import { createReadyHub } from '../../pipelines/ready-index.mjs';
 
 const control = (clipId, count, firstFrame = 0) => ({ clipId, count, sampling: { firstFrame } });
 const scheduler = wanted => ({

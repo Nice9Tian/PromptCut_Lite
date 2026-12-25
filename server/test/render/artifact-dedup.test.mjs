@@ -37,8 +37,8 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
   },
 });
 
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
-const { snapshotDir } = await import('../../snapshot-store.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
+const { snapshotDir } = await import('../../pipelines/snapshot-store.mjs');
 const F = await import('../_helpers/fake-artifact-fixtures.mjs');
 const { resultKeyOf } = await import('../../render-node/fingerprint.mjs');
 const {
@@ -47,7 +47,7 @@ const {
 } = F;
 
 let transfer = null, transferError = null;
-try { transfer = await import('../../artifact-transfer.mjs'); } catch (err) { transferError = err; }
+try { transfer = await import('../../pipelines/artifact-transfer.mjs'); } catch (err) { transferError = err; }
 let clientMod = null, clientError = null;
 try { clientMod = await import('../../asset-store/client.mjs'); } catch (err) { clientError = err; }
 function T() {

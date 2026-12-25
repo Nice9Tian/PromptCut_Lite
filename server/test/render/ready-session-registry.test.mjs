@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createReadySessionRegistry, replayReadySessions, READY_REGISTRY_MAX } from '../../ready-session-registry.mjs';
+import { createReadySessionRegistry, replayReadySessions, READY_REGISTRY_MAX } from '../../lib/ready-session-registry.mjs';
 
 test('registration: for one session only the largest localRev is kept (out-of-order reports do not go backwards); the default session and ones without a localRev are not registered', () => {
   const registry = createReadySessionRegistry();
@@ -76,7 +76,7 @@ test('replay: one session failing does not affect the ones after it; stops when 
 });
 
 test('replay cap: only the few most recently active sessions are replayed (tabs closed long ago do not waste background work)', async () => {
-  const { READY_REPLAY_MAX } = await import('../../ready-session-registry.mjs');
+  const { READY_REPLAY_MAX } = await import('../../lib/ready-session-registry.mjs');
   let now = 0;
   const registry = createReadySessionRegistry({ now: () => ++now });
   for (let i = 0; i < READY_REPLAY_MAX + 3; i++) registry.record(`s${i}`, 1);

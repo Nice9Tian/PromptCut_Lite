@@ -67,8 +67,8 @@ function compileTs(absFile) {
   return url;
 }
 
-const ASSET_SRC = path.join(ROOT, 'server', 'asset-service.ts');
-const media = await import(compileTs(path.join(ROOT, 'server', 'vite-plugin-media.ts')));
+const ASSET_SRC = path.join(ROOT, 'server', 'pipelines', 'asset-service.ts');
+const media = await import(compileTs(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-media.ts')));
 const asset = await import(compileTs(ASSET_SRC));
 
 let storeMod = null;

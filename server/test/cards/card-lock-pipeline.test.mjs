@@ -65,11 +65,11 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
   },
 });
 
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
-const { CardFrameCache } = await import('../../card-cache.mjs');
-const { SnapshotStore } = await import('../../snapshot-store.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
+const { CardFrameCache } = await import('../../pipelines/card-cache.mjs');
+const { SnapshotStore } = await import('../../pipelines/snapshot-store.mjs');
 const { describeEnvironment } = await import('../../render-node/fingerprint.mjs');
-const loadCardLock = () => import('../../card-lock.mjs');
+const loadCardLock = () => import('../../pipelines/card-lock.mjs');
 
 /* ------------------------------------------------------------------ Constants */
 

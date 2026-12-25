@@ -26,7 +26,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 
-import { createAssetSink } from '../../artifact-transfer.mjs';
+import { createAssetSink } from '../../pipelines/artifact-transfer.mjs';
 import { createRenderQueue } from '../../render-queue/index.mjs';
 import { createLocalNode } from '../../render-node/local-node.mjs';
 import { createLoopback } from '../_helpers/fake-loopback-transport.mjs';

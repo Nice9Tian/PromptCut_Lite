@@ -97,7 +97,7 @@ import { spawn } from 'node:child_process';
 import puppeteer from 'puppeteer';
 import { PROBE_CHROME_ARGS } from './probe-chrome.mjs';
 
-import { stagePortsOf } from '../../server/stage-ports.mjs';
+import { stagePortsOf } from '../../server/lib/stage-ports.mjs';
 
 /* ------------------------------------------------------------------ Parameters */
 

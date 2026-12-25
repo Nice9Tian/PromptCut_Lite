@@ -15,8 +15,8 @@
 import { srcUrl } from '../../../src/testing/registerTs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { frameIdentity, trackPrefixes } from '../../frame-identity.mjs';
-import { cardSnapshotInputKeys, cardNodeIdentities } from '../../card-identity.mjs';
+import { frameIdentity, trackPrefixes } from '../../lib/frame-identity.mjs';
+import { cardSnapshotInputKeys, cardNodeIdentities } from '../../lib/card-identity.mjs';
 import { clipInputSig } from '../../../src/render/layerInputSig.mjs';
 import { projectHash } from '../../../src/render/changedClips.mjs';
 import { projectCardGraph } from '../../../src/kernel/cardGraph.mjs';
@@ -24,10 +24,10 @@ import { audioPlanOf } from '../../../src/kernel/audioPlan.mjs';
 import { flatPlanProject } from '../../../src/kernel/cutFlatten.mjs';
 import { withMediaRates, ffmpegVarispeed } from '../../../src/kernel/clipTime.mjs';
 import { buildFfmpegArgs, playableAudioPlan } from '../../bakery/mux-audio.mjs';
-import { timelineMixParts } from '../../audio-measure.mjs';
+import { timelineMixParts } from '../../lib/audio-measure.mjs';
 import { buildAudioPlan } from '../../bakery/mux-audio.mjs';
-import { mediaLayersAt } from '../../vision-compose.mjs';
-import { buildComposeArgs } from '../../export-compose.mjs';
+import { mediaLayersAt } from '../../lib/vision-compose.mjs';
+import { buildComposeArgs } from '../../lib/export-compose.mjs';
 
 const fixture = () => ({
   id: 'p', width: 1280, height: 720, fps: 30, duration: 12, themeId: 'dark',

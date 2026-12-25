@@ -1,5 +1,5 @@
 import { openBakery, bakeFrames } from '../server/bakery/index.mjs';
-import { postFrame } from '../server/png-post.mjs';
+import { postFrame } from '../server/lib/png-post.mjs';
 
 /**
  * Resident render worker: **one process guards one Chrome instance, taking jobs pass by pass**.

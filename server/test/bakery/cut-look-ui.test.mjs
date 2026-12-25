@@ -23,7 +23,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { cutLookView } from '../../../src/kernel/agentScopes.mjs';
 import { createAgentExecutor, PAGE_STATE_TOOLS, seeFramesView } from '../../agent/agent-exec.mjs';
-import { tools } from '../../mcp-tools.mjs';
+import { tools } from '../../lib/mcp-tools.mjs';
 import { UI_TOOL_RENAMES, modelToolName, pageToolName, isUserInterfaceTool } from '../../tools/ui-names.mjs';
 import { TOOL_ROUTES, SPECIAL_TOOLS } from '../../../src/mcp/routes.mjs';
 

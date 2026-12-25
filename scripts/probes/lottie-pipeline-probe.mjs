@@ -49,11 +49,11 @@ import fsSync from 'node:fs';
 import { PNG } from 'pngjs';
 import { flagArg } from './probe-connect.mjs';
 import { openEditorPage, sleep, startIsolatedEditor, waitFor } from './preview-stop-lib.mjs';
-import { FramePipeline } from '../../server/frame-pipeline.mjs';
+import { FramePipeline } from '../../server/pipelines/frame-pipeline.mjs';
 import { exportUnified } from '../../server/bakery/export-unified.mjs';
 import { bakeFrames, bakeStream } from '../../server/bakery/bake.mjs';
-import { SEGMENT_FRAMES } from '../../server/frame-stream.mjs';
-import { snapshotTier } from '../../server/snapshot-tier.mjs';
+import { SEGMENT_FRAMES } from '../../server/pipelines/frame-stream.mjs';
+import { snapshotTier } from '../../server/lib/snapshot-tier.mjs';
 
 const args = process.argv.slice(2);
 const PORT = Number(flagArg('port', '27610', args));

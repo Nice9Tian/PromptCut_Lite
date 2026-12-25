@@ -16,12 +16,12 @@
  */
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { isolateClip } from "../vision-project.mjs";
+import { isolateClip } from "../lib/vision-project.mjs";
 import { stripOuterFrameExpr } from "../../shared/kernel/frameExpr.mjs";
 import { activeCutEntry } from "../../shared/kernel/camera.mjs";
-import { cardCodeHash } from "../card-overrides.mjs";
-import { assetServiceOrigin } from "../asset-client";
-import { BAKE_INDEX_DIR, createBakeStore } from "../bake-store.mjs";
+import { cardCodeHash } from "../lib/card-overrides.mjs";
+import { assetServiceOrigin } from "../lib/asset-client";
+import { BAKE_INDEX_DIR, createBakeStore } from "../pipelines/bake-store.mjs";
 import { outRoot } from "./http";
 import { enqueue } from "./render-queue";
 import { renderFrames, renderOneFrame } from "./render";

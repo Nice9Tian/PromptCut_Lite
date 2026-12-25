@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { readSecret, writeSecret, removeSecret, keyFilePath, apiOrigin } from '../ai-config.mjs';
+import { readSecret, writeSecret, removeSecret, keyFilePath, apiOrigin } from '../lib/ai-config.mjs';
 import { PROVIDERS, MINIMAX_MODELS, EMOTIONS, isVoiceIdShape } from './presets.mjs';
 
 /**

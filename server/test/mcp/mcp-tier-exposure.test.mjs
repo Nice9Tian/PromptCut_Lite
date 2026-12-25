@@ -20,13 +20,13 @@ import {
   resolveMcpProfile,
   selectToolsForProfile,
   tools,
-} from '../../mcp-tools.mjs';
+} from '../../lib/mcp-tools.mjs';
 import {
   GUIDE_SECTIONS,
   buildTieredSystemPrompt,
   extractGuideSection,
   measureMcpPayloadFootprint,
-} from '../../prompt-tiers.mjs';
+} from '../../pipelines/prompt-tiers.mjs';
 import { GUIDE_TOOL, SKILL_INSTRUCTIONS, skillGuide } from '../../agent/desktop-mcp.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));

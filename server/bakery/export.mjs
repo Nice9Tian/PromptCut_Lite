@@ -10,7 +10,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import fsSync from 'node:fs';
 import { spawn } from 'child_process';
-import { buildComposeArgs, clipFrameRange } from '../export-compose.mjs';
+import { buildComposeArgs, clipFrameRange } from '../lib/export-compose.mjs';
 import { buildAudioPlan, buildFfmpegArgs, playableAudioPlan } from './mux-audio.mjs';
 import { findFfmpeg, ffprobeOf, runFfmpegProgress, streamPngVideo } from './ffmpeg.mjs';
 import { DEFAULT_URL, openBakery } from './chrome.mjs';

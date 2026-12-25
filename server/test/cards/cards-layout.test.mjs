@@ -38,7 +38,7 @@ mock.module(new URL('../../bakery/capture-snapshot.mjs', import.meta.url).href, 
   },
 });
 
-const { FramePipeline, layoutClips, frameContentBox, measureEntityRects } = await import('../../frame-pipeline.mjs');
+const { FramePipeline, layoutClips, frameContentBox, measureEntityRects } = await import('../../pipelines/frame-pipeline.mjs');
 
 const stage = { width: 1920, height: 1080 };
 

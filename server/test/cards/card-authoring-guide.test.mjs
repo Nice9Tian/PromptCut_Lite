@@ -39,8 +39,8 @@ const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..'
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const GUIDE = read('server/card-authoring-guide.md');
 
-const cards = await import('../../vite-plugin-cards.ts');
-const { inspectRemotionStyle, REMOTION_IMPORT_ALLOW } = await import('../../remotion-style-check.mjs');
+const cards = await import('../../vite-plugins/vite-plugin-cards.ts');
+const { inspectRemotionStyle, REMOTION_IMPORT_ALLOW } = await import('../../lib/remotion-style-check.mjs');
 const F = await import('../../../src/kernel/remotionStyle/index.ts');
 const { normalizeFrameMode } = await import('../../../src/kernel/frameMode.mjs');
 
@@ -193,7 +193,7 @@ test('GA-02 each row in section 2.4 of the guide corresponds to a rule code of t
 });
 
 test('GA-02b every rule code in the check has a corresponding row in the guide; every code in the mapping table really exists', () => {
-  const source = read('server/remotion-style-check.mjs');
+  const source = read('server/lib/remotion-style-check.mjs');
   const inCode = new Set([...source.matchAll(/\bhit\(\s*[^,]+,\s*'([a-z-]+)'/g)].map((m) => m[1]));
   assert.ok(inCode.size >= 13, `all 13 rule codes should be read from the check source, actual ${[...inCode]}`);
   const inGuide = new Set(REJECTED.map((r) => r.rule));

@@ -37,7 +37,7 @@ import { createRenderQueue } from '../../render-queue/index.mjs';
 import { createLocalNode } from '../../render-node/local-node.mjs';
 import { createRenderHost } from '../../render-node/host.mjs';
 import { resultKeyOf } from '../../render-node/fingerprint.mjs';
-import { createPrerenderExecutor } from '../../prerender-executor.mjs';
+import { createPrerenderExecutor } from '../../pipelines/prerender-executor.mjs';
 import { createLoopback } from '../_helpers/fake-loopback-transport.mjs';
 import { createTimerClock } from '../_helpers/fake-render-executor.mjs';
 

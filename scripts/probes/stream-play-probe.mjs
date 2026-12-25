@@ -44,7 +44,7 @@ import puppeteer from 'puppeteer';
 import { PROBE_CHROME_ARGS } from './probe-chrome.mjs';
 import { PNG } from 'pngjs';
 import { serve, devOrigin, flagArg } from './probe-connect.mjs';
-import { handleStreamRequest } from '../../server/frame-stream.mjs';
+import { handleStreamRequest } from '../../server/pipelines/frame-stream.mjs';
 import { bakeFrames } from '../../server/bakery/bake.mjs';
 import { PROJECT, produceStreams, latestLayers } from './stream-probe-project.mjs';
 

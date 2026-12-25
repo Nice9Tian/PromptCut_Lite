@@ -4,7 +4,7 @@ import { createServer } from "vite";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildAudioPlan } from "../../server/bakery/mux-audio.mjs";
-import { tools } from "../../server/mcp-tools.mjs";
+import { tools } from "../../server/lib/mcp-tools.mjs";
 
 async function fixture(run) {
   const server = await createServer({ configFile: false, logLevel: "error", server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] } });

@@ -94,8 +94,8 @@ test('D1 the whole dependency tree of server/render-node/ has only node: built-i
   const { files, violations } = walk(entries);
   assert.deepEqual(violations, [], `Dependency tree:\n${files.join('\n')}`);
   // Regression point: no longer goes through snapshot-store.mjs (it imports frame-mov.mjs → pngjs)
-  assert.ok(!files.includes('server/snapshot-store.mjs'), 'render-node pulled in snapshot-store.mjs again');
-  assert.ok(files.includes('server/snapshot-tier.mjs'));
+  assert.ok(!files.includes('server/pipelines/snapshot-store.mjs'), 'render-node pulled in snapshot-store.mjs again');
+  assert.ok(files.includes('server/lib/snapshot-tier.mjs'));
 });
 
 test('D2 the whole dependency tree of server/docservice/ and server/render-queue/ is equally clean', () => {

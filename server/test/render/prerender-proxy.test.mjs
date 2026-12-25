@@ -11,7 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { proxyToPrerender, setPrerender } from '../../prerender-client.mjs';
+import { proxyToPrerender, setPrerender } from '../../lib/prerender-client.mjs';
 import { refusingPort } from '../_helpers/fake-ws-kit.mjs';
 
 const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}`)));

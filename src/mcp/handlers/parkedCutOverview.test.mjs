@@ -114,7 +114,7 @@ test("The response of switch_cut carries a note: switching flips the interface o
 });
 
 test("Tool descriptions: get_project / list_cuts / switch_cut point to parkedCuts, and switch_cut makes clear it is used only when adding, deleting, splitting or duplicating, or when the user says so explicitly", async () => {
-  const { tools } = await import("../../../server/mcp-tools.mjs");
+  const { tools } = await import("../../../server/lib/mcp-tools.mjs");
   const d = (n) => tools.find((t) => t.name === n).description;
   assert.match(d("get_project"), /parkedCuts/);
   assert.match(d("get_project"), /do not need user_interface_switch_cut/);

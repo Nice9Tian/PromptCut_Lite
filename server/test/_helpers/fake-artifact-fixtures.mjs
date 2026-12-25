@@ -25,7 +25,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { segmentSignature } from '../../frame-stream.mjs';
+import { segmentSignature } from '../../pipelines/frame-stream.mjs';
 import { describeEnvironment, resultKeyOf } from '../../render-node/fingerprint.mjs';
 import { startContentService, connectContent } from './fake-manifest-env.mjs';
 

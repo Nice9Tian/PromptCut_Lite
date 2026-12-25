@@ -32,7 +32,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createServer as createVite } from 'vite';
-import { tools, toolGroups } from '../../mcp-tools.mjs';
+import { tools, toolGroups } from '../../lib/mcp-tools.mjs';
 import { createAgentExecutor } from '../../agent/agent-exec.mjs';
 import { loadSsrHost } from '../../agent/ssr-host.mjs';
 import { checkCreativity, requiredCreativity, TOOL_CREATIVITY } from '../../agent/creativity-gate.mjs';

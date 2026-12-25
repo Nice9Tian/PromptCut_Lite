@@ -105,10 +105,10 @@ mock.module(new URL('../../bakery/ffmpeg.mjs', import.meta.url).href, {
   },
 });
 
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
 const { describeEnvironment, resultKeyOf } = await import('../../render-node/fingerprint.mjs');
 const { splitPlan, planTaskOf } = await import('../../render-node/split.mjs');
-const { createPrerenderExecutor } = await import('../../prerender-executor.mjs');
+const { createPrerenderExecutor } = await import('../../pipelines/prerender-executor.mjs');
 
 /* ------------------------------------------------------------------ Scenario */
 

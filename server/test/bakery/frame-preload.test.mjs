@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { FramePipeline, PRELOAD_STALE_MS } from '../../frame-pipeline.mjs';
+import { FramePipeline, PRELOAD_STALE_MS } from '../../pipelines/frame-pipeline.mjs';
 
 const makeService = root => new FramePipeline({ root, origin: () => '' });
 const settle = async (until, rounds = 100) => { for (let i = 0; i < rounds && !until(); i++) await new Promise(resolve => setImmediate(resolve)); };

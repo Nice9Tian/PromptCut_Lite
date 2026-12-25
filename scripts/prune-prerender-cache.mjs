@@ -37,7 +37,7 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { M4_KEYS_SINCE, findStale, removeStale, looksLikeFrameLibrary } from '../server/prerender-cache-prune.mjs';
+import { M4_KEYS_SINCE, findStale, removeStale, looksLikeFrameLibrary } from '../server/lib/prerender-cache-prune.mjs';
 
 function parseArgs(argv) {
   const opts = { apply: false, json: false, root: null, before: M4_KEYS_SINCE };

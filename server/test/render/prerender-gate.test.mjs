@@ -4,7 +4,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isPrerenderRequestAllowed, prerenderGatePlugin, PRERENDER_DENY_BODY } from "../../prerender-gate.mjs";
+import { isPrerenderRequestAllowed, prerenderGatePlugin, PRERENDER_DENY_BODY } from "../../lib/prerender-gate.mjs";
 
 test("PRERENDER-GATE-01 blocks requests from the stage port (Origin / Referer / x-pc-stage-client)", () => {
   const oldPorts = process.env.PROMPTCUT_STAGE_PORTS;

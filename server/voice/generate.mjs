@@ -11,7 +11,7 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { synthesize, VoiceError } from './providers.mjs';
 import { PROVIDERS, SYSTEM_VOICES, EMOTIONS } from './presets.mjs';
-import { tr } from '../i18n.mjs';
+import { tr } from '../lib/i18n.mjs';
 
 /** Whether this voice is in the allowlist */
 export function voiceAllowed(cfg, provider, voiceId) {

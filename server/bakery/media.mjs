@@ -9,7 +9,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import fsSync from 'node:fs';
 import { execFileSync } from 'child_process';
-import { clipFrameRange, composeLayers } from '../export-compose.mjs';
+import { clipFrameRange, composeLayers } from '../lib/export-compose.mjs';
 import { DEFAULT_URL } from './chrome.mjs';
 import { ffprobeOf } from './ffmpeg.mjs';
 

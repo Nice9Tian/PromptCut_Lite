@@ -81,9 +81,9 @@ async function compute(root) {
     const { builtinCardSourceFiles } = await load('/src/render/cardSourceFiles.mjs');
     const { cardCostKey } = await load('/src/render/cardCostKey.mjs');
     const at = file => import(pathToFileURL(path.join(root, file)).href);
-    const { cardNodeIdentities, cardSnapshotIdentity, cardSampling } = await at('server/card-identity.mjs');
-    const { snapshotCode } = await at('server/frame-code.mjs');
-    const { digest } = await at('server/frame-identity.mjs');
+    const { cardNodeIdentities, cardSnapshotIdentity, cardSampling } = await at('server/lib/card-identity.mjs');
+    const { snapshotCode } = await at('server/lib/frame-code.mjs');
+    const { digest } = await at('server/lib/frame-identity.mjs');
 
     const groups = kit.groups;
     registry.resetCards();

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { loadCosts, loadTuning, saveTuning, upsertCosts, mergeCosts, filterCosts, costsPath, tuningPath, RENAME_RETRIES } from '../../costs-store.mjs';
+import { loadCosts, loadTuning, saveTuning, upsertCosts, mergeCosts, filterCosts, costsPath, tuningPath, RENAME_RETRIES } from '../../lib/costs-store.mjs';
 import { DEFAULT_TUNING } from '../../../src/render/pipelineTuning.mjs';
 
 /** Clean root for each case; PROMPTCUT_DATA_DIR moves drop target away, stripped during testing */

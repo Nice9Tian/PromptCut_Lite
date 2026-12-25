@@ -8,7 +8,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createReadyIndex, kindOfTier, READY_KINDS, wireSnapshotKey } from '../../ready-index.mjs';
+import { createReadyIndex, kindOfTier, READY_KINDS, wireSnapshotKey } from '../../pipelines/ready-index.mjs';
 
 const collect = index => { const seen = []; const off = index.subscribe(m => seen.push(m)); return { seen, off }; };
 

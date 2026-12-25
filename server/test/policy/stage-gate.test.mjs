@@ -26,8 +26,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-import { registerStageAllow, stageRequestAllowed, STAGE_ALLOW } from '../../stage-gate.mjs';
-import { STAGE_CLIENT_HEADER } from '../../http-guard.mjs';
+import { registerStageAllow, stageRequestAllowed, STAGE_ALLOW } from '../../lib/stage-gate.mjs';
+import { STAGE_CLIENT_HEADER } from '../../lib/http-guard.mjs';
 import { freePortRange } from '../_helpers/free-ports.mjs';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..');
@@ -154,8 +154,12 @@ test('WebSocket upgrade: only the hot-reload one is recognized; other upgrades s
 });
 
 test('Every /api route written in the server source, except those named in the allowlist, is not allowed from a stage port', () => {
-  const files = [...fs.readdirSync(path.join(ROOT, 'server')).filter((f) => /^vite-plugin-.*\.ts$/.test(f) || f === 'asset-service.ts' || f === 'asset-client.ts').map((f) => path.join(ROOT, 'server', f)),
-    path.join(ROOT, 'server', 'vision', 'routes.ts')];
+  const files = [
+    ...fs.readdirSync(path.join(ROOT, 'server', 'vite-plugins')).filter((f) => /^vite-plugin-.*\.ts$/.test(f)).map((f) => path.join(ROOT, 'server', 'vite-plugins', f)),
+    path.join(ROOT, 'server', 'pipelines', 'asset-service.ts'),
+    path.join(ROOT, 'server', 'lib', 'asset-client.ts'),
+    path.join(ROOT, 'server', 'vision', 'routes.ts'),
+  ];
   const routes = new Set();
   for (const file of files) for (const m of fs.readFileSync(file, 'utf8').matchAll(/["'`](\/api\/[A-Za-z0-9/_-]+)/g)) routes.add(m[1]);
   assert.ok(routes.size > 100, `too few routes found (${routes.size}), the scanning pattern has probably stopped working`);
@@ -177,8 +181,8 @@ test('Every /api route written in the server source, except those named in the a
 async function loadPlugin() {
   const ts = createRequire(import.meta.url)('typescript');
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-stage-gate-test-'));
-  let src = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugin-stage-ports.ts'), 'utf8');
-  for (const name of ['stage-ports.mjs', 'http-guard.mjs', 'stage-gate.mjs']) src = src.split(`from "./${name}"`).join(`from "${pathToFileURL(path.join(ROOT, 'server', name)).href}"`);
+  let src = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-stage-ports.ts'), 'utf8');
+  for (const name of ['stage-ports.mjs', 'http-guard.mjs', 'stage-gate.mjs']) src = src.split(`from "../lib/${name}"`).join(`from "${pathToFileURL(path.join(ROOT, 'server', 'lib', name)).href}"`);
   const js = ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext } }).outputText;
   const file = path.join(out, 'stage-ports.mjs');
   fs.writeFileSync(file, js);

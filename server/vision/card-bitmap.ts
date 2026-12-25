@@ -28,7 +28,7 @@
  */
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { frameService, renderProject } from "../vite-plugin-frames";
+import { frameService, renderProject } from "../pipelines/frame-service.mjs";
 import { bakeFrames } from "../bakery/index.mjs";
 import { dirtyStreamLease } from "../bakery/bake.mjs";
 import { outRoot } from "./http";

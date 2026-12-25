@@ -63,7 +63,7 @@ async function runSide(name, singlePassOff) {
   const root = path.join(OUT, `${name}-lib`);
   await fsp.rm(root, { recursive: true, force: true });
   await fsp.mkdir(root, { recursive: true });
-  const { FramePipeline } = await import('../../server/frame-pipeline.mjs');
+  const { FramePipeline } = await import('../../server/pipelines/frame-pipeline.mjs');
   const pipeline = new FramePipeline({ root, origin: () => ORIGIN, interactive: false, dataRoot: root });
   pipeline.queueSinglePassOff = singlePassOff;
   const side = { name, cards: {}, ms: 0 };

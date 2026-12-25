@@ -30,7 +30,7 @@
  * next message, so nothing needs persistence.
  */
 import { effectiveCreativity, normalizeCreativity, creativityRank } from './ssr-host.mjs';
-import { tr } from '../i18n.mjs';
+import { tr } from '../lib/i18n.mjs';
 
 // Creativity level names are re-exported here: server/agent/service/ does not directly import
 // src/ (contract cloud-agent-contract.md section 2.1 "Loading seam"); retrieved via ssr-host.mjs

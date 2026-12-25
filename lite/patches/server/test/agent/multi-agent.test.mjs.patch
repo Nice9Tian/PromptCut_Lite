@@ -1,5 +1,5 @@
 diff --git a/server/test/agent/multi-agent.test.mjs b/server/test/agent/multi-agent.test.mjs
-index 3eb3d427d4e51d9ac9323bc72f4a2d97a1a1df46..a85f25d3e00ba13a5a9e305f053d4adaca42df08 100644
+index 4f8677bf593ecdf7f64a4e2fa3288c4b9ce678bf..5bb4646a068edbf8a876e0279dd47afc8fce98ac 100644
 --- a/server/test/agent/multi-agent.test.mjs
 +++ b/server/test/agent/multi-agent.test.mjs
 @@ -451,6 +451,4 @@ test('MA-S14 no leftover entry points after split-work mode was archived: identi

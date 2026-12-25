@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
-import { packFrames, unpackFrames, unpackFrameArchive, LazyFrameStore } from '../../frame-archive.mjs';
-import { frameIdentity, trackPrefixes } from '../../frame-identity.mjs';
-import { FramePipeline } from '../../frame-pipeline.mjs';
-import { MovFrameStore } from '../../frame-mov.mjs';
+import { packFrames, unpackFrames, unpackFrameArchive, LazyFrameStore } from '../../lib/frame-archive.mjs';
+import { frameIdentity, trackPrefixes } from '../../lib/frame-identity.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
+import { MovFrameStore } from '../../pipelines/frame-mov.mjs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';

@@ -18,7 +18,7 @@
  *
  * Does not depend on vite; tests call directly.
  */
-import { validateProgressReport } from '../progress-report.mjs';
+import { validateProgressReport } from '../lib/progress-report.mjs';
 
 export const DESKTOP_ACTIVITY_LIMITS = Object.freeze({
   recentCalls: 20,

@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
 import { createAssetHarness } from '../_helpers/fake-asset-service.mjs';
-import { isAssetServicePath } from '../../http-guard.mjs';
+import { isAssetServicePath } from '../../lib/http-guard.mjs';
 
 const harness = createAssetHarness();
 after(() => harness.cleanup());

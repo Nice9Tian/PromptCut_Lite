@@ -53,9 +53,9 @@ import puppeteer from 'puppeteer';
 import { PNG } from 'pngjs';
 import { PROBE_CHROME_ARGS } from './probe-chrome.mjs';
 import { serve, flagArg } from './probe-connect.mjs';
-import { FramePipeline } from '../../server/frame-pipeline.mjs';
-import { handleStreamRequest } from '../../server/frame-stream.mjs';
-import { rangeCount } from '../../server/snapshot-store.mjs';
+import { FramePipeline } from '../../server/pipelines/frame-pipeline.mjs';
+import { handleStreamRequest } from '../../server/pipelines/frame-stream.mjs';
+import { rangeCount } from '../../server/pipelines/snapshot-store.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);

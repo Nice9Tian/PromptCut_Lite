@@ -71,7 +71,7 @@ test('port-file: the global setup of npm test sets PROMPTCUT_NO_PORT_FILE=1', ()
 });
 
 test('port-file: vite-plugin-ai.ts honors PROMPTCUT_NO_PORT_FILE=1 and returns before writing port.json', () => {
-  const src = read('server/vite-plugin-ai.ts');
+  const src = read('server/vite-plugins/vite-plugin-ai.ts');
   const at = src.indexOf("httpServer?.on('listening'");
   assert.ok(at > 0, 'Cannot find the listening callback that writes port.json');
   const write = src.indexOf("'port.json'", at);

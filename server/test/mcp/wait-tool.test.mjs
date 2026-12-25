@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { tools } = await import('../../mcp-tools.mjs');
+const { tools } = await import('../../lib/mcp-tools.mjs');
 
 const wait = tools.find((t) => t.name === 'wait');
 

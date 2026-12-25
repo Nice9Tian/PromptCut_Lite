@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PNG } from "pngjs";
-import { alphaOver, cardsOnly, composeFrame, extractArgs, mediaLayersAt, opacityAt } from "../../vision-compose.mjs";
+import { alphaOver, cardsOnly, composeFrame, extractArgs, mediaLayersAt, opacityAt } from "../../lib/vision-compose.mjs";
 
 const project = {
   width: 1920, height: 1080, fps: 30, duration: 42.68,

@@ -309,7 +309,7 @@ async function agentSideReplica(createAgentSide, { projectId, url, callPage }, f
   const [{ createServer }, { loadSsrHost }, { tools, toolGroups }] = await Promise.all([
     import('vite'),
     import(pathToFileURL(path.join(ROOT, 'server/agent/ssr-host.mjs')).href),
-    import(pathToFileURL(path.join(ROOT, 'server/mcp-tools.mjs')).href),
+    import(pathToFileURL(path.join(ROOT, 'server/lib/mcp-tools.mjs')).href),
   ]);
   const vite = await createServer({ configFile: false, root: ROOT, logLevel: 'silent', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
   const testConvOf = new Map();
@@ -366,7 +366,7 @@ export const revOf = (norm) => norm?.value?.rev ?? norm?.value?.projectRev;
 // ================================================================== Tool table (B2)
 
 export async function loadTools() {
-  const mod = await import(pathToFileURL(path.join(ROOT, 'server/mcp-tools.mjs')).href);
+  const mod = await import(pathToFileURL(path.join(ROOT, 'server/lib/mcp-tools.mjs')).href);
   assert.ok(Array.isArray(mod.tools), 'mcp-tools.mjs must export a tools array');
   return mod.tools;
 }

@@ -1,13 +1,13 @@
 diff --git a/server/test/policy/issue12-gates.test.mjs b/server/test/policy/issue12-gates.test.mjs
-index 8cb2aea580fbf6a0b7ac1dde798fdc5b08c604f4..09343d4ef5626a615ff8535757bf3105fef132da 100644
+index ccc2a48e5c712e502868d2c97ad5508c550560db..035fab3b1caddaf6db0e8566c27cefcc4c12bb01 100644
 --- a/server/test/policy/issue12-gates.test.mjs
 +++ b/server/test/policy/issue12-gates.test.mjs
 @@ -7,7 +7,7 @@ import { createServer as createVite } from "vite";
  import { applyCardDefinition, detachCardNode } from "../../../src/kernel/cardAuthoring.mjs";
- import { checkCardSource, checkMonolithCard } from "../../vite-plugin-cards.ts";
+ import { checkCardSource, checkMonolithCard } from "../../vite-plugins/vite-plugin-cards.ts";
  import { loadSsrHost } from "../../agent/ssr-host.mjs";
 -import { CLOUD_TOOL_PLAN } from "../../agent/service/cloud-tools.mjs";
-+import { tools } from "../../mcp-tools.mjs";
++import { tools } from "../../lib/mcp-tools.mjs";
  
  const ROOT = path.resolve(fileURLToPath(import.meta.url), "..", "..", "..", "..");
  

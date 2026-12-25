@@ -120,7 +120,7 @@ async function withConfig(fn) {
   const previous = process.env.PROMPTCUT_AI_CONFIG;
   process.env.PROMPTCUT_AI_CONFIG = file;
   try {
-    const mod = await import(`../../ai-config.mjs?deep=${encodeURIComponent(file)}`);
+    const mod = await import(`../../lib/ai-config.mjs?deep=${encodeURIComponent(file)}`);
     await fn(mod);
   } finally {
     if (previous === undefined) delete process.env.PROMPTCUT_AI_CONFIG;

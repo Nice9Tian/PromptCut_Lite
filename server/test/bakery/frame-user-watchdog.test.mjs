@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FramePipeline } from '../../frame-pipeline.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
 
 const project = { width: 320, height: 180 };
 const makeService = () => new FramePipeline({ root: '.', origin: () => '' });

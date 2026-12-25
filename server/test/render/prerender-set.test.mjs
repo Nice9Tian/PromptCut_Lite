@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { planInputsOfControls, pickLatestCosts, prerenderSetOf, prerenderSetOfPlan } from '../../prerender-set.mjs';
+import { planInputsOfControls, pickLatestCosts, prerenderSetOf, prerenderSetOfPlan } from '../../lib/prerender-set.mjs';
 import { planPipelines, clipCostIndex } from '../../../src/render/pipelinePlan.mjs';
 import { cardCostKey } from '../../../src/render/cardCostKey.mjs';
 

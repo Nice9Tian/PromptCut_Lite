@@ -15,8 +15,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { PNG } from 'pngjs';
-import { MovFrameStore } from '../../frame-mov.mjs';
-import { FramePipeline } from '../../frame-pipeline.mjs';
+import { MovFrameStore } from '../../pipelines/frame-mov.mjs';
+import { FramePipeline } from '../../pipelines/frame-pipeline.mjs';
 
 const exists = file => fs.access(file).then(() => true, () => false);
 const png = (r = 255) => { const p = new PNG({ width: 2, height: 2 }); for (let i = 0; i < p.data.length; i += 4) { p.data[i] = r; p.data[i + 3] = 255; } return PNG.sync.write(p); };

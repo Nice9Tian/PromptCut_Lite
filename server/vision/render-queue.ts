@@ -10,7 +10,7 @@
  * render-queue, unidirectional and acyclic.
  */
 import os from "node:os";
-import { exportsRunning, onPoolChange } from "../render-pool-state.mjs";
+import { exportsRunning, onPoolChange } from "../lib/render-pool-state.mjs";
 
 /**
  * Render pool: **runs a few in parallel, but with an upper limit**, split into two priority tiers.

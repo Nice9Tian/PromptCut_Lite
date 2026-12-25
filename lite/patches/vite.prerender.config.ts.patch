@@ -1,16 +1,16 @@
 diff --git a/vite.prerender.config.ts b/vite.prerender.config.ts
-index 6e6742c253621d54805ccf520249c29954b59a2a..8b8c884f8cd1ac95a8352053a8350e8fb64b8a34 100644
+index ffed6a9e147ddbf68ebe905c8cc77fa1aea880fe..3cd96416d0d6418dede8e0ed069d0312396eedf4 100644
 --- a/vite.prerender.config.ts
 +++ b/vite.prerender.config.ts
 @@ -5,8 +5,6 @@ import { defineConfig, type Plugin } from "vite";
  import react from "@vitejs/plugin-react";
  import tailwindcss from "@tailwindcss/vite";
- import { apiGuardPlugin } from "./server/vite-plugin-api-guard";
--import { hostedGatePlugin } from "./server/vite-plugin-hosted-gate";
--import { cloudSeamsPlugin } from "./server/vite-plugin-cloud-seams";
- import { exportPlugin } from "./server/vite-plugin-export";
- import { mediaPlugin } from "./server/vite-plugin-media";
- import { assetProxyPlugin } from "./server/asset-client";
+ import { apiGuardPlugin } from "./server/vite-plugins/vite-plugin-api-guard";
+-import { hostedGatePlugin } from "./server/vite-plugins/vite-plugin-hosted-gate";
+-import { cloudSeamsPlugin } from "./server/vite-plugins/vite-plugin-cloud-seams";
+ import { exportPlugin } from "./server/vite-plugins/vite-plugin-export";
+ import { mediaPlugin } from "./server/vite-plugins/vite-plugin-media";
+ import { assetProxyPlugin } from "./server/lib/asset-client";
 @@ -96,9 +94,7 @@ export default defineConfig({
    // under out/frame-library as entry points (`server/vite-scan-ignore.mjs`)
    optimizeDeps: { entries: DEP_SCAN_ENTRIES },

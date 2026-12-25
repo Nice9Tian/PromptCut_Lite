@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { tools as mcpTools } from '../../mcp-tools.mjs';
+import { tools as mcpTools } from '../../lib/mcp-tools.mjs';
 import { TOOL_ROUTES, SPECIAL_TOOLS } from '../../../src/mcp/routes.mjs';
 
 const EXECUTOR = readFileSync(new URL('../../../src/ai/mcpExecutor.ts', import.meta.url), 'utf8');

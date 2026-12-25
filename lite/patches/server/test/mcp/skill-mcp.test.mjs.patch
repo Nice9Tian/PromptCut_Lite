@@ -1,5 +1,5 @@
 diff --git a/server/test/mcp/skill-mcp.test.mjs b/server/test/mcp/skill-mcp.test.mjs
-index b7a0728397368527a5da8fb8b35eabd2f609fdd8..684c42ba8ecf99c42d9873b51580e9a184e9364a 100644
+index 1dcfb8254550d01698a004987d66a92bd62be6ae..a5e1925fc8dcc617317d010e7008b22dc15c1ad9 100644
 --- a/server/test/mcp/skill-mcp.test.mjs
 +++ b/server/test/mcp/skill-mcp.test.mjs
 @@ -447,8 +447,8 @@ test('SM-12 the SKILL gate is by caller type (same logic as vite-plugin-ai.ts: r
@@ -11,7 +11,7 @@ index b7a0728397368527a5da8fb8b35eabd2f609fdd8..684c42ba8ecf99c42d9873b51580e9a1
 +  // Main entry point moved to server/agent/instance.mjs with Agent service (contract cloud-agent-contract.md Section 2.1)
 +  const src = fs.readFileSync(path.join(ROOT, 'server', 'agent', 'instance.mjs'), 'utf8');
    assert.match(src, /gate\.checkGate\(tool, callerEntry\.registeredAt \? callerEntry\.type : 'unknown'\)/, 'The main entry point decides by the type in the registry');
-   assert.equal(/PROMPTCUT_HEADLESS/.test(fs.readFileSync(path.join(ROOT, 'server', 'skill-gate.mjs'), 'utf8')), false, 'No longer decides by "is it a headless instance"');
+   assert.equal(/PROMPTCUT_HEADLESS/.test(fs.readFileSync(path.join(ROOT, 'server', 'lib', 'skill-gate.mjs'), 'utf8')), false, 'No longer decides by "is it a headless instance"');
  });
 @@ -487,8 +487,6 @@ test('SM-13 after archiving the headless instance, task directory, submit_merge
    const envScrub = new Set(['server/render-node/host.mjs', 'cloud/scripts/render-host.mjs', 'server/test/render/render-host.test.mjs', 'server/test/asset/c66-integ.test.mjs', 'server/test/asset/media-tiers.test.mjs']);

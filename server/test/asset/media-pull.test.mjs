@@ -25,7 +25,8 @@ const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-media-pull-'));
 delete process.env.PROMPTCUT_EXPORT_DIR;
 delete process.env.PROMPTCUT_MEDIA_DIR;
 
-const pullUrl = pathToFileURL(path.join(ROOT, 'server', 'media-pull.mjs')).href;
+const pullUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'media-pull.mjs')).href;
+const storeUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'media-store.mjs')).href;
 function compile(srcRel, outName, replaces = []) {
   let src = fs.readFileSync(path.join(ROOT, srcRel), 'utf8');
   for (const [a, b] of replaces) src = src.split(a).join(b);
@@ -34,7 +35,10 @@ function compile(srcRel, outName, replaces = []) {
   fs.writeFileSync(file, js);
   return pathToFileURL(file).href;
 }
-const media = await import(compile('server/vite-plugin-media.ts', 'media.mjs', [['"./media-pull.mjs"', `"${pullUrl}"`]]));
+const media = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs', [
+  ['"../lib/media-store.mjs"', `"${storeUrl}"`],
+  ['"../lib/media-pull.mjs"', `"${pullUrl}"`],
+]));
 const pull = await import(pullUrl);
 
 const projectRoot = path.join(OUT, 'project');

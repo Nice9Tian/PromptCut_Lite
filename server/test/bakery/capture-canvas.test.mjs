@@ -27,7 +27,7 @@ import {
   directCaptureMode, directBadLimit, DIRECT_BAD_DIFF, DIRECT_COOLDOWN_SEGMENTS, DIRECT_MAX_FILL,
 } from '../../bakery/capture-canvas.mjs';
 import { packTransparentRuns } from '../../../src/render/gl/canvasGrab.ts';
-import { pngAlphaBox } from '../../frame-stream.mjs';
+import { pngAlphaBox } from '../../pipelines/frame-stream.mjs';
 
 /**
  * Synthesize a straight RGBA image: several opaque / translucent color blocks, the rest fully

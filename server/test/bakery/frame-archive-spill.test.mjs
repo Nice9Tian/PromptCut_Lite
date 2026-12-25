@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { LazyFrameStore, SPILL_READ_RETRIES, spillBackoffMs } from '../../frame-archive.mjs';
+import { LazyFrameStore, SPILL_READ_RETRIES, spillBackoffMs } from '../../lib/frame-archive.mjs';
 
 function withStore(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'promptcut-spill-retry-'));

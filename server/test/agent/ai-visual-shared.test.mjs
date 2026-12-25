@@ -18,9 +18,9 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { gifPaths, readJson, writeJson, atomicWrite } from '../../ai-visual.mjs';
+import { gifPaths, readJson, writeJson, atomicWrite } from '../../lib/ai-visual.mjs';
 
-const LIB = new URL('../../ai-visual.mjs', import.meta.url).href;
+const LIB = new URL('../../lib/ai-visual.mjs', import.meta.url).href;
 
 /** Run ESM in another node process and get back the last line of JSON from its stdout */
 function runChild(source) {

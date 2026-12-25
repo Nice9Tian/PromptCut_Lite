@@ -5,8 +5,8 @@
  * (`auto_workflow`, `stt_install`, `transcribe_media`), and dynamic `list_cards` / `list_parts`
  * parameter schema decorators (`card-params-schema.mjs`) to the generic harness `buildTools`.
  */
-import { tools as mcpTools } from '../mcp-tools.mjs';
-import { injectCardParams, injectPartParams } from '../card-params-schema.mjs';
+import { tools as mcpTools } from '../lib/mcp-tools.mjs';
+import { injectCardParams, injectPartParams } from '../lib/card-params-schema.mjs';
 import { buildTools as buildHarnessTools } from 'promptcut-harness/tools';
 
 export const PROMPTCUT_JOB_WAITER = {

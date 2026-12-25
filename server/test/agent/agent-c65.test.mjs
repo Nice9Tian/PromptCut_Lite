@@ -25,7 +25,7 @@ import { applyOps } from '../../docservice/json-ops.mjs';
 import { createAgentLink, AgentReplica } from '../../agent/doc-link.mjs';
 import { createAgentExecutor, StaleWriteError, staleMessage } from '../../agent/agent-exec.mjs';
 import { loadSsrHost } from '../../agent/ssr-host.mjs';
-import { tools, toolGroups } from '../../mcp-tools.mjs';
+import { tools, toolGroups } from '../../lib/mcp-tools.mjs';
 import { wsClient, byType, waitFor, sleep } from '../_helpers/fake-ws-kit.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -389,7 +389,7 @@ test('AG-10 tool table: every tool is tagged with a side (agent / page / server)
 });
 
 test('AG-11 the prerender publisher decides the version: with no authoritative copy, the old flow applies (issue a number, upload a snapshot); with an authoritative copy, it issues no number and uploads nothing, publishes with the authoritative copy\'s rev, and the node fetches the authoritative copy; if it differs from the authoritative copy, it is not handed to the queue', async (t) => {
-  const { resolvePublishVersion } = await import('../../queue-publish.mjs');
+  const { resolvePublishVersion } = await import('../../pipelines/queue-publish.mjs');
   const { createWsEndpoint, createProjectClient } = await import('../../render-node/index.mjs');
   const env = await startEnv(t);
   const endpoint = createWsEndpoint({ url: env.url, log: () => {} });

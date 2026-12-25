@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import { buildAudioPlan } from "../../server/bakery/mux-audio.mjs";
-import { tools } from "../../server/mcp-tools.mjs";
+import { tools } from "../../server/lib/mcp-tools.mjs";
 
 test("clip volume: independent gain, validation, undo, split, separation and export", async () => {
   const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] } });

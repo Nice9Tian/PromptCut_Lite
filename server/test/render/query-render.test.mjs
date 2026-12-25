@@ -56,7 +56,7 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
   },
 });
 
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
 
 const project = { id: 'p1', width: 64, height: 36, fps: 30, duration: 4, tracks: [], media: [] };
 
@@ -453,7 +453,7 @@ test('QR-G2-9 with no open dedicated instance, share behaves exactly like not pa
 });
 
 test('QR-G2-10 after an Agent task finishes, it stays idle for AGENT_GRACE_MS before taking prerender: an Agent task that follows right after does not have to wait for a batch', async () => {
-  const { AGENT_GRACE_MS } = await import('../../frame-pipeline.mjs');
+  const { AGENT_GRACE_MS } = await import('../../pipelines/frame-pipeline.mjs');
   assert.equal(AGENT_GRACE_MS, 1000);
   const { svc, log, task } = harness({ agentOpen: true, graceMs: 80 });
   try {

@@ -26,10 +26,10 @@ mock.module(new URL('../../bakery/index.mjs', import.meta.url).href, {
   },
 });
 
-const { FramePipeline } = await import('../../frame-pipeline.mjs');
+const { FramePipeline } = await import('../../pipelines/frame-pipeline.mjs');
 const { describeEnvironment, resultKeyOf } = await import('../../render-node/fingerprint.mjs');
-const T = await import('../../artifact-transfer.mjs');
-const { createPushQueue } = await import('../../artifact-push.mjs');
+const T = await import('../../pipelines/artifact-transfer.mjs');
+const { createPushQueue } = await import('../../pipelines/artifact-push.mjs');
 const { smallScale, smallSize, webpSize, isWebp, SMALL_SUFFIX, SMALL_WEBP_QUALITY } = await import('../../bakery/small-bitmap.mjs');
 
 const OWN_ENV = describeEnvironment({

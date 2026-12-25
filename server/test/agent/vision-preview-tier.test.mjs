@@ -23,8 +23,8 @@ import {
   normalizeVisionQuality,
   selectVisionTimes,
 } from '../../vision/preview-tier.mjs';
-import { MAX_EDGE, PREVIEW_MAX_EDGE as POST_PREVIEW_MAX_EDGE, postFrame } from '../../png-post.mjs';
-import { tools, toolGroups } from '../../mcp-tools.mjs';
+import { MAX_EDGE, PREVIEW_MAX_EDGE as POST_PREVIEW_MAX_EDGE, postFrame } from '../../lib/png-post.mjs';
+import { tools, toolGroups } from '../../lib/mcp-tools.mjs';
 import { createAgentExecutor } from '../../agent/agent-exec.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));

@@ -25,7 +25,7 @@ import { presenceModule } from './modules/presence.mjs';
 import { pendingMergeModule } from './modules/pending-merge.mjs';
 import { endpointsModule } from './modules/endpoints.mjs';
 import { createHandshakeAuth, isLoopbackAddress } from './auth.mjs';
-import { isLocalOrigin, remoteTagOf } from '../http-guard.mjs';
+import { isLocalOrigin, remoteTagOf } from '../lib/http-guard.mjs';
 
 export function createSharedDocService({
   dataDir = null,

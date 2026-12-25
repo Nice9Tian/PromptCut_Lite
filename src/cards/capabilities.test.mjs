@@ -28,7 +28,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadBuiltinCards, BUILTIN_CARD_GROUPS } from "../testing/loadBuiltinCards.mjs";
 import { reviewedCard, reviewedCanvas, cardCapabilities, cardFrameMode, normalizeFrameMode, DERIVED_FROM_PARTS } from "../kernel/frameMode.mjs";
-import { reviewedCapabilities, reviewedClassification, CARD_WRITINGS, CARD_SURFACES, CANVAS_SURFACES, REVIEWED_COMPOSITING, CARD_COMPOSITINGS } from "../../server/vision-project.mjs";
+import { reviewedCapabilities, reviewedClassification, CARD_WRITINGS, CARD_SURFACES, CANVAS_SURFACES, REVIEWED_COMPOSITING, CARD_COMPOSITINGS } from "../../server/lib/vision-project.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const TABLE = JSON.parse(fs.readFileSync(path.join(ROOT, "shared/cards/capabilities.json"), "utf8"));

@@ -24,12 +24,14 @@ delete process.env.PROMPTCUT_EXPORT_DIR;
 delete process.env.PROMPTCUT_MEDIA_DIR;
 delete process.env.PROMPTCUT_EDITOR_URL;
 
-const guardUrl = pathToFileURL(path.join(ROOT, 'server', 'http-guard.mjs')).href;
+const guardUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'http-guard.mjs')).href;
+const mediaStoreUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'media-store.mjs')).href;
 function compile(srcRel, outName, replaces = []) {
   let src = fs.readFileSync(path.join(ROOT, srcRel), 'utf8');
   for (const [a, b] of replaces) src = src.split(a).join(b);
-  // server/i18n.mjs is not copied into the scratch folder: point the import back at the real file
-  src = src.replace(/from (['"])(?:\.\.?\/)+i18n\.mjs\1/g, (_m, q) => `from ${q}${pathToFileURL(path.join(ROOT, 'server', 'i18n.mjs')).href}${q}`);
+  // server/lib/i18n.mjs is not copied into the scratch folder: point the import back at the real file
+  src = src.replace(/from (['"])(?:\.\.?\/)+(?:lib\/)?i18n\.mjs\1/g, (_m, q) => `from ${q}${pathToFileURL(path.join(ROOT, 'server', 'lib', 'i18n.mjs')).href}${q}`);
+  src = src.replace(/from (['"])\.\.\/lib\/media-store\.mjs\1/g, (_m, q) => `from ${q}${mediaStoreUrl}${q}`);
   const js = ts.transpileModule(src, {
     compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
   }).outputText;
@@ -38,13 +40,12 @@ function compile(srcRel, outName, replaces = []) {
   return pathToFileURL(file).href;
 }
 
-const media = await import(compile('server/vite-plugin-media.ts', 'media.mjs'));
-const asset = await import(compile('server/asset-service.ts', 'asset-service.mjs', [
-  ['from "./http-guard.mjs"', `from "${guardUrl}"`],
-  ['from "./vite-plugin-media"', 'from "./media.mjs"'],
-  ['from "./asset-store/index.mjs"', `from "${pathToFileURL(path.join(ROOT, 'server', 'asset-store', 'index.mjs')).href}"`],
+const media = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs'));
+const asset = await import(compile('server/pipelines/asset-service.ts', 'asset-service.mjs', [
+  ['from "../lib/http-guard.mjs"', `from "${guardUrl}"`],
+  ['from "../asset-store/index.mjs"', `from "${pathToFileURL(path.join(ROOT, 'server', 'asset-store', 'index.mjs')).href}"`],
 ]));
-const client = await import(compile('server/asset-client.ts', 'asset-client.mjs'));
+const client = await import(compile('server/lib/asset-client.ts', 'asset-client.mjs'));
 
 const projectRoot = path.join(OUT, 'project');
 fs.mkdirSync(media.mediaDir(projectRoot), { recursive: true });
@@ -364,7 +365,7 @@ function findFfmpeg() {
 const ffmpeg = findFfmpeg();
 
 test('ffmpeg extracts frames through the asset service\'s HTTP URL (the way the media layer reads), with pixels identical to reading the file directly', { skip: !ffmpeg && 'ffmpeg is not available on this machine' }, async () => {
-  const { extractArgs } = await import(pathToFileURL(path.join(ROOT, 'server', 'vision-compose.mjs')).href);
+  const { extractArgs } = await import(pathToFileURL(path.join(ROOT, 'server', 'lib', 'vision-compose.mjs')).href);
   const src = path.join(OUT, 'src.mp4');
   const made = spawnSync(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=320x180:r=30:d=2', '-pix_fmt', 'yuv420p', src], { windowsHide: true });
   assert.equal(made.status, 0, String(made.stderr));
