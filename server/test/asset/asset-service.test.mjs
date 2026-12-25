@@ -40,7 +40,7 @@ function compile(srcRel, outName, replaces = []) {
   return pathToFileURL(file).href;
 }
 
-const media = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs'));
+const media = await import(compile('server/routes/media.ts', 'media.mjs'));
 const asset = await import(compile('server/pipelines/asset-service.ts', 'asset-service.mjs', [
   ['from "../lib/http-guard.mjs"', `from "${guardUrl}"`],
   ['from "../asset-store/index.mjs"', `from "${pathToFileURL(path.join(ROOT, 'server', 'asset-store', 'index.mjs')).href}"`],

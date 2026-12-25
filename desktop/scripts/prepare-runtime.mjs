@@ -339,26 +339,142 @@ export function shouldCopyApp(name, fullPath, isDir) {
   return true;
 }
 
+/** Node server runtime root packages retained in `runtime/app/node_modules` after building `dist/`. */
+export const RUNTIME_ROOT_PACKAGES = Object.freeze([
+  "node-pty",
+  "promptcut-harness",
+  "puppeteer",
+  "pngjs",
+  "sucrase",
+  "typescript",
+]);
+
+const NON_RUNTIME_APP_DIRS = [
+  "server/test",
+  "scripts/probes",
+  "scripts/archive",
+  "docs",
+];
+
+function topLevelPkgName(lockKey) {
+  const rest = lockKey.replace(/^node_modules\//, "");
+  const parts = rest.split("/");
+  if (parts[0].startsWith("@") && parts.length >= 2) return `${parts[0]}/${parts[1]}`;
+  return parts[0];
+}
+
+function resolveLockDep(packages, parentKey, depName) {
+  // Walk up nested node_modules scopes to match npm hoisting
+  let cur = parentKey;
+  while (cur) {
+    const candidate = `${cur}/node_modules/${depName}`;
+    if (Object.prototype.hasOwnProperty.call(packages, candidate)) return candidate;
+    const idx = cur.lastIndexOf("/node_modules/");
+    cur = idx >= 0 ? cur.slice(0, idx) : "";
+  }
+  const top = `node_modules/${depName}`;
+  return Object.prototype.hasOwnProperty.call(packages, top) ? top : null;
+}
+
+/**
+ * Prune build/dev/frontend-only `node_modules` bloat and non-runtime directories from `runtime/app`
+ * after `vite build` + `vite build --config vite.ssr.config.ts` finish, and install a 3-line
+ * backwards-compatible `node_modules/vite/bin/vite.js` shim forwarding to `server/prod-server.mjs`
+ * so existing `0.2.x` installed shells applying patches keep working seamlessly.
+ */
+export function pruneRuntimeApp(appDir) {
+  const lockFile = path.join(appDir, "package-lock.json");
+  const nmDir = path.join(appDir, "node_modules");
+  const keptTopLevel = new Set(RUNTIME_ROOT_PACKAGES);
+  let removedPackages = 0;
+
+  if (fs.existsSync(lockFile) && fs.existsSync(nmDir)) {
+    const lock = JSON.parse(fs.readFileSync(lockFile, "utf-8"));
+    const packages = lock?.packages && typeof lock.packages === "object" ? lock.packages : {};
+    const visited = new Set();
+    const queue = [];
+    for (const rootPkg of RUNTIME_ROOT_PACKAGES) {
+      const k = `node_modules/${rootPkg}`;
+      if (Object.prototype.hasOwnProperty.call(packages, k)) {
+        visited.add(k);
+        queue.push(k);
+      }
+    }
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      keptTopLevel.add(topLevelPkgName(cur));
+      const meta = packages[cur] || {};
+      const deps = { ...(meta.dependencies || {}), ...(meta.optionalDependencies || {}) };
+      for (const depName of Object.keys(deps)) {
+        const target = resolveLockDep(packages, cur, depName);
+        if (target && !visited.has(target)) {
+          visited.add(target);
+          queue.push(target);
+        }
+      }
+    }
+
+    for (const ent of fs.readdirSync(nmDir, { withFileTypes: true })) {
+      const abs = path.join(nmDir, ent.name);
+      if (ent.name.startsWith("@") && ent.isDirectory()) {
+        for (const sub of fs.readdirSync(abs, { withFileTypes: true })) {
+          const pkgName = `${ent.name}/${sub.name}`;
+          if (!keptTopLevel.has(pkgName)) {
+            rmrf(path.join(abs, sub.name));
+            removedPackages += 1;
+          }
+        }
+        try {
+          if (fs.readdirSync(abs).length === 0) rmrf(abs);
+        } catch { /* ignore */ }
+      } else if (!keptTopLevel.has(ent.name)) {
+        rmrf(abs);
+        removedPackages += 1;
+      }
+    }
+  }
+
+  // Backwards-compatible 3-line shim for older 0.2.x shells launching `node_modules/vite/bin/vite.js`
+  const viteShimDir = path.join(nmDir, "vite");
+  const viteBinDir = path.join(viteShimDir, "bin");
+  mkdirp(viteBinDir);
+  fs.writeFileSync(
+    path.join(viteShimDir, "package.json"),
+    JSON.stringify({ name: "vite-prod-shim", version: "0.0.0", type: "module" }) + "\n",
+  );
+  fs.writeFileSync(
+    path.join(viteBinDir, "vite.js"),
+    "#!/usr/bin/env node\nimport { runProdServerCli } from \"../../../server/prod-server.mjs\";\nawait runProdServerCli();\n",
+  );
+
+  let removedDirs = 0;
+  for (const rel of NON_RUNTIME_APP_DIRS) {
+    const abs = path.join(appDir, rel);
+    if (fs.existsSync(abs)) {
+      rmrf(abs);
+      removedDirs += 1;
+    }
+  }
+
+  return { keptPackages: keptTopLevel.size, removedPackages, removedDirs };
+}
+
 function stepApp() {
   const stepT = Date.now();
   console.log("\n── Step 2: App ──");
   const appDir = path.join(RUNTIME_DIR, "app");
 
   if (CHECK_ONLY) {
-    // Verify dist exists
     const distIndex = path.join(appDir, "dist", "index.html");
     assert(fs.existsSync(distIndex), `dist/index.html not found: ${distIndex}`);
-    // Verify node_modules essentials
+    const audioHost = path.join(appDir, "dist", "assets", "cardAudioHost.js");
+    assert(fs.existsSync(audioHost), `dist/assets/cardAudioHost.js not found: ${audioHost}`);
+    const ssrBundle = path.join(appDir, "dist", "server", "ssr-host-bundle.mjs");
+    assert(fs.existsSync(ssrBundle), `dist/server/ssr-host-bundle.mjs not found: ${ssrBundle}`);
+    const prodServer = path.join(appDir, "server", "prod-server.mjs");
+    assert(fs.existsSync(prodServer), `server/prod-server.mjs not found: ${prodServer}`);
     const viteJs = path.join(appDir, "node_modules", "vite", "bin", "vite.js");
-    assert(fs.existsSync(viteJs), `vite.js not found: ${viteJs}`);
-    const rolldown = path.join(appDir, "node_modules", "@rolldown", "binding-win32-x64-msvc");
-    assert(fs.existsSync(rolldown), `rolldown binding not found: ${rolldown}`);
-    /*
-     * This .env.local is the sole source of the address for "Submit diagnostic report" in the app
-     * (see writeRuntimeEnv). Having values on the dev machine without generating it means the packaging
-     * step missed it: it only disables a button in the package and shouldn't fail the whole --check,
-     * but it must shout out: last time no one alerted, and it went unnoticed for over a dozen releases.
-     */
+    assert(fs.existsSync(viteJs), `vite compat shim not found: ${viteJs}`);
     if (Object.keys(viteEnvFromDotEnv()).length > 0 && !fs.existsSync(path.join(appDir, ".env.local"))) {
       console.log("  ⚠ runtime/app/.env.local is missing: \"Submit diagnostic report\" in the package will be greyed out. Re-run the packaging without --check");
     }
@@ -371,7 +487,7 @@ function stepApp() {
   console.log(`  Copying source from ${PROJECT_ROOT} → ${appDir}`);
   copyRecursive(PROJECT_ROOT, appDir, shouldCopyApp);
 
-  // npm ci
+  // npm ci (installs build tools so vite build + SSR bundle can run before pruning)
   console.log("  Running npm ci…");
   const ciResult = spawnSync("npm", ["ci"], { windowsHide: true,
     cwd: appDir,
@@ -385,31 +501,28 @@ function stepApp() {
     process.exit(1);
   }
 
-  // Assert critical paths
   const viteJs = path.join(appDir, "node_modules", "vite", "bin", "vite.js");
-  const rolldown = path.join(appDir, "node_modules", "@rolldown", "binding-win32-x64-msvc");
-  if (!fs.existsSync(viteJs) || !fs.existsSync(rolldown)) {
+  if (!fs.existsSync(viteJs)) {
     console.error(
       `[FAIL] Critical paths missing after npm ci.\n` +
       `       vite.js: ${fs.existsSync(viteJs)}\n` +
-      `       rolldown: ${fs.existsSync(rolldown)}\n` +
       `       This usually means npm blocked install scripts.\n` +
       `       Run "npm approve-scripts" in ${appDir} then re-run this script.`
     );
     process.exit(1);
   }
 
-  // vite build (not npm run build — skip tsc)
   const ptyCheck = spawnSync(process.execPath, [path.join(appDir, 'server', 'runners', 'agy-login.mjs'), '--self-test'], {
     cwd: appDir, windowsHide: true, encoding: 'utf8', timeout: 15000,
   });
   assert(ptyCheck.status === 0 && ptyCheck.stdout.includes('PROMPTCUT_PTY_OK'),
     `Background CLI login component failed verification: ${ptyCheck.stderr || ptyCheck.error || ptyCheck.status}`);
-  console.log("  Running vite build…");
+
+  console.log("  Running vite build (client + cardAudioHost)…");
   const viteEnv = viteEnvFromDotEnv();
-  const buildResult = spawnSync("npx.cmd", ["vite", "build"], { windowsHide: true,
+  const buildResult = spawnSync(process.execPath, [viteJs, "build"], {
+    windowsHide: true,
     cwd: appDir,
-    shell: true,
     stdio: "inherit",
     timeout: 300_000,
     env: { ...process.env, ...viteEnv },
@@ -418,8 +531,32 @@ function stepApp() {
     console.error(`[FAIL] vite build exited with code ${buildResult.status}`);
     process.exit(1);
   }
+
+  console.log("  Running vite build --config vite.ssr.config.ts (Node SSR host bundle)…");
+  const ssrBuildResult = spawnSync(process.execPath, [viteJs, "build", "--config", "vite.ssr.config.ts"], {
+    windowsHide: true,
+    cwd: appDir,
+    stdio: "inherit",
+    timeout: 300_000,
+    env: { ...process.env, ...viteEnv },
+  });
+  if (ssrBuildResult.status !== 0) {
+    console.error(`[FAIL] vite SSR build exited with code ${ssrBuildResult.status}`);
+    process.exit(1);
+  }
+
   const distIndex = path.join(appDir, "dist", "index.html");
+  const audioHost = path.join(appDir, "dist", "assets", "cardAudioHost.js");
+  const ssrBundle = path.join(appDir, "dist", "server", "ssr-host-bundle.mjs");
+  const prodServer = path.join(appDir, "server", "prod-server.mjs");
   assert(fs.existsSync(distIndex), `dist/index.html not found after vite build: ${distIndex}`);
+  assert(fs.existsSync(audioHost), `dist/assets/cardAudioHost.js not found after vite build: ${audioHost}`);
+  assert(fs.existsSync(ssrBundle), `dist/server/ssr-host-bundle.mjs not found after SSR build: ${ssrBundle}`);
+  assert(fs.existsSync(prodServer), `server/prod-server.mjs not found: ${prodServer}`);
+
+  const beforePruneMB = dirSizeMB(appDir);
+  const pruned = pruneRuntimeApp(appDir);
+  console.log(`  Pruned runtime/app: kept ${pruned.keptPackages} runtime pkgs, removed ${pruned.removedPackages} build/dev/frontend pkgs + ${pruned.removedDirs} non-runtime dirs (${beforePruneMB} MB → ${dirSizeMB(appDir)} MB)`);
 
   writeRuntimeEnv(appDir, viteEnv);
 

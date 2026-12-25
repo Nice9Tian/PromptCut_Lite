@@ -35,7 +35,7 @@ function compile(srcRel, outName, replaces = []) {
   fs.writeFileSync(file, js);
   return pathToFileURL(file).href;
 }
-const media = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs', [
+const media = await import(compile('server/routes/media.ts', 'media.mjs', [
   ['"../lib/media-store.mjs"', `"${storeUrl}"`],
   ['"../lib/media-pull.mjs"', `"${pullUrl}"`],
 ]));

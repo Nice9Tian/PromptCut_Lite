@@ -1,5 +1,5 @@
 diff --git a/server/test/policy/port-file.test.mjs b/server/test/policy/port-file.test.mjs
-index ffcb1135cc9165206323aa0edb9e0dd1428727a9..2b96f7bc22fc41261d60c66de4e154fe0f4fe730 100644
+index 3a00cfade8c2fe278b3a1a8e5eab1dc7c301534b..bf5e28006c050b89d1fd0b2808b7e7953d306258 100644
 --- a/server/test/policy/port-file.test.mjs
 +++ b/server/test/policy/port-file.test.mjs
 @@ -115,11 +115,11 @@ test('port-file: every script under scripts/ that starts the editor carries PROM

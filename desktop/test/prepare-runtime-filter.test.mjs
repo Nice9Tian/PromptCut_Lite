@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { shouldCopyApp, copyRecursive, isDirectRun } from '../scripts/prepare-runtime.mjs';
+import { shouldCopyApp, copyRecursive, isDirectRun, pruneRuntimeApp } from '../scripts/prepare-runtime.mjs';
 
 /** Recursively list relative paths of all files under a directory (forward slashes, sorted) */
 function listFiles(dir, base = '') {
@@ -122,4 +122,74 @@ test('running directly with a different casing (lowercase drive letter, uppercas
   assert.equal(isDirectRun(metaUrl, variant), true);
   assert.equal(isDirectRun(metaUrl, path.join(path.dirname(script), 'make-patch.mjs')), false);
   assert.equal(isDirectRun(metaUrl, undefined), false);
+});
+
+test('pruneRuntimeApp: keeps transitive closure of Node server runtime packages, removes Vite/Rolldown/frontend bloat and non-runtime dirs, and writes compat vite.js shim', () => {
+  withTmp((tmp) => {
+    const appDir = path.join(tmp, 'app');
+    const lock = {
+      lockfileVersion: 3,
+      packages: {
+        '': {},
+        'node_modules/puppeteer': { dependencies: { 'puppeteer-core': '^25.0.0', '@puppeteer/browsers': '^2.0.0' } },
+        'node_modules/puppeteer-core': { dependencies: { ws: '^8.0.0' } },
+        'node_modules/@puppeteer/browsers': {},
+        'node_modules/ws': {},
+        'node_modules/pngjs': {},
+        'node_modules/sucrase': { dependencies: { 'ts-interface-checker': '^0.1.13' } },
+        'node_modules/ts-interface-checker': {},
+        'node_modules/typescript': {},
+        'node_modules/node-pty': {},
+        'node_modules/promptcut-harness': {},
+        'node_modules/vite': { dependencies: { '@rolldown/binding-win32-x64-msvc': '^1.0.0' } },
+        'node_modules/@rolldown/binding-win32-x64-msvc': {},
+        'node_modules/tailwindcss': {},
+        'node_modules/three': {},
+        'node_modules/react-dom': {},
+      },
+    };
+    write(appDir, 'package-lock.json', JSON.stringify(lock));
+    for (const pkg of [
+      'puppeteer', 'puppeteer-core', '@puppeteer/browsers', 'ws', 'pngjs', 'sucrase',
+      'ts-interface-checker', 'typescript', 'node-pty', 'promptcut-harness',
+      'vite', '@rolldown/binding-win32-x64-msvc', 'tailwindcss', 'three', 'react-dom',
+    ]) {
+      write(appDir, `node_modules/${pkg}/index.js`, 'module.exports = {};');
+    }
+    write(appDir, 'dist/index.html', '<html></html>');
+    write(appDir, 'dist/assets/cardAudioHost.js', 'export {};');
+    write(appDir, 'dist/server/ssr-host-bundle.mjs', 'export const ssrModules = {};');
+    write(appDir, 'server/prod-server.mjs', 'export async function runProdServerCli() {}');
+    write(appDir, 'server/test/foo.test.mjs', 'test');
+    write(appDir, 'scripts/probes/p.mjs', 'probe');
+    write(appDir, 'scripts/archive/a.mjs', 'arch');
+    write(appDir, 'scripts/export-frames.mjs', 'export');
+    write(appDir, 'docs/readme.md', 'doc');
+
+    const res = pruneRuntimeApp(appDir);
+    assert.ok(res.keptPackages >= 10);
+    assert.ok(res.removedPackages >= 5);
+    assert.equal(res.removedDirs, 4);
+
+    // Retained runtime packages
+    for (const kept of ['puppeteer', 'puppeteer-core', '@puppeteer/browsers', 'ws', 'pngjs', 'sucrase', 'ts-interface-checker', 'typescript', 'node-pty', 'promptcut-harness']) {
+      assert.equal(fs.existsSync(path.join(appDir, 'node_modules', kept, 'index.js')), true, `expected ${kept} to be kept`);
+    }
+    // Pruned build/frontend packages
+    for (const gone of ['@rolldown/binding-win32-x64-msvc', '@rolldown', 'tailwindcss', 'three', 'react-dom']) {
+      assert.equal(fs.existsSync(path.join(appDir, 'node_modules', gone)), false, `expected ${gone} to be pruned`);
+    }
+    // Backwards-compatible vite.js shim for 0.2.x shells
+    const shimPath = path.join(appDir, 'node_modules', 'vite', 'bin', 'vite.js');
+    assert.equal(fs.existsSync(shimPath), true, 'expected backwards-compatible vite.js shim');
+    assert.match(fs.readFileSync(shimPath, 'utf8'), /server\/prod-server\.mjs/);
+    assert.equal(fs.existsSync(path.join(appDir, 'node_modules', 'vite', 'index.js')), false, 'original vite package content should be pruned');
+    // Pruned non-runtime directories while keeping runtime files
+    for (const dir of ['server/test', 'scripts/probes', 'scripts/archive', 'docs']) {
+      assert.equal(fs.existsSync(path.join(appDir, dir)), false, `expected ${dir} to be pruned`);
+    }
+    assert.equal(fs.existsSync(path.join(appDir, 'server/prod-server.mjs')), true);
+    assert.equal(fs.existsSync(path.join(appDir, 'scripts/export-frames.mjs')), true);
+    assert.equal(fs.existsSync(path.join(appDir, 'dist/index.html')), true);
+  });
 });

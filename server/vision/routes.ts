@@ -15,22 +15,21 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import type { ViteDevServer } from "vite";
 import { isolateClip } from "../lib/vision-project.mjs";
 import { overLimit } from "../lib/http-guard.mjs";
 import { exportsRunning } from "../lib/render-pool-state.mjs";
 import { proxyToPrerender } from "../lib/prerender-client.mjs";
-import { assetServiceOrigin } from "../lib/asset-client";
+import { assetServiceOrigin } from "../lib/asset-client.ts";
 import { ingestFile } from "../lib/media-ingest.mjs";
 import { buildAudioPlan, buildFfmpegArgs, playableAudioPlan } from "../bakery/mux-audio.mjs";
 import { ffprobeOf } from "../bakery/ffmpeg.mjs";
 import { switchCut, normalizeCuts } from "../../shared/kernel/cutSwitch.ts";
 import { contentEndOf } from "../../shared/kernel/duration.ts";
 import { activeCutEntry, cutKindOf } from "../../shared/kernel/camera.mjs";
-import { EXTRACT_TIMEOUT_MS, ffmpegCommand, mediaHashOf, mediaSourceOf } from "./ffmpeg-frames";
-import { abortOnClose, originOf, outRoot, resolveMediaUrls, sendJson } from "./http";
-import { enqueue, maxConcurrentRenders, renderRunning } from "./render-queue";
-import { renderFrames, renderOneFrame } from "./render";
+import { EXTRACT_TIMEOUT_MS, ffmpegCommand, mediaHashOf, mediaSourceOf } from "./ffmpeg-frames.ts";
+import { abortOnClose, originOf, outRoot, resolveMediaUrls, sendJson, type VisionServerLike } from "./http.ts";
+import { enqueue, maxConcurrentRenders, renderRunning } from "./render-queue.ts";
+import { renderFrames, renderOneFrame } from "./render.ts";
 import {
   FULL_MAX_EDGE,
   FULL_SCREENSHOT_TIMEOUT_MS,
@@ -39,10 +38,10 @@ import {
   normalizeVisionQuality,
   selectVisionTimes,
 } from "./preview-tier.mjs";
-import { bakeClip, bakeOne, bakeTarget } from "./bake";
-import { bakedOf, evictBakes, listBakes } from "./bake-cache";
-import { renderWorkers } from "./worker-pool";
-import { createUiRenderer } from "./ui-renderer";
+import { bakeClip, bakeOne, bakeTarget } from "./bake.ts";
+import { bakedOf, evictBakes, listBakes } from "./bake-cache.ts";
+import { renderWorkers } from "./worker-pool.ts";
+import { createUiRenderer } from "./ui-renderer.ts";
 
 /**
  * Vision endpoints on the editor side.
@@ -54,7 +53,7 @@ import { createUiRenderer } from "./ui-renderer";
  *   - Legacy addresses (/api/vision/*, /api/ai/visual): forwarded as-is to prerender, providing a
  *     fallback for callers that have not yet switched to direct connection.
  */
-export function registerEditorSide(server: ViteDevServer, root: string) {
+export function registerEditorSide(server: VisionServerLike, root: string) {
   const ui = createUiRenderer(root, () => originOf(server));
   server.httpServer?.on("close", () => ui.stop());
   server.httpServer?.once("listening", () => {
@@ -128,7 +127,7 @@ export function registerEditorSide(server: ViteDevServer, root: string) {
  * of `visionPlugin`, now moved here in its entirety; the plugin shell is only responsible for
  * calling it when `isPrerender` is true.
  */
-export function registerPrerenderSide(server: ViteDevServer, root: string) {
+export function registerPrerenderSide(server: VisionServerLike, root: string) {
       // The editor side relies on this to determine whether prerender is up (readiness check for
       // vite-plugin-prerender)
       server.middlewares.use("/api/prerender/health", (_req, res) => sendJson(res, 200, {

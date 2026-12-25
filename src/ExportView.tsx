@@ -7,7 +7,7 @@ import type { Timeline } from "./kernel/types";
 import { flattenOverlay, type Project } from "./kernel/project";
 import { flatPlanProject, withFlatNodes } from "./kernel/cutFlatten.mjs";
 import { themeStyle } from "./themes";
-import { allCards, getCard, unknownCardClipIds, userCardSources } from "./kernel/registry";
+import { allCards, getCard, unknownCardClipIds, userCardSources, waitForCardsReady } from "./kernel/registry";
 import { cardSourceVersion } from "./render/cardSourceVersion.mjs";
 import { builtinCardSourceFiles } from "./render/cardSourceFiles.mjs";
 import { projectCardGraph } from "./kernel/cardGraph.mjs";
@@ -115,6 +115,10 @@ export default function ExportView() {
       .then(async (json: unknown) => {
         // Media stays as placeholders and is only loaded at the frame of the screenshot.
         if (json && Array.isArray((json as Project).tracks)) return CARDS_ONLY ? stripMedia(json as Project) : (json as Project);
+        return json;
+      })
+      .then(async (json: any) => {
+        await waitForCardsReady();
         return json;
       })
       // Named function expression: the function body is both the assembly flow of the first load and the
@@ -349,6 +353,7 @@ export default function ExportView() {
        */
       window.__pcLoadProject = async (raw: unknown, options?: { deferCards?: boolean }) => {
         window.__pcReady = false;
+        await waitForCardsReady({ refresh: true });
         const next = raw && Array.isArray((raw as Project).tracks)
           ? (CARDS_ONLY ? stripMedia(raw as Project) : (raw as Project))
           : raw;

@@ -31,7 +31,7 @@ const pool = stub('pool.mjs', 'export const runExport = async () => null;');
 // without touching FramePipeline
 const bitmap = stub('card-bitmap.mjs', 'export const cardBitmapScratch = r => r; export const renderCardBitmaps = (...a) => globalThis.__seeRectsBitmaps(...a);');
 let src = fs.readFileSync(path.join(ROOT, 'server', 'vision', 'render.ts'), 'utf8');
-for (const [a, b] of [['"../pipelines/frame-service.mjs"', `"${frames}"`], ['"../lib/png-post.mjs"', `"${post}"`], ['"./http"', `"${http}"`], ['"./card-bitmap"', `"${bitmap}"`], ['"./worker-pool"', `"${pool}"`]]) {
+for (const [a, b] of [['"../pipelines/frame-service.mjs"', `"${frames}"`], ['"../lib/png-post.mjs"', `"${post}"`], ['"./http.ts"', `"${http}"`], ['"./card-bitmap.ts"', `"${bitmap}"`], ['"./worker-pool.ts"', `"${pool}"`]]) {
   assert.ok(src.includes(a), `render.ts has no import for ${a}`);
   src = src.split(a).join(b);
 }

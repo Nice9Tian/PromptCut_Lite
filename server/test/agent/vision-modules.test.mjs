@@ -119,6 +119,6 @@ test('The shell still exports visionPlugin / bakeTarget / default (the public in
   // vite.config.ts / vite.prerender.config.ts import visionPlugin by name; bakeTarget was exported
   // historically
   assert.match(text, /export function visionPlugin\(\): Plugin \{/, 'The shell must define and export visionPlugin directly');
-  assert.match(text, /export \{ bakeTarget \} from "\.\.\/vision\/bake";/, 'bakeTarget must keep being exported from the shell');
+  assert.match(text, /export \{ bakeTarget \} from "\.\.\/(?:vision\/bake|routes\/vision)(?:\.ts)?";/, 'bakeTarget must keep being exported from the shell');
   assert.match(text, /export default visionPlugin;/, 'The default export must not be lost');
 });

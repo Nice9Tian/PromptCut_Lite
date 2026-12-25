@@ -23,44 +23,8 @@ const ts = require_('typescript');
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..', '..', '..');
 const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'pc-collect-test-'));
 
-function compile(srcRel, outName, rewrites = []) {
-  let src = fs.readFileSync(path.join(ROOT, srcRel), 'utf8');
-  for (const [from, to] of rewrites) src = src.split(from).join(to);
-  // server/lib/*.mjs files are not copied into the scratch folder: point the imports back at real files
-  src = src.replace(/from (['"])(?:\.\.?\/)+(?:lib\/)?(i18n|process-tree|media-store)\.mjs\1/g, (_m, q, name) => `from ${q}${pathToFileURL(path.join(ROOT, 'server', 'lib', `${name}.mjs`)).href}${q}`);
-  const js = ts.transpileModule(src, {
-    compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
-  }).outputText;
-  const file = path.join(OUT, outName);
-  fs.writeFileSync(file, js);
-  return pathToFileURL(file).href;
-}
-
-compile('server/vite-plugins/vite-plugin-stt.ts', 'stt.mjs');
-compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs');
-compile('server/lib/asset-client.ts', 'asset-client.mjs');
-const ingestUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'media-ingest.mjs')).href;
-compile('server/vite-plugins/vite-plugin-web.ts', 'web.mjs', [
-  ['from "./vite-plugin-stt"', 'from "./stt.mjs"'],
-]);
-const cookiesUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'collect-cookies.mjs')).href;
-const qrLoginUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'collect-qr-login.mjs')).href;
-const guardUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'http-guard.mjs')).href;
-const collectUrl = compile('server/vite-plugins/vite-plugin-collect.ts', 'collect.mjs', [
-  ['from "./vite-plugin-stt"', 'from "./stt.mjs"'],
-  ['from "./vite-plugin-media"', 'from "./media.mjs"'],
-  ['from "../lib/asset-client"', 'from "./asset-client.mjs"'],
-  ['from "../lib/media-ingest.mjs"', `from "${ingestUrl}"`],
-  ['from "./vite-plugin-web"', 'from "./web.mjs"'],
-  ['from "../lib/collect-cookies.mjs"', `from "${cookiesUrl}"`],
-  ['from "../lib/collect-qr-login.mjs"', `from "${qrLoginUrl}"`],
-  ['from "../lib/http-guard.mjs"', `from "${guardUrl}"`],
-  // Login paths dynamically import browser modules; transpiled output is in a temp directory where
-  // relative paths cannot find them, so change to absolute paths
-  ['import("../web/browser.mjs")', `import("${pathToFileURL(path.join(ROOT, 'server', 'web', 'browser.mjs')).href}")`],
-  ['import("../web/session.mjs")', `import("${pathToFileURL(path.join(ROOT, 'server', 'web', 'session.mjs')).href}")`],
-]);
-const { saveCookies } = await import(cookiesUrl);
+const { saveCookies } = await import('../../lib/collect-cookies.mjs');
+const collectMod = await import('../../vite-plugins/vite-plugin-collect.ts');
 
 // Mock Python: the plugin invokes it as -m promptcut_collect <subcommand>, and it replays fixed
 // JSONL based on the subcommand
@@ -90,7 +54,7 @@ after(async () => { await harness.cleanup(); delete process.env.PROMPTCUT_EDITOR
 /** Content written into --out-dir by the fake interpreter (CRLF at the end: the .cmd's echo adds it, and the .sh writes the same bytes) */
 const FAKE_BYTES = Buffer.from('fake video bytes\r\n');
 
-const { collectPlugin } = await import(collectUrl);
+const { collectPlugin } = collectMod;
 
 /** Extract the plugin's middleware */
 function handlerOf() {

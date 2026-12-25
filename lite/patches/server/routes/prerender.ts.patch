@@ -1,8 +1,8 @@
-diff --git a/server/vite-plugins/vite-plugin-prerender.ts b/server/vite-plugins/vite-plugin-prerender.ts
-index fd17cf3bcda3bd5a9adc28f42ce4f9d875d6e3bc..0c1c2829fcb1b78d35d4a35b6a06b015d323a5ea 100644
---- a/server/vite-plugins/vite-plugin-prerender.ts
-+++ b/server/vite-plugins/vite-plugin-prerender.ts
-@@ -12,9 +12,6 @@ import { repushMirror, replayReadySessions } from "../pipelines/mirror-service.m
+diff --git a/server/routes/prerender.ts b/server/routes/prerender.ts
+index 32cbcd7ee9554eba0c156c5ad9e0c3e8e4f21fbf..0ebe7fe89220d8586437c8911187a14374fbdf14 100644
+--- a/server/routes/prerender.ts
++++ b/server/routes/prerender.ts
+@@ -12,12 +12,8 @@ import { repushMirror, replayReadySessions } from "../pipelines/mirror-service.m
  import { stageOriginsOf, stagePortsOf } from "../lib/stage-ports.mjs";
  import { listenSafe } from "../lib/safe-port.mjs";
  import { createSessionLineForwarder } from "../render-node/session-diag.mjs";
@@ -11,8 +11,11 @@ index fd17cf3bcda3bd5a9adc28f42ce4f9d875d6e3bc..0c1c2829fcb1b78d35d4a35b6a06b015
 -import { createRenderServerPool } from "../pipelines/render-server-pool.mjs";
  import { localPrerenderMode } from "../lib/prerender-mode.mjs";
  import { createPrerenderProxyHandler } from "../lib/prerender-proxy.mjs";
- import { tr } from "../lib/i18n.mjs";
-@@ -135,198 +132,6 @@ export function prerenderPlugin(): Plugin {
+-import { tr } from "../lib/i18n.mjs";
+ 
+ /**
+  * Spawns and supervises the prerender process (docs/archive/topics/decoupling-plan.md
+@@ -132,198 +128,6 @@ export function registerPrerenderRoutes(server: RouteServerContext): void {
        let closing = false;
        const tail: string[] = [];
  
@@ -211,7 +214,7 @@ index fd17cf3bcda3bd5a9adc28f42ce4f9d875d6e3bc..0c1c2829fcb1b78d35d4a35b6a06b015
        const start = async () => {
          const port = await freePort();
          const url = `http://127.0.0.1:${port}`;
-@@ -444,10 +249,7 @@ export function prerenderPlugin(): Plugin {
+@@ -441,10 +245,7 @@ export function registerPrerenderRoutes(server: RouteServerContext): void {
                void repushMirror(url)
                  .then(() => replayReadySessions(url, () => child === me))
                  .then((results) => { if (results.length) console.log(`[prerender] Replaying preload after restart: ${JSON.stringify(results)}`); })
@@ -223,7 +226,7 @@ index fd17cf3bcda3bd5a9adc28f42ce4f9d875d6e3bc..0c1c2829fcb1b78d35d4a35b6a06b015
                return;
              }
            } catch { /* Not up yet */ }
-@@ -458,7 +260,7 @@ export function prerenderPlugin(): Plugin {
+@@ -455,7 +256,7 @@ export function registerPrerenderRoutes(server: RouteServerContext): void {
        server.httpServer?.once("listening", () => {
          start().catch((e) => setPrerender({ ready: false, error: e?.message || String(e) }));
        });
@@ -231,4 +234,4 @@ index fd17cf3bcda3bd5a9adc28f42ce4f9d875d6e3bc..0c1c2829fcb1b78d35d4a35b6a06b015
 +      const stop = () => { closing = true; killTree(child); };
        server.httpServer?.on("close", stop);
        process.once("exit", stop);
-     },
+ }

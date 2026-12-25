@@ -1,16 +1,16 @@
-diff --git a/server/vite-plugins/vite-plugin-frames.ts b/server/vite-plugins/vite-plugin-frames.ts
-index 74e150ad842051a62eb9943e1a3acbf5231caec3..acd54ab92f76449b42683946cce5f7871b834d4d 100644
---- a/server/vite-plugins/vite-plugin-frames.ts
-+++ b/server/vite-plugins/vite-plugin-frames.ts
-@@ -16,7 +16,6 @@ import { sessionDiagOf, sessionLogger } from "../render-node/session-diag.mjs";
- import { assetServiceOrigin, setMediaFallbackBases, setMediaFallbackTicket } from "../lib/asset-client";
+diff --git a/server/routes/frames.ts b/server/routes/frames.ts
+index beeab630a56701a2a75093bbbe4697359b694b94..41e0a01857834d9285c242e4bff04e2286feee31 100644
+--- a/server/routes/frames.ts
++++ b/server/routes/frames.ts
+@@ -17,7 +17,6 @@ import { sessionDiagOf, sessionLogger } from "../render-node/session-diag.mjs";
+ import { assetServiceOrigin, setMediaFallbackBases, setMediaFallbackTicket } from "../lib/asset-client.ts";
  import { resolvePublishVersion } from "../pipelines/queue-publish.mjs";
  import { overridesRoot } from "../lib/card-overrides.mjs";
 -import { autoRenderNodeOffReason, createAutoRenderNode } from "../pipelines/auto-render-node.mjs";
  import { foreignAssetEndpoints, selectAssetClient as selectAssetClientImpl } from "../lib/asset-select.mjs";
  import { setBakeRemote } from "../pipelines/bake-store.mjs";
  import { ALL as SCOPE_ALL, createPushScope } from "../lib/push-scope.mjs";
-@@ -118,26 +117,13 @@ type DocLink = { mode: string; url: string; tried?: any[]; protocols?: () => Pro
+@@ -119,26 +118,13 @@ type DocLink = { mode: string; url: string; tried?: any[]; protocols?: () => Pro
   *     falls back to local if connection fails. Cluster tokens are no longer used for data plane.
   */
  async function resolveDocLink(node: any): Promise<DocLink | { mode: string; tried?: any[]; url?: undefined; shared: false; detail?: string }> {
@@ -29,18 +29,17 @@ index 74e150ad842051a62eb9943e1a3acbf5231caec3..acd54ab92f76449b42683946cce5f787
    return { mode: resolved?.mode, url: resolved?.url, tried: resolved?.tried, shared: false };
  }
  
--/** Connections entering via shared project fetch asset tickets; local identity requires no ticket */
+ /** Connections entering via shared project fetch asset tickets; local identity requires no ticket */
 -async function ticketFor(link: DocLink, endpoint: any) {
 -  if (!link.shared) return null;
 -  const { createTicketSource }: any = await import("../auth/ticket-source.mjs");
 -  return createTicketSource(endpoint, { access: "rw" });
-+/** Local identity requires no asset ticket */
 +async function ticketFor(_link: DocLink, _endpoint: any) {
 +  return null;
  }
  /**
   * In logs output by the endpoint to document service (`createDocEndpoint`, HT-a contract
-@@ -406,7 +392,6 @@ async function startQueueNode(root: string, service: FramePipeline, auto: AutoLi
+@@ -407,7 +393,6 @@ async function startQueueNode(root: string, service: FramePipeline, auto: AutoLi
    const missing = ["createProjectClient", "createContentClient", "createLocalNode", "createDocEndpoint", "planTaskOf", "watchServiceEndpoints"]
      .filter(name => typeof node[name] !== "function");
    if (missing.length) return queueLog("queue.skip", { reason: "render-node-exports-missing", missing });
@@ -48,7 +47,7 @@ index 74e150ad842051a62eb9943e1a3acbf5231caec3..acd54ab92f76449b42683946cce5f787
    const resolved: any = auto ? autoDocLink(auto) : await resolveDocLink(node);
    if (resolved.mode === "bad-config") return queueLog("queue.skip", { reason: "bad-shared-config", detail: (resolved as any).detail });
    if (!DOCSERVICE_MODES.has(resolved?.mode) || !resolved.url) {
-@@ -815,441 +800,6 @@ async function startQueueNode(root: string, service: FramePipeline, auto: AutoLi
+@@ -816,441 +801,6 @@ async function startQueueNode(root: string, service: FramePipeline, auto: AutoLi
    if (endpoint.connected === true && !started) onOpen();
  }
  
@@ -215,7 +214,7 @@ index 74e150ad842051a62eb9943e1a3acbf5231caec3..acd54ab92f76449b42683946cce5f787
 -   * Without these two variables (desktop app, ordinary standalone render host), the three variables
 -   * below are empty, and the wiring is identical item by item to before.
 -   */
--  const { buildExtensions }: any = broker ? await import("./vite-plugin-hosted-gate") : { buildExtensions: {} };
+-  const buildExtensions: any = broker ? getBuildExtensions() : {};
 -  const hostedKind: string | null = broker ? (buildExtensions.sourceGate?.hostedWorkerKind?.() ?? null) : null;
 -  const holdCards = hostedKind === "resident" && !cardSyncOn && process.env.PROMPTCUT_HOSTED_HOLD_CARDS === "1";
 -  const createCardPresence: any = holdCards ? buildExtensions.hostedRender?.createCardPresence : undefined;
@@ -490,7 +489,7 @@ index 74e150ad842051a62eb9943e1a3acbf5231caec3..acd54ab92f76449b42683946cce5f787
  function requestSignal(req: any, res: any) {
    const controller = new AbortController();
    const abort = () => controller.abort();
-@@ -1279,125 +829,6 @@ onFrameServiceCreated((root: string, _origin: string, service: FramePipeline) =>
+@@ -1280,124 +830,6 @@ onFrameServiceCreated((root: string, _origin: string, service: FramePipeline) =>
     */
    if (servesPrerender && queueNodeSwitch()) void startQueueNode(root, service).catch(error => queueLog("queue.skip", { reason: "error", message: String(error?.message ?? error) }));
  });
@@ -612,11 +611,10 @@ index 74e150ad842051a62eb9943e1a3acbf5231caec3..acd54ab92f76449b42683946cce5f787
 -  autoNodes.set(root, ctl);
 -  return ctl;
 -}
--
+ 
  /**
   * Moved as is to `render-project.mjs` (contract J.5) and re-exported here; callers
-  * (`vision/render.ts`, scripts) do not need to change
-@@ -1429,8 +860,7 @@ export function framesPlugin(): Plugin {
+@@ -1429,8 +861,7 @@ export function registerFramesRoutes(server: RouteServerContext): void {
        const s = services.get(root); services.delete(root);
        const teardown = pushTeardowns.get(root); pushTeardowns.delete(root);
        const queueNode = queueNodes.get(root); queueNodes.delete(root);
@@ -626,7 +624,7 @@ index 74e150ad842051a62eb9943e1a3acbf5231caec3..acd54ab92f76449b42683946cce5f787
        if (isPrerender) void closeStorage(libraryRoot(root)).catch(() => {});
      });
      /*
-@@ -1508,51 +938,13 @@ export function framesPlugin(): Plugin {
+@@ -1508,51 +939,14 @@ export function registerFramesRoutes(server: RouteServerContext): void {
         * `/api/frames/*` in the prerender process, so this GET also acts as "start work".
         */
        const queuePath = (req.url || "/").split("?")[0];
@@ -675,11 +673,12 @@ index 74e150ad842051a62eb9943e1a3acbf5231caec3..acd54ab92f76449b42683946cce5f787
            return json(200, queueNode ? queueNode.summary()
 -            : { nodes: [], codeVersion: null, envFingerprint: null, maxConcurrent: null, starting: queueNodeSwitch(), profile: hostProfile() ? "host" : "pc",
 -              auto: autoNodes.get(root)?.status() ?? { bound: false } });
-+            : { nodes: [], codeVersion: null, envFingerprint: null, maxConcurrent: null, starting: queueNodeSwitch(), profile: "pc" });
++            : { nodes: [], codeVersion: null, envFingerprint: null, maxConcurrent: null, starting: queueNodeSwitch(), profile: "pc",
++              auto: { bound: false } });
          }
          req.resume();
          if (!queueNode) return json(200, { ok: true, released: 0 });
-@@ -1732,34 +1124,10 @@ export function framesPlugin(): Plugin {
+@@ -1732,34 +1126,10 @@ export function registerFramesRoutes(server: RouteServerContext): void {
              noteInteraction(root);   // M6c X5: playback clock is an interactive frame request; local queue nodes do not claim new tasks within 500 ms
              return json(200, await service.updatePlayback(project, input, { borrow, release }));
            }
@@ -714,7 +713,7 @@ index 74e150ad842051a62eb9943e1a3acbf5231caec3..acd54ab92f76449b42683946cce5f787
              // `mov` is always null: full.mov for the whole scene is no longer produced (legacy full-frame
              // channel Proposal B [ruling]); the field is kept for legacy pages and probes to recognize the shape
              return json(200, { key: entry.key, incomplete: [...frames.values()].some((value: any) => value.incomplete),
-@@ -1780,24 +1148,9 @@ export function framesPlugin(): Plugin {
+@@ -1780,24 +1150,9 @@ export function registerFramesRoutes(server: RouteServerContext): void {
               * no usable projectId), produce locally on this machine (`queue: false`). When the switch is off,
               * `queueNodes` is empty, and calls here remain verbatim as before.
               */

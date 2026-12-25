@@ -1,5 +1,5 @@
 diff --git a/server/test/_helpers/fake-asset-service.mjs b/server/test/_helpers/fake-asset-service.mjs
-index a448903f5c73e4f9efd6da7f9f3c8955a9e8842c..c2f39c6016f87931f44d1367163cbcad6f05d707 100644
+index 721b1ac1cc39d025c42ece28be1c594914bc0633..347f397dd75215804def5ffdfebc07ad964dc6c2 100644
 --- a/server/test/_helpers/fake-asset-service.mjs
 +++ b/server/test/_helpers/fake-asset-service.mjs
 @@ -160,3 +160,26 @@ export function createAssetHarness() {

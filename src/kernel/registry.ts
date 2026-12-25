@@ -561,3 +561,20 @@ export function resetRuntimeCardsForTest(): void {
   runStates = new Map();
   localExec = { graph: false, blocked: new Set() };
 }
+
+/* ------------------------------------------------------------------ *
+ * Async card-runtime readiness waiter (standalone desktop production).
+ * Registered by `src/cards/index.ts`; awaited by `ExportView.tsx` and
+ * `src/audio/cardAudioHost.ts` before resolving user cards, keeping
+ * `ExportView.tsx` free of direct `cardRuntime/*` imports (OCE-T-16).
+ * ------------------------------------------------------------------ */
+type CardsReadyWaiter = (opts?: { refresh?: boolean }) => Promise<void>;
+let cardsReadyWaiter: CardsReadyWaiter | null = null;
+
+export function registerCardsReadyWaiter(fn: CardsReadyWaiter | null): void {
+  cardsReadyWaiter = fn;
+}
+
+export async function waitForCardsReady(opts?: { refresh?: boolean }): Promise<void> {
+  if (cardsReadyWaiter) await cardsReadyWaiter(opts);
+}

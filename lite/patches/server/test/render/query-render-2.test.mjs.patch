@@ -1,8 +1,8 @@
 diff --git a/server/test/render/query-render-2.test.mjs b/server/test/render/query-render-2.test.mjs
-index bf82c654ca744c737a0f5f9f6149a384a8b7a82a..737c9924c7de2426faab920ef7eb4ddfc7419c59 100644
+index 85e09e84c67354e6f7104e9b5c731c85ecf78d8f..c56007e81ae3d6a01d9c732938039ad90ebc32c7 100644
 --- a/server/test/render/query-render-2.test.mjs
 +++ b/server/test/render/query-render-2.test.mjs
-@@ -231,7 +231,6 @@ test('QR2-M-6 source check: when the editor launches the prerender process it pa
+@@ -235,7 +235,6 @@ test('QR2-M-6 source check: when the editor launches the prerender process it pa
    assert.match(frames, /if \(servesPrerender\) void startArtifactPush/);
    assert.match(frames, /if \(servesPrerender && queueNodeSwitch\(\)\) void startQueueNode/);
    assert.match(frames, /url\.pathname === "\/preload" && !servesPrerender\) \{\s*\/\/[^\n]*\n\s*return json\(200, \{ ok: true, skipped: prerenderMode/);

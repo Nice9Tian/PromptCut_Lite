@@ -1,0 +1,20 @@
+diff --git a/server/vite-plugins/vite-plugin-routes-bridge.ts b/server/vite-plugins/vite-plugin-routes-bridge.ts
+index 15d63815bd57422a3f57cbb8f4c483dec2f0c8ee..460644741241477228257f0a2a634da40991b7a6 100644
+--- a/server/vite-plugins/vite-plugin-routes-bridge.ts
++++ b/server/vite-plugins/vite-plugin-routes-bridge.ts
+@@ -8,7 +8,6 @@ import { toRel, USER_OVERLAY_MODULE, userOverlayModuleCode } from "../pipelines/
+ import type { RouteServerContext } from "../routes/context.ts";
+ import { mountEditorRoutes, mountPrerenderRoutes, type MountEditorOptions, type MountPrerenderOptions } from "../routes/mount.ts";
+ import { STAGE_PORTS_INJECT_MARK, type StagePortsHandle } from "../routes/stage-ports.ts";
+-import { buildExtensions } from "./vite-plugin-hosted-gate.ts";
+ import { viteServerToRouteContext as baseViteContext } from "./vite-context.ts";
+ 
+ /** Full Vite context with card overlay invalidation and build extensions. */
+@@ -47,7 +46,6 @@ export function viteServerToRouteContext(server: ViteDevServer | any): RouteServ
+         reloadUserOverlay();
+       }
+     },
+-    buildExtensions,
+   });
+ }
+ 

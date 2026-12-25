@@ -42,7 +42,7 @@ function compile(srcRel, outName, replaces = []) {
   return pathToFileURL(file).href;
 }
 
-const media = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs', [
+const media = await import(compile('server/routes/media.ts', 'media.mjs', [
   ['"../lib/media-store.mjs"', `"${serverUrl('lib/media-store.mjs')}"`],
   ['"../pipelines/media-tiers.mjs"', `"${serverUrl('pipelines/media-tiers.mjs')}"`],
   ['"../lib/upload-queue.mjs"', `"${serverUrl('lib/upload-queue.mjs')}"`],

@@ -12,7 +12,7 @@
  */
 import { fork, spawn } from "node:child_process";
 import path from "node:path";
-import { cancelError } from "./render-queue";
+import { cancelError } from "./render-queue.ts";
 
 /** Wall-clock limit for a single render: launch Chrome + warm-up + 1 frame; exceeding means stuck */
 export const RENDER_TIMEOUT_MS = 120000;

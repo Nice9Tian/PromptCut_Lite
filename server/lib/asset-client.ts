@@ -24,7 +24,6 @@
  * When connecting to remote asset service in the future (F4 switch connected service), simply
  * replace base URL with remote one; paths remain unchanged.
  */
-import type { Plugin } from "vite";
 import type { AddressInfo } from "net";
 import http from "http";
 import https from "https";
@@ -256,63 +255,68 @@ function isMediaRoute(url: string | undefined): boolean {
  * source returns 404 or cannot connect. With no fallback base URLs, or for other requests, it is
  * byte-for-byte identical to before.
  */
-export function assetProxyPlugin(origin: string): Plugin {
+export function createAssetProxyMiddleware(origin: string) {
   const target = new URL(origin);
   const client = target.protocol === "https:" ? https : http;
+  return (req: http.IncomingMessage, res: http.ServerResponse, next: () => void) => {
+    if (!isMediaRoute(req.url)) return next();
+    const headers = { ...req.headers, host: target.host };
+    const method = String(req.method || "GET").toUpperCase();
+    const hash = method === "GET" || method === "HEAD" ? hashedMediaPath(req.url) : null;
+    const bases = hash ? mediaFallbackBases() : [];
+    if (hash && bases.length) {
+      // Fallback base URLs present: do not forward the primary source's 404 to the page yet, try fallback
+      // instead; other responses are forwarded as-is as before
+      let handed = false;
+      const fallback = (primary: { status: number; headers: http.IncomingHttpHeaders; body?: string }) => {
+        if (handed) return;
+        handed = true;
+        serveFromFallbacks(req, res, hash, bases, primary);
+      };
+      const upstream = client.request({
+        protocol: target.protocol, hostname: target.hostname, port: target.port,
+        method: req.method, path: req.url, headers,
+      }, (up) => {
+        if (up.statusCode === 404) { up.resume(); return fallback({ status: 404, headers: up.headers }); }
+        handed = true;
+        res.writeHead(up.statusCode || 502, up.headers);
+        up.pipe(res);
+      });
+      upstream.on("error", (err) => {
+        if (res.headersSent) return void res.destroy();
+        fallback({ status: 502, headers: { "content-type": "text/plain; charset=utf-8" }, body: tr("Asset service unreachable ({0}): {1}", origin, err.message) });
+      });
+      res.on("close", () => { if (!res.writableFinished) upstream.destroy(); });
+      req.pipe(upstream);
+      return;
+    }
+    const upstream = client.request({
+      protocol: target.protocol, hostname: target.hostname, port: target.port,
+      method: req.method, path: req.url, headers,
+    }, (up) => {
+      res.writeHead(up.statusCode || 502, up.headers);
+      up.pipe(res);
+    });
+    upstream.on("error", (err) => {
+      if (!res.headersSent) {
+        res.statusCode = 502;
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.end(tr("Asset service unreachable ({0}): {1}", origin, err.message));
+      } else res.destroy();
+    });
+    // If the page cancels midway (scrubbing the progress bar to change Range is common),
+    // tear down upstream immediately too
+    res.on("close", () => { if (!res.writableFinished) upstream.destroy(); });
+    req.pipe(upstream);
+  };
+}
+
+export function assetProxyPlugin(origin: string) {
+  const mw = createAssetProxyMiddleware(origin);
   return {
     name: "promptcut-asset-proxy",
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (!isMediaRoute(req.url)) return next();
-        const headers = { ...req.headers, host: target.host };
-        const method = String(req.method || "GET").toUpperCase();
-        const hash = method === "GET" || method === "HEAD" ? hashedMediaPath(req.url) : null;
-        const bases = hash ? mediaFallbackBases() : [];
-        if (hash && bases.length) {
-          // Fallback base URLs present: do not forward the primary source's 404 to the page yet, try fallback
-          // instead; other responses are forwarded as-is as before
-          let handed = false;
-          const fallback = (primary: { status: number; headers: http.IncomingHttpHeaders; body?: string }) => {
-            if (handed) return;
-            handed = true;
-            serveFromFallbacks(req, res, hash, bases, primary);
-          };
-          const upstream = client.request({
-            protocol: target.protocol, hostname: target.hostname, port: target.port,
-            method: req.method, path: req.url, headers,
-          }, (up) => {
-            if (up.statusCode === 404) { up.resume(); return fallback({ status: 404, headers: up.headers }); }
-            handed = true;
-            res.writeHead(up.statusCode || 502, up.headers);
-            up.pipe(res);
-          });
-          upstream.on("error", (err) => {
-            if (res.headersSent) return void res.destroy();
-            fallback({ status: 502, headers: { "content-type": "text/plain; charset=utf-8" }, body: tr("Asset service unreachable ({0}): {1}", origin, err.message) });
-          });
-          res.on("close", () => { if (!res.writableFinished) upstream.destroy(); });
-          req.pipe(upstream);
-          return;
-        }
-        const upstream = client.request({
-          protocol: target.protocol, hostname: target.hostname, port: target.port,
-          method: req.method, path: req.url, headers,
-        }, (up) => {
-          res.writeHead(up.statusCode || 502, up.headers);
-          up.pipe(res);
-        });
-        upstream.on("error", (err) => {
-          if (!res.headersSent) {
-            res.statusCode = 502;
-            res.setHeader("Content-Type", "text/plain; charset=utf-8");
-            res.end(tr("Asset service unreachable ({0}): {1}", origin, err.message));
-          } else res.destroy();
-        });
-        // If the page cancels midway (scrubbing the progress bar to change Range is common),
-        // tear down upstream immediately too
-        res.on("close", () => { if (!res.writableFinished) upstream.destroy(); });
-        req.pipe(upstream);
-      });
+    configureServer(server: { middlewares: { use(fn: typeof mw): unknown } }) {
+      server.middlewares.use(mw);
     },
   };
 }

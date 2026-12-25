@@ -1,8 +1,8 @@
 diff --git a/server/pipelines/asset-service.ts b/server/pipelines/asset-service.ts
-index b717c0c91666759e6da424ef6dc6973bae3290fb..de559bfed7b0081d9450a7db39c520fa244a7c8b 100644
+index 0ae447563b50c97bd8a524290f9f924100e03f4e..032dc87930a411a3a46b56bd0fc3c818a9cdff3a 100644
 --- a/server/pipelines/asset-service.ts
 +++ b/server/pipelines/asset-service.ts
-@@ -176,7 +176,7 @@ import { Readable } from "stream";
+@@ -175,7 +175,7 @@ import { Readable } from "stream";
  import path from "path";
  import { createHash } from "crypto";
  import { apiPath, isAssetServicePath, clientAddressOf, isLocalOrigin } from "../lib/http-guard.mjs";
@@ -11,7 +11,7 @@ index b717c0c91666759e6da424ef6dc6973bae3290fb..de559bfed7b0081d9450a7db39c520fa
  import {
    mediaDir, isMediaHash, extOfName, contentTypeForExt, resolveHashFile, writeMediaIndex, parseRange,
  } from "../lib/media-store.mjs";
-@@ -313,8 +313,6 @@ function artifactContentType(ext: string): string {
+@@ -312,8 +312,6 @@ function artifactContentType(ext: string): string {
  
  /** fs directory for artifact namespaces: `<root>/out/asset-store/<ns>` (contract section 1) */
  export function artifactStoreDir(root: string, ns: "snap" | "px"): string {
@@ -20,7 +20,7 @@ index b717c0c91666759e6da424ef6dc6973bae3290fb..de559bfed7b0081d9450a7db39c520fa
    return process.env.PROMPTCUT_ARTIFACT_DIR ? path.resolve(process.env.PROMPTCUT_ARTIFACT_DIR, ns) : path.resolve(root, "out", "asset-store", ns);
  }
  
-@@ -522,7 +520,6 @@ async function serveBlob(req: IncomingMessage, res: ServerResponse, store: Asset
+@@ -521,7 +519,6 @@ async function serveBlob(req: IncomingMessage, res: ServerResponse, store: Asset
    // Open stream before sending headers: in case stored content was just deleted, can still return 404 cleanly
    const stream = head ? null : await store.read(hash, range ? { start: range.start, end: range.end } : {});
    if (!head && !stream) return sendJson(res, 404, { ok: false, error: "not-found" });
@@ -28,7 +28,7 @@ index b717c0c91666759e6da424ef6dc6973bae3290fb..de559bfed7b0081d9450a7db39c520fa
    if (res.destroyed) { stream?.destroy(); return; }
    if (longCache) {
      headers["Cache-Control"] = ASSET_MEDIA_CACHE_CONTROL;
-@@ -677,16 +674,16 @@ function accessOf(req: IncomingMessage, write: boolean, tickets: AssetTicketVeri
+@@ -676,16 +673,16 @@ function accessOf(req: IncomingMessage, write: boolean, tickets: AssetTicketVeri
      // the member and do not enter host service usage accounting (returned result omits `service`)
      if (v.actsFor === "member") {
        if (write && ns !== "media") return DENY_403;
@@ -48,7 +48,7 @@ index b717c0c91666759e6da424ef6dc6973bae3290fb..de559bfed7b0081d9450a7db39c520fa
  }
  
  /* ------------------------------------------------------------------ *
-@@ -865,80 +862,15 @@ export function assetServiceMiddleware(root: string, opts: AssetServiceOptions =
+@@ -864,80 +861,15 @@ export function assetServiceMiddleware(root: string, opts: AssetServiceOptions =
      if (ns === "media") return media;
      return (artifactStores[ns] ??= defaultArtifactStore(root, ns));
    };
@@ -132,7 +132,7 @@ index b717c0c91666759e6da424ef6dc6973bae3290fb..de559bfed7b0081d9450a7db39c520fa
    /*
     * Capacity eviction for px: handled inside this process, exposing no external deletion API.
     * Only accesses the px store; media / snap are untouched. Lazy import (several unit tests
-@@ -979,20 +911,6 @@ export function assetServiceMiddleware(root: string, opts: AssetServiceOptions =
+@@ -978,20 +910,6 @@ export function assetServiceMiddleware(root: string, opts: AssetServiceOptions =
        res.setHeader("Cache-Control", "no-store");
        res.setHeader("Referrer-Policy", "no-referrer");
      }
@@ -153,15 +153,15 @@ index b717c0c91666759e6da424ef6dc6973bae3290fb..de559bfed7b0081d9450a7db39c520fa
      let trusted = false;
      try { trusted = !!isTrusted(req); } catch { trusted = false; }
      const access = accessOf(req, write, trusted ? null : await ticketsOf(), () => trusted, ns);
-@@ -1002,7 +920,6 @@ export function assetServiceMiddleware(root: string, opts: AssetServiceOptions =
+@@ -1001,7 +919,6 @@ export function assetServiceMiddleware(root: string, opts: AssetServiceOptions =
    };
-   const handler = async function assetService(req: Connect.IncomingMessage, res: ServerResponse, next: () => void) {
+   const handler = async function assetService(req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: () => void) {
      if (isAssetMergePath(req.url)) return answerMerge(req, res);
 -    if (opts.projectAccess && isWholeMediaWrite(req)) return gateWholeMediaWrite(req, res, next);
      if (!isAssetCorsPath(req.url)) return next();
      applyCors(req, res);
      if (req.method === "OPTIONS") { res.statusCode = 204; return res.end(); }
-@@ -1026,10 +943,7 @@ export function assetServiceMiddleware(root: string, opts: AssetServiceOptions =
+@@ -1025,10 +942,7 @@ export function assetServiceMiddleware(root: string, opts: AssetServiceOptions =
      const method = String(req.method || "GET").toUpperCase();
      try {
        if (!isMediaHash(hash)) return sendJson(res, 400, { ok: false, error: "bad-hash" });

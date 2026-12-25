@@ -49,11 +49,7 @@ const serverI18nUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'i18n.mjs')
 const processTreeUrl = pathToFileURL(path.join(ROOT, 'server', 'lib', 'process-tree.mjs')).href;
 const clientI18nUrl = pathToFileURL(path.join(ROOT, 'src', 'i18n', 'index.ts')).href;
 
-// Transpile server/vite-plugins/vite-plugin-stt.ts
-const sttPluginSrc = fs.readFileSync(path.join(ROOT, 'server', 'vite-plugins', 'vite-plugin-stt.ts'), 'utf8')
-  .replace(/from (['"])\.\.\/lib\/i18n\.mjs\1/g, (_m, q) => `from ${q}${serverI18nUrl}${q}`)
-  .replace(/from (['"])\.\.\/lib\/process-tree\.mjs\1/g, (_m, q) => `from ${q}${processTreeUrl}${q}`);
-const { sttPlugin } = await import(compileTs(sttPluginSrc, 'vite-plugin-stt.mjs'));
+const { sttPlugin } = await import('../../vite-plugins/vite-plugin-stt.ts');
 
 // Transpile src/editor/embedQuery.ts
 const embedQueryUrl = compileTs(

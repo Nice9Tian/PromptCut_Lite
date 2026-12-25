@@ -41,7 +41,7 @@ function compile(srcRel, outName) {
   return pathToFileURL(file).href;
 }
 
-const media = await import(compile('server/vite-plugins/vite-plugin-media.ts', 'media.mjs'));
+const media = await import(compile('server/routes/media.ts', 'media.mjs'));
 const { findFfmpeg } = await import(BAKERY);
 
 const projectRoot = path.join(OUT, 'project');

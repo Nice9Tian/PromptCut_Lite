@@ -1,5 +1,5 @@
 diff --git a/src/editor/sync/cardSync.ts b/src/editor/sync/cardSync.ts
-index cba540fb8b8b292ca7a924c98aeedac0acaa3bb7..c489b1c83f39a3d7ca93f003c982692009e12fc1 100644
+index 14b34577fd3a33a1259f294a0c4603a250d13c7d..bd08ce9271ec29027873f6a6e5977462a7afd7ea 100644
 --- a/src/editor/sync/cardSync.ts
 +++ b/src/editor/sync/cardSync.ts
 @@ -29,8 +29,6 @@ import type { Project } from "../../kernel/project";

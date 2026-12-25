@@ -219,11 +219,15 @@ test('QR2-M-5 the editor process (interactive: false) is not affected by the mod
 
 test('QR2-M-6 source check: when the editor launches the prerender process it passes PROMPTCUT_PRERENDER_MODE (localPrerenderMode); the frame plugin builds the pipeline according to the mode, and in agent mode it starts no render node, builds no push queue, and /preload returns skipped', () => {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
-  const prerender = fs.readFileSync(path.join(root, 'vite-plugins', 'vite-plugin-prerender.ts'), 'utf8');
+  const prerender = fs.readFileSync(path.join(root, 'routes', 'prerender.ts'), 'utf8')
+    + '\n'
+    + fs.readFileSync(path.join(root, 'vite-plugins', 'vite-plugin-prerender.ts'), 'utf8');
   assert.match(prerender, /const mode = localPrerenderMode\(process\.env\)/);
   assert.match(prerender, /PROMPTCUT_PRERENDER_MODE: mode,/);
   assert.match(prerender, /error: s\.error, mode \}/, '/api/prerender/info includes mode');
-  const frames = fs.readFileSync(path.join(root, 'vite-plugins', 'vite-plugin-frames.ts'), 'utf8')
+  const frames = fs.readFileSync(path.join(root, 'routes', 'frames.ts'), 'utf8')
+    + '\n'
+    + fs.readFileSync(path.join(root, 'vite-plugins', 'vite-plugin-frames.ts'), 'utf8')
     + '\n'
     + fs.readFileSync(path.join(root, 'pipelines', 'frame-service.mjs'), 'utf8');
   assert.match(frames, /const prerenderMode = isPrerender \? prerenderModeOf\(process\.env\) : "full";/);

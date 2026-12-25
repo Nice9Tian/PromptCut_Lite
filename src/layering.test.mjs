@@ -471,19 +471,23 @@ for (const [layer, forbidden] of Object.entries(FORBIDDEN)) {
   });
 }
 
-/* ------------------------------------------------------------------ 4. Backend 3-tier unidirectional layering */
+/* ------------------------------------------------------------------ 4. Backend 4-tier unidirectional layering */
 
-test("server/lib/** has zero direct or transitive module edges to server/pipelines/** or server/vite-plugins/**", () => {
+test("server/lib/** has zero direct or transitive module edges to server/pipelines/**, server/routes/**, server/vite-plugins/**, or server/prod-server.mjs", () => {
   const offenders = [];
   for (const start of PROD_FILES) {
     if (!start.startsWith("server/lib/")) continue;
-    // BFS over adjAll to check both direct edges and transitive reachability
     const seen = new Set([start]);
     const queue = [[start, [start]]];
     while (queue.length > 0) {
       const [cur, chain] = queue.shift();
       for (const next of adjAll.get(cur) || []) {
-        if (next.startsWith("server/pipelines/") || next.startsWith("server/vite-plugins/")) {
+        if (
+          next.startsWith("server/pipelines/") ||
+          next.startsWith("server/routes/") ||
+          next.startsWith("server/vite-plugins/") ||
+          next === "server/prod-server.mjs"
+        ) {
           offenders.push([...chain, next].join(" -> "));
           continue;
         }
@@ -497,17 +501,21 @@ test("server/lib/** has zero direct or transitive module edges to server/pipelin
   assert.deepEqual(
     offenders.sort(),
     [],
-    `server/lib/** must not directly or transitively depend on server/pipelines/** or server/vite-plugins/**:\n${offenders.join("\n")}`,
+    `server/lib/** must not directly or transitively depend on upper server tiers:\n${offenders.join("\n")}`,
   );
 });
 
-test("server/pipelines/** and server/<domain>/** have zero module edges to server/vite-plugins/**", () => {
+test("server/pipelines/** and server/<domain>/** have zero module edges to server/routes/**, server/vite-plugins/**, or server/prod-server.mjs", () => {
   const allowedPrefixes = ["server/pipelines/", ...SERVER_DOMAIN_DIRS.map((d) => `server/${d}/`)];
   const offenders = [];
   for (const rel of PROD_FILES) {
     if (!allowedPrefixes.some((p) => rel.startsWith(p))) continue;
     for (const target of adjAll.get(rel)) {
-      if (target.startsWith("server/vite-plugins/")) {
+      if (
+        target.startsWith("server/routes/") ||
+        target.startsWith("server/vite-plugins/") ||
+        target === "server/prod-server.mjs"
+      ) {
         offenders.push(`${rel} -> ${target}`);
       }
     }
@@ -515,16 +523,51 @@ test("server/pipelines/** and server/<domain>/** have zero module edges to serve
   assert.deepEqual(
     offenders.sort(),
     [],
-    `server/pipelines/** and server/<domain>/** must not depend on server/vite-plugins/**:\n${offenders.join("\n")}`,
+    `server/pipelines/** and server/<domain>/** must not depend on server/routes/**, server/vite-plugins/**, or server/prod-server.mjs:\n${offenders.join("\n")}`,
   );
 });
 
-test("server/ root contains zero loose production code files outside server/mcp-server.mjs", () => {
-  const loose = PROD_FILES.filter((rel) => /^server\/[^/]+$/.test(rel) && rel !== "server/mcp-server.mjs");
+test("server/routes/** has zero module edges to server/vite-plugins/** or server/prod-server.mjs", () => {
+  const offenders = [];
+  for (const rel of PROD_FILES) {
+    if (!rel.startsWith("server/routes/")) continue;
+    for (const target of adjAll.get(rel)) {
+      if (target.startsWith("server/vite-plugins/") || target === "server/prod-server.mjs") {
+        offenders.push(`${rel} -> ${target}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders.sort(),
+    [],
+    `server/routes/** must not depend on server/vite-plugins/** or server/prod-server.mjs:\n${offenders.join("\n")}`,
+  );
+});
+
+test('server/** outside server/vite-plugins/** has zero imports from "vite"', () => {
+  const offenders = [];
+  for (const rel of PROD_FILES) {
+    if (!rel.startsWith("server/") || rel.startsWith("server/vite-plugins/")) continue;
+    for (const { spec } of fileSpecs.get(rel) || []) {
+      if (spec === "vite" || spec.startsWith("vite/")) {
+        offenders.push(`${rel} -> ${spec}`);
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders.sort(),
+    [],
+    `server/** outside server/vite-plugins/** must not import from "vite":\n${offenders.join("\n")}`,
+  );
+});
+
+test("server/ root contains zero loose production code files outside server/mcp-server.mjs and server/prod-server.mjs", () => {
+  const allowedRoot = new Set(["server/mcp-server.mjs", "server/prod-server.mjs"]);
+  const loose = PROD_FILES.filter((rel) => /^server\/[^/]+$/.test(rel) && !allowedRoot.has(rel));
   assert.deepEqual(
     loose.sort(),
     [],
-    `server/ root must not contain loose code files outside server/mcp-server.mjs (place in server/lib/, server/pipelines/, or server/vite-plugins/):\n${loose.join("\n")}`,
+    `server/ root must not contain loose code files outside server/mcp-server.mjs and server/prod-server.mjs:\n${loose.join("\n")}`,
   );
 });
 

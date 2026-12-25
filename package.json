@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --port 5190 --strictPort --host 127.0.0.1",
     "test": "node scripts/test-suite.mjs",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --config vite.ssr.config.ts",
+    "start": "node server/prod-server.mjs",
     "preview": "vite preview --port 5195",
     "export": "node scripts/export-frames.mjs",
     "verify": "node scripts/verify-determinism.mjs",

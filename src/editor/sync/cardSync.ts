@@ -229,4 +229,12 @@ if (typeof window !== "undefined" && import.meta.hot) {
   import.meta.hot.on("vite:afterUpdate", () => {
     if (waitingUpdate) setTimeout(fireSynced, 50);
   });
+} else if (typeof window !== "undefined" && (import.meta as any).env?.VITE_PC_ONLINE !== "1" && !(import.meta as any).env?.DEV && typeof window.addEventListener === "function") {
+  window.addEventListener("pc:ws-card-sync", (ev: Event) => {
+    const d = (ev as CustomEvent<Record<string, unknown>>).detail;
+    if (!d || typeof d !== "object") return;
+    if (d.type === "ticket") void onTicket(d);
+    else if (d.type === "notice" && d.notice && typeof d.notice === "object") onNotice(d.notice as Record<string, unknown>);
+    else if (d.type === "changed") afterSyncedInstall();
+  });
 }

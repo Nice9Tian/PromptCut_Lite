@@ -4,10 +4,23 @@
  * no module-level state.
  */
 import path from "node:path";
-import type { ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { ViteDevServer } from "vite";
 import { tr } from "../lib/i18n.mjs";
+
+export interface VisionServerLike {
+  httpServer?: {
+    address(): AddressInfo | string | null;
+    on?(event: string, fn: (...args: any[]) => void): any;
+    once?(event: string, fn: (...args: any[]) => void): any;
+  } | null;
+  config?: { server?: { port?: number } };
+  serverPort?: number;
+  middlewares: {
+    use(fn: (req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: (err?: unknown) => void) => any): any;
+    use(route: string, fn: (req: IncomingMessage & { originalUrl?: string }, res: ServerResponse, next: (err?: unknown) => void) => any): any;
+  };
+}
 
 export function sendJson(res: ServerResponse, code: number, data: unknown) {
   if (res.headersSent) return;
@@ -80,9 +93,9 @@ export function resolveMediaUrls(project: any): { project: any; unresolved: stri
  * Chrome cannot open the page, and the error reported is an obscure goto failure. Ask httpServer
  * directly where it is actually bound.
  */
-export function originOf(server: ViteDevServer): string {
+export function originOf(server: Pick<VisionServerLike, "httpServer" | "config" | "serverPort">): string {
   const addr = server.httpServer?.address() as AddressInfo | null;
-  const port = server.config.server.port || addr?.port || 5190;
+  const port = addr?.port || server.serverPort || server.config?.server?.port || 5190;
   const host = addr?.address;
   if (!host || host === "0.0.0.0" || host === "127.0.0.1") return `http://127.0.0.1:${port}`;
   // :: (all network interfaces) also uses ::1; local loopback does not need external addresses

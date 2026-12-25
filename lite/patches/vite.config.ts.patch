@@ -1,163 +1,63 @@
 diff --git a/vite.config.ts b/vite.config.ts
-index a8f7f3ea3b3641bb9535e9e118d51102f3059dc5..76ba9df8904c89a0e2b66e81c4fb19adc8a8526a 100644
+index 0c96eb498fdd8215f2ee806f0c5710102a97ee27..b211e49dc59c5ce31d8983cbf7b56181da3ec73d 100644
 --- a/vite.config.ts
 +++ b/vite.config.ts
-@@ -1,14 +1,11 @@
- import { framesPlugin } from "./server/vite-plugins/vite-plugin-frames";
- import { mirrorPlugin } from "./server/vite-plugins/vite-plugin-mirror";
- import { costsPlugin } from "./server/vite-plugins/vite-plugin-costs";
+@@ -1,16 +1,11 @@
 -import { defineConfig, type Plugin, type Rollup, type UserConfig } from "vite";
-+import { defineConfig, type Plugin, type UserConfig } from "vite";
++import { defineConfig, type UserConfig } from "vite";
  import react from "@vitejs/plugin-react";
  import tailwindcss from "@tailwindcss/vite";
  import { localePlugin } from "./server/vite-plugins/vite-plugin-locale";
- import { apiGuardPlugin } from "./server/vite-plugins/vite-plugin-api-guard";
 -import { hostedGatePlugin } from "./server/vite-plugins/vite-plugin-hosted-gate";
 -import { cloudSeamsPlugin } from "./server/vite-plugins/vite-plugin-cloud-seams";
 -import { onlinePrunePlugin } from "./server/vite-plugins/vite-plugin-online-prune";
- import { exportPlugin } from "./server/vite-plugins/vite-plugin-export";
- import { exportsListPlugin } from "./server/vite-plugins/vite-plugin-exports-list";
- import vitePluginAi from "./server/vite-plugins/vite-plugin-ai";
-@@ -31,39 +28,15 @@ import { audioPlugin } from "./server/vite-plugins/vite-plugin-audio";
- import { stagePortsPlugin } from "./server/vite-plugins/vite-plugin-stage-ports";
- import { docservicePlugin } from "./server/vite-plugins/vite-plugin-docservice";
+ import { cardOverridesLoader } from "./server/vite-plugins/vite-plugin-cards";
+ import { editorRoutesBridgePlugin } from "./server/vite-plugins/vite-plugin-routes-bridge";
  import { rawEolPlugin } from "./server/lib/raw-eol.mjs";
--import { lanOpenPlugin } from "./server/vite-plugins/vite-plugin-lan-open";
 -import { onlineCatalogPlugin } from "./server/lib/online-catalog.mjs";
  import { watchIgnored, DEP_SCAN_ENTRIES } from "./server/lib/vite-scan-ignore.mjs";
 -import { stageEntryHtml, STAGE_ENTRY_FILE } from "./server/lib/stage-entry.mjs";
- import { createFrameAncestorsMiddleware } from "./server/lib/embed-csp.mjs";
- import { buildFrameAncestorsCsp, parseEmbedOrigins } from "./src/editor/embedOrigin";
+ import { parseEmbedOrigins } from "./src/editor/embedOrigin";
  import path from "node:path";
--import fs from "node:fs";
--import { createRequire } from "node:module";
- import { fileURLToPath } from "node:url";
- 
- /** Project root: directory containing this file. Watch ignores are relative to it (`server/vite-scan-ignore.mjs`). */
+ import fs from "node:fs";
+@@ -20,13 +15,7 @@ import { fileURLToPath } from "node:url";
+ /** Project root: directory containing this file. Watch ignores are relative to it (`server/lib/vite-scan-ignore.mjs`). */
  const ROOT = path.dirname(fileURLToPath(import.meta.url));
  
--/**
-- * LAN host (`docs/plan/shared-project-contract.md` Section 5): when `PROMPTCUT_LAN_HOST=1`, the editor
-- * binds to `0.0.0.0`, making document service and asset service mounted on it reachable over the LAN,
-- * and starts broadcasting once LAN-mode shared projects are created (`server/vite-plugin-docservice.ts`).
-- * When unset, nothing is changed: uses CLI `--host` (`127.0.0.1` from desktop shell, `0.0.0.0`
-- * from `npm run dev`) or vite's default (loopback).
-- *
-- * Use the plugin's `config` hook rather than writing `server.host` directly: the hook's return value
-- * merges **after** CLI arguments, overriding `--host 127.0.0.1` hardcoded by the desktop shell;
-- * writing directly in the config would be overridden by the CLI.
-- * The prerender process uses `vite.prerender.config.ts`, does not include this plugin, and binds only
-- * to loopback as before.
-- */
 -const lanHost = process.env.PROMPTCUT_LAN_HOST === "1";
 -const lanHostPlugin = (): Plugin => ({
 -  name: "promptcut-lan-host",
 -  config: () => (lanHost ? { server: { host: "0.0.0.0" } } : undefined),
 -});
 -
- /**
-  * vite's static middleware serves **any file under the project root** by path: in testing,
-  * `GET /out/cookies/bilibili.txt` returns 200 with raw content. In development, dataDir is `<root>/out`,
-@@ -82,7 +55,7 @@ const lanHostPlugin = (): Plugin => ({
-  * store, including card source code): read and written only via the document service WebSocket, not
-  * exposed via static serving.
-  */
 -const fsDeny = [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/out/cookies/**", "**/out/docservice/**", "**/out/collaboration/**"];
 +const fsDeny = [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/out/cookies/**", "**/out/docservice/**"];
  
- /*
-  * Card and part files do not use Fast Refresh (C6.6 integration 3b). They export card definitions
-@@ -117,11 +90,6 @@ const embedFrameAncestorsPlugin = (): Plugin => {
+ const REACT_REFRESH_EXCLUDE = [/\/node_modules\//, /\/src\/cards\//, /\/src\/parts\//];
  
- const desktopConfig: UserConfig = {
-   ...(process.env.PROMPTCUT_BASE ? { base: process.env.PROMPTCUT_BASE } : {}),
--  // Dependency pre-bundling cache defaults to node_modules/.vite in the checkout directory; when the
--  // checkout directory is read-only (the host's render service runs as non-root, while the release
--  // directory belongs to root), PROMPTCUT_VITE_CACHE_DIR points to a writable location
--  // (`server/hosted-render/main.mjs` sets it to vite-cache under the render data directory). When
--  // unset, behaves the same as before
-   ...(process.env.PROMPTCUT_VITE_CACHE_DIR ? { cacheDir: `${process.env.PROMPTCUT_VITE_CACHE_DIR}/editor` } : {}),
-   define: {
+@@ -61,15 +50,12 @@ const desktopConfig: UserConfig = {
      __PC_EMBED_ORIGINS__: JSON.stringify(embedOrigins),
-@@ -131,9 +99,7 @@ const desktopConfig: UserConfig = {
-   //   apiGuardPlugin: same-origin check for /api/**, active on any dev server.
-   // stagePortsPlugin comes after apiGuard: its own /api/stage/ports should be governed by the same gate.
-   // docservicePlugin (local document service) is always registered.
--  // hostedGatePlugin is only active in host render service worker processes (page request gate,
--  // `server/hosted-render/vite-gate.mjs`), empty elsewhere; it must precede all APIs
--  plugins: [localePlugin(), cloudSeamsPlugin(), embedFrameAncestorsPlugin(), hostedGatePlugin(), lanHostPlugin(), apiGuardPlugin(), ...(process.env.PROMPTCUT_NO_STAGE_PORTS === "1" ? [] : [stagePortsPlugin()]), react({ exclude: REACT_REFRESH_EXCLUDE }), tailwindcss(), exportPlugin(), exportsListPlugin(), mirrorPlugin(), costsPlugin(), framesPlugin(), vitePluginAi(), sttPlugin(), shotsPlugin(), trackPlugin(), subjectPlugin(), mediaPlugin(), chatsPlugin(), vitePluginCards(), rawEolPlugin(), projectsPlugin(), visionPlugin(), skillPlugin(), skillStatePlugin(), collectPlugin(), webPlugin(), prerenderPlugin(), voicePlugin(), audioPlugin(), docservicePlugin(), lanOpenPlugin()],
-+  plugins: [localePlugin(), embedFrameAncestorsPlugin(), apiGuardPlugin(), ...(process.env.PROMPTCUT_NO_STAGE_PORTS === "1" ? [] : [stagePortsPlugin()]), react({ exclude: REACT_REFRESH_EXCLUDE }), tailwindcss(), exportPlugin(), exportsListPlugin(), mirrorPlugin(), costsPlugin(), framesPlugin(), vitePluginAi(), sttPlugin(), shotsPlugin(), trackPlugin(), subjectPlugin(), mediaPlugin(), chatsPlugin(), vitePluginCards(), rawEolPlugin(), projectsPlugin(), visionPlugin(), skillPlugin(), skillStatePlugin(), collectPlugin(), webPlugin(), prerenderPlugin(), voicePlugin(), audioPlugin(), docservicePlugin()],
-   // Dependency scanning entry points only look for real pages: default `**/*.html` reads thousands
-   // of snapshot .html files under out/frame-library as entries (`server/vite-scan-ignore.mjs`)
-   optimizeDeps: { entries: DEP_SCAN_ENTRIES },
-@@ -166,138 +132,4 @@ const desktopConfig: UserConfig = {
-       },
+     __PC_CARD_RUNTIME_DEPS__: JSON.stringify(cardRuntimeDeps()),
+   },
+-  // Gates must come **before** all API routes: `hostedGatePlugin` precedes `editorRoutesBridgePlugin`,
+-  // which mounts frame-ancestors -> api-guard -> stage-ports -> all editor HTTP/WS routes in exact order.
++  // Gates must come **before** all API routes: `editorRoutesBridgePlugin` mounts
++  // frame-ancestors -> api-guard -> stage-ports -> all editor HTTP/WS routes in exact order.
+   plugins: [
+     localePlugin(),
+-    cloudSeamsPlugin(),
+-    hostedGatePlugin(),
+-    lanHostPlugin(),
+     cardOverridesLoader(),
+-    editorRoutesBridgePlugin({ includeLocale: false, embedOrigins }),
++    editorRoutesBridgePlugin({ includeLocale: false, embedOrigins, includeLanOpen: false }),
+     rawEolPlugin(),
+     react({ exclude: REACT_REFRESH_EXCLUDE }),
+     tailwindcss(),
+@@ -97,49 +83,4 @@ const desktopConfig: UserConfig = {
+   },
  };
  
--/**
-- * Online build (C10a contract `docs/plan/c10a-contract.md` Section 2 [ruling]):
-- * `vite build --mode online` outputs `dist-online/`, `base: "/editor/"`, compile-time constant
-- * `import.meta.env.VITE_PC_ONLINE === "1"` (`ONLINE` in `src/online/mode.ts`).
-- *
-- * - Only attaches newline normalization (`raw-eol`), React, and Tailwind: plugins above are
-- *   `/api/**` endpoints of the editor process and development middleware, whereas online pages have
-- *   no editor process; card overlay layers (pre-plugin of `vite-plugin-cards`) are local user
-- *   customizations and also do not enter online builds;
-- * - Desktop builds (`vite build`) and dev server (`vite`) go through `desktopConfig` as before,
-- *   unaffected;
-- * - `dist-online/` is deployed by `scripts/remote/docservice.mjs deploy-hosted --editor dist-online`
-- *   to `<deploy-dir>/editor/` on the hosted side, served by nginx under `/editor` (contract
-- *   Section 2 "nginx");
-- * - Motion graphics asset catalog (`onlineCatalogPlugin`, `server/online-catalog.mjs`):
-- *   `/catalog/<kind>/<name>.json` in card parameters is served on desktop by dev server middleware;
-- *   online has no local process, so during build, Lottie and particle files registered in index.json
-- *   are output as-is to `dist-online/catalog/` and deployed along with `editor/`, served by
-- *   hosted-side nginx under `/catalog/` on the editor page origin and both stage origins. URLs
-- *   remain unchanged, so the same project opens on both desktop and online.
-- */
--/*
-- * C10 contract Section 7 (supplementary constraint from lead session, 2026-09-28): the manifest
-- * plan published by online pages writes `requires.codeVersion`, computed at build time using the
-- * same algorithm as render nodes (`frameCode` in `server/frame-code.mjs`, newlines normalized to LF)
-- * and embedded into the page as `__PC_CODE_VERSION__` (`src/online/buildInfo.ts`).
-- * Computed only in online builds (traverses src/ once).
-- * Do not minify or optimize CSS (`cssMinify: false` and Tailwind plugin `optimize: false`, ruled
-- * by lead session after M7 probe P2): snapshots inline CSS custom properties on the root element
-- * verbatim; minified CSS (`0.4` → `.4`, `150ms` → `.15s`) causes snapshots generated by online
-- * pages to differ byte-for-byte from desktop (unminified) while being pixel-identical: mixing two
-- * kinds of bytes under the same fingerprint and result key.
-- */
--const cardRuntimeDeps = () => {
--  const require = createRequire(import.meta.url);
--  const versionOf = (name: string) => {
--    // Walk up from a package entry file to find its own package.json (some packages do not export package.json)
--    let dir = path.dirname(require.resolve(name));
--    for (let i = 0; i < 6; i++) {
--      const file = path.join(dir, "package.json");
--      if (fs.existsSync(file)) { const pkg = JSON.parse(fs.readFileSync(file, "utf8")); if (pkg.name === name) return String(pkg.version); }
--      dir = path.dirname(dir);
--    }
--    throw new Error(`Cannot get the version of ${name}`);
--  };
--  return { sucrase: versionOf("sucrase"), tailwindcss: versionOf("tailwindcss") };
--};
--
--/**
-- * Stage entry `stage.html` (contract `docs/plan/online-card-exec-contract.md` Section 3.3):
-- * cross-origin stage iframes load this, not `index.html`.
-- *
-- * When online **build** finalizes, a copy is made from the built `index.html`, prepending the stage
-- * Content Security Policy (`<meta http-equiv="Content-Security-Policy">`) to `<head>`, outputting
-- * `dist-online/stage.html`. This ensures both entry points reference the **exact same script bundle**
-- * (filenames and chunks are byte-for-byte identical to having only a single entry point), while
-- * `index.html` itself remains unchanged by a single character.
-- * Generated in `server/stage-entry.mjs`; policy text is taken from `src/online/stagePolicy.mjs`
-- * (shared with nginx response headers and local proxy). `<meta>` is a fallback: so the stage is not
-- * left exposed when hosted side nginx has not been updated; what truly counts is the response header
-- * version (stage self-check only recognizes response headers, `isolation/isolationCheck.ts`).
-- * Desktop builds do not include this plugin and do not output this file; neither does the dev server
-- * (where `/stage.html` falls back to `index.html`, failing self-check and not executing user cards).
-- */
 -const stageEntryPlugin = (): Plugin => ({
 -  name: "promptcut-stage-entry",
 -  apply: "build",
@@ -173,23 +73,10 @@ index a8f7f3ea3b3641bb9535e9e118d51102f3059dc5..76ba9df8904c89a0e2b66e81c4fb19ad
 -  },
 -});
 -
--/**
-- * Version file `version.json` for online builds (semantics in `product/platforms.md` and
-- * `mechanism/platforms.md` "Online browser" under "New version notice"):
-- * Outputs `dist-online/version.json` with content `{"codeVersion":"<value>","entry":"assets/index-<hash>.js"}`:
-- * `codeVersion` is the same value as `__PC_CODE_VERSION__` embedded into the page (used by render service
-- * for comparison, `server/hosted-render/main.mjs`); `entry` is the filename of the editor page entry
-- * script, which changes even when code version stays the same if only dependencies or build config change.
-- * Fetched when the editor page switches back to the foreground and every 10 minutes in the foreground
-- * (`src/online/updateCheck.ts`); displays a new version notice if either differs from this page.
-- * Desktop builds and dev server do not attach this plugin and do not output this file.
-- */
 -const versionJsonPlugin = (codeVersion: string): Plugin => ({
 -  name: "promptcut-version-json",
 -  apply: "build",
 -  generateBundle(_options, bundle) {
--    // Entry script for the editor page: facade is the entry chunk for index.html; if absent,
--    // pick the entry chunk whose filename sorts first
 -    const entries = Object.values(bundle ?? {}).filter((c): c is Rollup.OutputChunk => !!c && c.type === "chunk" && c.isEntry);
 -    const page = entries.find((c) => /[\\/]index\.html$/.test(c.facadeModuleId ?? "")) ?? entries.sort((a, b) => a.fileName.localeCompare(b.fileName))[0];
 -    this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify(page ? { codeVersion, entry: page.fileName } : { codeVersion }) });
@@ -199,30 +86,18 @@ index a8f7f3ea3b3641bb9535e9e118d51102f3059dc5..76ba9df8904c89a0e2b66e81c4fb19ad
 -const onlineConfig = async (): Promise<UserConfig> => {
 -  const { frameCode, captureCode } = await import("./server/lib/frame-code.mjs");
 -  const codeVersion = frameCode(process.cwd());
--  // Stream generation on this page (task brief `render-refactor-task.md` "Jia-2", `src/online/pageStreamPlan.ts`):
--  // track stream keys contain the screenshot code fingerprint; for the page to compute the same key as
--  // the splitter, it must carry this value computed at build time using the same algorithm
 -  const streamCodes = { capture: captureCode(process.cwd()) };
 -  return {
 -    base: "/editor/",
--    // Tailwind build-time optimization (Lightning CSS) rewrites values (`0.4` → `.4`) even without minification,
--    // differing from dev server verbatim text (desktop export page): disable as well
--    // cloudSeamsPlugin must be attached to **every** configuration: it resolves browser-side cloud aliases;
--    // missing one causes that build to immediately report "failed to resolve import" (exactly how it was
--    // missed on 2026-10-27, added only to the desktop one).
--    // A test pins this down: SEAM-VITE-01 in server/test/build-extensions.test.mjs.
 -    plugins: [cloudSeamsPlugin(), onlinePrunePlugin(), rawEolPlugin(), react({ exclude: REACT_REFRESH_EXCLUDE }), tailwindcss({ optimize: false }), onlineCatalogPlugin(process.cwd()), stageEntryPlugin(), versionJsonPlugin(codeVersion)],
 -    define: {
--      "import.meta.env.VITE_PC_ONLINE": JSON.stringify("1"), __PC_CODE_VERSION__: JSON.stringify(codeVersion),
+-      "import.meta.env.VITE_PC_ONLINE": JSON.stringify("1"),
+-      __PC_CODE_VERSION__: JSON.stringify(codeVersion),
 -      __PC_STREAM_CODES__: JSON.stringify(streamCodes),
 -      __PC_EMBED_ORIGINS__: JSON.stringify([]),
--      // Transpiler and Tailwind versions in the online card runtime version
--      // (`src/online/cardRuntime/version.ts`): use the versions actually installed
 -      __PC_CARD_RUNTIME_DEPS__: JSON.stringify(cardRuntimeDeps()),
 -    },
 -    build: { outDir: "dist-online", emptyOutDir: true, cssMinify: false },
--    // Not needed for builds; when someone starts dev server with `vite --mode online`, watch and
--    // dependency scanning match the desktop version without scanning out/ or other worktrees
 -    optimizeDeps: { entries: DEP_SCAN_ENTRIES },
 -    server: { watch: { ignored: [watchIgnored(ROOT)] } },
 -  };

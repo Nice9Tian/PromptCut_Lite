@@ -7,9 +7,9 @@
  * via `setLastRenderOrigin`.
  * Dependency direction: ui-renderer → worker-pool → render-queue, unidirectional.
  */
-import { cancelError } from "./render-queue";
-import { runOnWorker, setLastRenderOrigin, spawnWorker } from "./worker-pool";
-import type { RenderWorker, RenderJob2, Runner } from "./worker-pool";
+import { cancelError } from "./render-queue.ts";
+import { runOnWorker, setLastRenderOrigin, spawnWorker } from "./worker-pool.ts";
+import type { RenderWorker, RenderJob2, Runner } from "./worker-pool.ts";
 
 /*
  * ===================== Editor side: resident hot-standby renderers (A / B) =====================
